@@ -1,0 +1,1 @@
+import {ToolCard, type DiscoveryTool} from './tool-card'; export function ToolGrid({tools}:{tools:DiscoveryTool[]}){return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{tools.map(tool=><ToolCard key={tool.id} tool={tool}/>)}</div>}

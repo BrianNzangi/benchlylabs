@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Services\Pdf;
+
+use App\Services\Pdf\Contracts\PdfProcessor;
+use App\Services\Pdf\Exceptions\InvalidPdfException;
+use App\Services\Pdf\Exceptions\PdfBinaryUnavailableException;
+use App\Services\Pdf\Exceptions\PdfProcessingException;
+use App\Services\Pdf\Exceptions\ProcessingTimeoutException;
+use Illuminate\Contracts\Process\ProcessResult;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Support\Facades\Process;
+use Throwable;
+
+final class QpdfProcessor implements PdfProcessor
+{
+    private ?string $detectedVersion = null;
+
+    private ?bool $isAvailable = null;
+
+    public function available(): bool
+    {
+        if ($this->isAvailable !== null) {
+            return $this->isAvailable;
+        }
+
+        try {
+            $result = $this->run(['--version']);
+            $this->isAvailable = $result->successful();
+            $this->detectedVersion = $this->isAvailable ? trim($result->output()) : null;
+        } catch (Throwable) {
+            $this->isAvailable = false;
+        }
+
+        return $this->isAvailable;
+    }
+
+    public function version(): ?string
+    {
+        $this->available();
+
+        return $this->detectedVersion;
+    }
+
+    public function inspect(string $path): PdfInspection
+    {
+        if (! $this->available()) {
+            throw new PdfBinaryUnavailableException;
+        }
+
+        $encryption = $this->run(['--show-encryption', $path]);
+        $diagnostics = strtolower($encryption->output().' '.$encryption->errorOutput());
+        $encrypted = str_contains($diagnostics, 'password')
+            || (str_contains($diagnostics, 'encrypted') && ! str_contains($diagnostics, 'not encrypted'));
+
+        if ($encrypted) {
+            return new PdfInspection(valid: true, encrypted: true, pageCount: null);
+        }
+
+        if ($encryption->failed()) {
+            throw new InvalidPdfException;
+        }
+
+        $check = $this->run(['--check', $path]);
+        if ($check->failed()) {
+            throw new InvalidPdfException;
+        }
+
+        $pages = $this->run(['--show-npages', $path]);
+        $pageCount = filter_var(trim($pages->output()), FILTER_VALIDATE_INT);
+        if ($pages->failed() || $pageCount === false || $pageCount < 1) {
+            throw new InvalidPdfException;
+        }
+
+        return new PdfInspection(valid: true, encrypted: false, pageCount: $pageCount);
+    }
+
+    public function inspectWithPassword(string $path, string $password): PdfInspection
+    {
+        if (! $this->available()) {
+            throw new PdfBinaryUnavailableException;
+        }
+
+        $check = $this->run(['--password='.$password, '--show-npages', $path]);
+        $pageCount = filter_var(trim($check->output()), FILTER_VALIDATE_INT);
+        if ($check->failed() || $pageCount === false || $pageCount < 1) {
+            throw new InvalidPdfException;
+        }
+
+        return new PdfInspection(valid: true, encrypted: true, pageCount: $pageCount);
+    }
+
+    public function execute(array $arguments): ProcessResult
+    {
+        if (! $this->available()) {
+            throw new PdfBinaryUnavailableException;
+        }
+
+        $result = $this->run($arguments);
+        if ($result->failed()) {
+            throw new PdfProcessingException(exitCode: $result->exitCode());
+        }
+
+        return $result;
+    }
+
+    public function merge(array $inputPaths, string $outputPath): ProcessResult
+    {
+        if (count($inputPaths) < 2) {
+            throw new PdfProcessingException('At least two PDFs are required.');
+        }
+
+        return $this->execute(['--empty', '--pages', ...$inputPaths, '--', $outputPath]);
+    }
+
+    public function extractPages(string $inputPath, array $pages, string $outputPath): ProcessResult
+    {
+        if ($pages === [] || array_filter($pages, fn (mixed $page): bool => ! is_int($page) || $page < 1) !== []) {
+            throw new PdfProcessingException('A valid page selection is required.');
+        }
+
+        return $this->execute(['--empty', '--pages', $inputPath, implode(',', $pages), '--', $outputPath]);
+    }
+
+    public function rotatePages(string $inputPath, string $rotation, ?array $pages, string $outputPath): ProcessResult
+    {
+        $angles = ['clockwise' => '+90', 'counterclockwise' => '-90', 'half-turn' => '+180'];
+        if (! isset($angles[$rotation]) || ($pages !== null && $pages === [])) {
+            throw new PdfProcessingException('A valid rotation is required.');
+        }
+
+        $range = $pages === null ? '' : ':'.implode(',', $pages);
+
+        return $this->execute([$inputPath, '--rotate='.$angles[$rotation].$range, $outputPath]);
+    }
+
+    public function protect(string $inputPath, string $outputPath, string $userPassword, string $ownerPassword): ProcessResult
+    {
+        return $this->execute(['--encrypt', '--user-password='.$userPassword, '--owner-password='.$ownerPassword, '--bits=256', '--', $inputPath, $outputPath]);
+    }
+
+    public function decrypt(string $inputPath, string $outputPath, string $password): ProcessResult
+    {
+        return $this->execute(['--password='.$password, '--decrypt', $inputPath, $outputPath]);
+    }
+
+    /** @param list<string> $arguments */
+    private function run(array $arguments): ProcessResult
+    {
+        try {
+            return Process::timeout(config('pdf.processing.timeout_seconds'))
+                ->run([config('pdf.qpdf.binary'), ...$arguments]);
+        } catch (ProcessTimedOutException) {
+            throw new ProcessingTimeoutException;
+        } catch (Throwable $exception) {
+            throw new PdfBinaryUnavailableException(previous: $exception);
+        }
+    }
+}

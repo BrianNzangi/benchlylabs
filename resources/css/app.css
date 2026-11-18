@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+    --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --color-slate-900: #172554;
+    --color-slate-950: #172554;
+}
+
+/* Brand utilities resolve against the runtime variables so dark mode can retint them. */
+@theme inline {
+    --color-brand-primary: var(--brand-primary);
+    --color-brand-secondary: var(--brand-secondary);
+    --color-brand-secondary-light: var(--brand-secondary-light);
+    --color-brand-accent: var(--brand-accent);
+    --color-brand-soft: var(--brand-soft);
+    --color-brand-ink: var(--brand-ink);
+}
+
+:root {
+    --brand-primary: #0F1015;
+    --brand-secondary: #3B82F6;
+    --brand-accent: #F59E0B;
+
+    /* Derived tints: soft page chrome and AA-safe text in the brand family. */
+    --brand-soft: #EFF6FF;
+    --brand-ink: #1D4ED8;
+    --brand-secondary-light: #93C5FD;
+
+    --background: #F8FAFC;
+    --surface: #FFFFFF;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+
+    --foreground: #334155;
+    --muted: #64748B;
+    --muted-foreground: #64748B;
+    --heading: #172554;
+    --link: var(--brand-ink);
+
+    --primary: var(--brand-secondary);
+    --primary-foreground: #FFFFFF;
+    --primary-hover: var(--brand-primary);
+    --accent: var(--brand-soft);
+
+    --dark-background: #0F172A;
+    --dark-surface: #1E293B;
+    --dark-foreground: #F8FAFC;
+    --dark-muted-foreground: #CBD5E1;
+
+    --footer-foreground: #CBD5E1;
+    --footer-muted: #94A3B8;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --background: #0F1015;
+    --surface: #27282C;
+    --card: #1E293B;
+    --border: #334155;
+
+    --foreground: #F8FAFC;
+    --muted: #CBD5E1;
+    --muted-foreground: #CBD5E1;
+    --heading: #F8FAFC;
+    --link: #93C5FD;
+
+    --primary: #60A5FA;
+    --primary-foreground: #0F172A;
+    --primary-hover: #93C5FD;
+    --accent: #172554;
+
+    --brand-soft: #172554;
+    --brand-ink: #93C5FD;
+
+    /* Tailwind palette overrides keep existing utility classes on-brand. */
+    --color-slate-50: #0F172A;
+    --color-slate-100: #273449;
+    --color-slate-200: #334155;
+    --color-slate-300: #475569;
+    --color-slate-400: #94A3B8;
+    --color-slate-500: #94A3B8;
+    --color-slate-600: #CBD5E1;
+    --color-slate-700: #E2E8F0;
+    --color-slate-800: #F1F5F9;
+    --color-slate-900: #F8FAFC;
+    --color-slate-950: #FFFFFF;
+
+    --color-emerald-50: #052E2B;
+    --color-emerald-200: #065F46;
+    --color-emerald-600: #10B981;
+    --color-emerald-700: #6EE7B7;
+    --color-emerald-800: #A7F3D0;
+    --color-emerald-900: #D1FAE5;
+    --color-emerald-950: #ECFDF5;
+
+    --color-amber-50: #3B2A08;
+    --color-amber-200: #78350F;
+    --color-amber-300: #92400E;
+    --color-amber-600: #FBBF24;
+    --color-amber-700: #FCD34D;
+    --color-amber-950: #FEF3C7;
+
+    --color-rose-50: #3F1D24;
+    --color-rose-200: #7F1D1D;
+    --color-rose-300: #991B1B;
+
+    --color-red-50: #3F1D24;
+    --color-red-200: #7F1D1D;
+    --color-red-600: #F87171;
+    --color-red-700: #FCA5A5;
+    --color-red-800: #FECACA;
+}
+
+* {
+    border-color: var(--border);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+}
+
+@layer base {
+    h1,
+    h2,
+    h3 {
+        color: var(--heading);
+    }
+}
+
+a,
+button,
+input {
+    outline-offset: 3px;
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary);
+}
+
+/* Surfaces that use bg-white should become the dark surface without affecting text-white. */
+[data-theme="dark"] .bg-white {
+    background-color: var(--surface);
+}
+
+[data-theme="dark"] * {
+    --tw-ring-offset-color: var(--background);
+}
+
+[data-theme="dark"] .text-rose-700 {
+    color: #FDA4AF;
+}
+
+[data-theme="dark"] .text-rose-800 {
+    color: #FECDD3;
+}
+
+[data-theme="dark"] .hover\:bg-white:hover {
+    background-color: #334155;
+}
+
+@media (prefers-reduced-motion:reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+.prose {
+    color: var(--foreground);
+}
+
+.prose h1 {
+    font-size: 1.875rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--heading);
+}
+
+.prose h2 {
+    margin-top: 2rem;
+    font-size: 1.375rem;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--heading);
+}
+
+.prose h3 {
+    margin-top: 1.5rem;
+    font-size: 1.125rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--heading);
+}
+
+.prose p,
+.prose li {
+    margin-top: .75rem;
+    font-size: .9375rem;
+    line-height: 1.75;
+    color: var(--muted);
+}
+
+.prose ul,
+.prose ol {
+    margin-top: .75rem;
+    padding-left: 1.5rem;
+}
+
+.prose ul {
+    list-style: disc;
+}
+
+.prose ol {
+    list-style: decimal;
+}
+
+.prose li::marker {
+    color: var(--muted);
+}
+
+.prose a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.prose strong {
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.prose hr {
+    margin: 2rem 0;
+    border-top: 1px solid var(--border);
+}
+
+.prose blockquote {
+    margin-top: 1rem;
+    border-left: 3px solid var(--border);
+    padding-left: 1rem;
+    color: var(--muted);
+}

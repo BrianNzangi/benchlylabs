@@ -1,0 +1,55 @@
+<?php
+
+use Illuminate\Support\Facades\File;
+
+$pdfTools = ['compress', 'create', 'delete-pages', 'extract-pages', 'from-jpg', 'from-word', 'merge', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+
+$read = fn (string $relative): string => file_get_contents(resource_path('js/pages/tools/'.$relative));
+
+it('keeps every operational PDF tool on the shared workbench shell', function () use ($pdfTools, $read) {
+    foreach ($pdfTools as $slug) {
+        $source = $read('pdf/'.$slug.'.tsx');
+
+        expect($source)
+            ->toContain('ToolWorkbench')
+            ->not->toContain('ToolPageShell')
+            ->not->toContain('FileToolWorkspace');
+    }
+});
+
+it('wires the memory-only handoff and shared result controls into single-file tools', function () use ($read) {
+    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+
+    foreach ($singleFile as $slug) {
+        $source = $read('pdf/'.$slug.'.tsx');
+        expect($source)->toContain('FileWorkflowActions')
+            ->and($source)->toMatch('/FileWorkflowHandoff|claimFileHandoff/')
+            ->and($source)->toMatch('/FileResult|FileMultiResult/');
+    }
+});
+
+it('keeps multi-file destinations on deliberate Start Again only', function () use ($read) {
+    foreach (['merge', 'from-jpg'] as $slug) {
+        $source = $read('pdf/'.$slug.'.tsx');
+        expect($source)->toContain('FileWorkflowActions', 'file={null}', 'FileWorkflowHandoff')
+            ->and($source)->toContain('addFiles');
+    }
+});
+
+it('never sends protection passwords into analytics', function () use ($read) {
+    foreach (['protect', 'unlock'] as $slug) {
+        $source = $read('pdf/'.$slug.'.tsx');
+        expect(preg_match('/track\([^)]*password/i', $source))->toBe(0)
+            ->and($source)->not->toContain('setFileHandoff');
+    }
+});
+
+it('does not import the legacy shell from any page', function () {
+    foreach (File::allFiles(resource_path('js/pages')) as $file) {
+        $source = file_get_contents($file->getPathname());
+
+        expect($source)
+            ->not->toContain('ToolPageShell')
+            ->not->toContain('FileToolWorkspace');
+    }
+});

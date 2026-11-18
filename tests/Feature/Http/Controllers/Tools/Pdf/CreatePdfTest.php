@@ -1,0 +1,229 @@
+<?php
+
+use App\Contracts\Pdf\PdfDocumentComposer;
+use App\Services\Pdf\Exceptions\PdfProcessingException;
+use App\Services\Pdf\PdfDocumentComposeResult;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(fn () => Storage::fake('tools'));
+
+function createPdfFeatureElement(array $overrides = []): array
+{
+    return array_merge([
+        'type' => 'text', 'x' => 72, 'y' => 72, 'width' => 300, 'height' => 48,
+        'text' => 'Hello Benchly', 'fontFamily' => 'helvetica', 'fontSize' => 18,
+        'bold' => false, 'italic' => false, 'color' => '#111827', 'align' => 'left',
+        'lineHeight' => 1.3, 'opacity' => 1,
+    ], $overrides);
+}
+
+function createPdfFeaturePayload(array $overrides = []): array
+{
+    return array_merge([
+        'name' => 'Quarterly report',
+        'pageSize' => 'a4',
+        'orientation' => 'portrait',
+        'pages' => [['elements' => [createPdfFeatureElement()]]],
+    ], $overrides);
+}
+
+function fakePdfComposer(int $pageCount = 1, ?Throwable $failure = null, string $fixture = 'compress-text-heavy.pdf'): void
+{
+    app()->instance(PdfDocumentComposer::class, new class($pageCount, $failure, $fixture) implements PdfDocumentComposer
+    {
+        public function __construct(private readonly int $pageCount, private readonly ?Throwable $failure, private readonly string $fixture) {}
+
+        public function compose(string $documentPath, array $imagePaths, string $outputPath): PdfDocumentComposeResult
+        {
+            if ($this->failure !== null) {
+                throw $this->failure;
+            }
+
+            copy(base_path('tests/Fixtures/'.$this->fixture), $outputPath);
+            $document = json_decode((string) file_get_contents($documentPath), true, flags: JSON_THROW_ON_ERROR);
+            $elements = collect($document['pages'] ?? [])->flatMap(fn (array $page): array => $page['elements'] ?? []);
+
+            return new PdfDocumentComposeResult(12, $this->pageCount, $elements->count(), $elements->where('type', 'image')->count());
+        }
+
+        public function version(): string
+        {
+            return 'fake composer';
+        }
+    });
+}
+
+function createPdfPng(int $width = 20, int $height = 20): string
+{
+    $image = imagecreatetruecolor($width, $height);
+    ob_start();
+    imagepng($image);
+    $contents = ob_get_clean();
+    imagedestroy($image);
+
+    return $contents;
+}
+
+it('renders the create PDF editor with configured limits and discovery data', function () {
+    $this->get('/pdf/create')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('tools/pdf/create')
+        ->where('tool.id', 'create-pdf')
+        ->where('tool.name', 'Create PDF')
+        ->where('tool.route', '/pdf/create')
+        ->where('seo.title', 'Create PDF Online | Free PDF Maker | Benchly Labs')
+        ->where('limits.maxPages', 20)
+        ->where('limits.maxElementsPerPage', 100)
+        ->where('limits.maxImages', 10)
+        ->where('limits.maxPayloadBytes', 1048576)
+        ->where('limits.pageSizes.0.id', 'a4')
+        ->where('limits.fonts.0', 'helvetica')
+        ->where('ads.placements.tool-interstitial.min_height', 250)
+        ->has('relatedTools', 3)
+        ->has('fileActionManifest'));
+});
+
+it('keeps only the top and floating ad surfaces on the create editor', function () {
+    $source = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
+
+    expect($source)
+        ->toContain('FloatingInterstitial', 'tool-interstitial', 'showResultAd={false}')
+        ->not->toContain('AdRailLayout', 'tool-right', 'content-inline', 'AdSlot');
+});
+
+it('provides rulers, snap guides and predefined page layouts', function () {
+    $page = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
+    $canvas = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-canvas.tsx'));
+    $picker = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-layout-picker.tsx'));
+    $model = file_get_contents(resource_path('js/lib/pdf-editor-model.ts'));
+
+    expect($page)
+        ->toContain('snapEnabled', 'onApplyLayout', 'editor.applyLayout')
+        ->and($canvas)
+        ->toContain('CreatePdfRuler', 'snapAxis', 'data-guide', 'snapEnabled')
+        ->and($picker)
+        ->toContain('PDF_LAYOUTS', 'Apply a page layout', 'Replaces the current page')
+        ->and($model)
+        ->toContain('PDF_LAYOUTS', 'Title page', 'Report', 'Two columns', 'Letter', 'Checklist', 'Invoice', 'Blank page');
+});
+
+it('replaces toolbar scrolling with a more menu and persisted frequency preferences', function () {
+    $toolbar = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-toolbar.tsx'));
+    $preferences = file_get_contents(resource_path('js/hooks/use-pdf-toolbar-preferences.ts'));
+    $workbench = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
+    $page = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
+
+    expect($toolbar)
+        ->toContain('MoreHorizontal', 'Frequently used', 'In toolbar', 'PinOff', 'usePdfToolbarPreferences', 'data-toolbar="create-pdf"', 'PDF_TOOLBAR_PROMOTION_THRESHOLD')
+        ->not->toContain('overflow-x-auto')
+        ->and($preferences)
+        ->toContain('benchly.create-pdf.toolbar.v1', 'PDF_TOOLBAR_PROMOTION_THRESHOLD = 3', 'suppressed', 'localStorage')
+        ->and($workbench)
+        ->toContain('toolbarScroll', 'ToolToolbar scroll={toolbarScroll}')
+        ->and($page)
+        ->toContain('toolbarScroll={false}');
+});
+
+it('generates a PDF and exposes a private download with a sanitized filename', function () {
+    Storage::fake('tools');
+    fakePdfComposer();
+
+    $response = $this->from('/pdf/create')->post('/pdf/create', [
+        'document' => json_encode(createPdfFeaturePayload(['name' => '../../My Report: Final.pdf'])),
+    ]);
+
+    $response->assertRedirect('/pdf/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
+    $result = session('createPdfResult');
+
+    expect($result)->toMatchArray([
+        'success' => true,
+        'filename' => 'my-report-final.pdf',
+        'pageCount' => 1,
+        'elementCount' => 1,
+    ])->and($result['downloadUrl'])->toContain('/tools/download/');
+
+    $this->get($result['downloadUrl'])
+        ->assertDownload('my-report-final.pdf')
+        ->assertHeader('content-type', 'application/pdf')
+        ->assertHeader('cache-control', 'no-store, private')
+        ->assertHeader('x-content-type-options', 'nosniff');
+});
+
+it('stores and validates uploaded images and allows shared image references across pages', function () {
+    Storage::fake('tools');
+    fakePdfComposer(2, null, 'ocr-mixed.pdf');
+
+    $image = ['type' => 'image', 'x' => 72, 'y' => 200, 'width' => 200, 'height' => 120, 'opacity' => 1, 'image' => 0];
+    $payload = createPdfFeaturePayload(['pages' => [['elements' => [$image]], ['elements' => [$image]]]]);
+
+    $this->from('/pdf/create')->post('/pdf/create', [
+        'document' => json_encode($payload),
+        'images' => [UploadedFile::fake()->createWithContent('photo.png', createPdfPng())],
+    ])->assertRedirect('/pdf/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
+
+    expect(collect(Storage::disk('tools')->allFiles())->contains(fn (string $path): bool => str_ends_with($path, 'asset-001.png')))->toBeTrue();
+});
+
+it('rejects invalid documents before generation', function (string $document, string $expected) {
+    $this->from('/pdf/create')->post('/pdf/create', ['document' => $document])
+        ->assertRedirect('/pdf/create')
+        ->assertSessionHasErrors(['document' => $expected]);
+})->with([
+    'invalid json' => ['{not json', 'The document payload is invalid.'],
+    'missing pages' => [json_encode(['name' => 'Doc', 'pageSize' => 'a4', 'orientation' => 'portrait', 'pages' => []]), 'Add at least one page to the document.'],
+    'raw pdf syntax field' => [json_encode(createPdfFeaturePayload(['pages' => [['elements' => [createPdfFeatureElement(['raw' => 'BT /F1 Tf'])]]]])), 'The document contains unsupported fields.'],
+    'outside page' => [json_encode(createPdfFeaturePayload(['pages' => [['elements' => [createPdfFeatureElement(['x' => 900])]]]])), 'An element is outside the page.'],
+    'missing image upload' => [json_encode(createPdfFeaturePayload(['pages' => [['elements' => [[
+        'type' => 'image', 'x' => 10, 'y' => 10, 'width' => 50, 'height' => 50, 'opacity' => 1, 'image' => 0,
+    ]]]]])), 'One or more images are missing from the document.'],
+]);
+
+it('rejects unsupported image uploads', function (UploadedFile $file) {
+    Storage::fake('tools');
+
+    $this->from('/pdf/create')->post('/pdf/create', [
+        'document' => json_encode(createPdfFeaturePayload()),
+        'images' => [$file],
+    ])->assertRedirect('/pdf/create')->assertSessionHasErrors();
+})->with([
+    'fake png' => fn () => UploadedFile::fake()->createWithContent('fake.png', 'not an image'),
+    'svg' => fn () => UploadedFile::fake()->createWithContent('vector.png', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'),
+    'truncated jpeg' => fn () => UploadedFile::fake()->createWithContent('broken.jpg', substr(file_get_contents(base_path('tests/Fixtures/jpg-to-pdf-one.jpg')), 0, -40)),
+]);
+
+it('enforces uploaded image dimensions and payload bounds', function () {
+    Storage::fake('tools');
+    fakePdfComposer();
+
+    config(['pdf.create.max_image_width' => 10]);
+    $this->from('/pdf/create')->post('/pdf/create', [
+        'document' => json_encode(createPdfFeaturePayload(['pages' => [['elements' => [[
+            'type' => 'image', 'x' => 10, 'y' => 10, 'width' => 50, 'height' => 50, 'opacity' => 1, 'image' => 0,
+        ]]]]])),
+        'images' => [UploadedFile::fake()->createWithContent('large.jpg', file_get_contents(base_path('tests/Fixtures/jpg-to-pdf-one.jpg')))],
+    ])->assertRedirect('/pdf/create')->assertSessionHasErrors(['document' => 'One or more images are too large to process safely.']);
+
+    config(['pdf.create.max_payload_bytes' => 10]);
+    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode(createPdfFeaturePayload())])
+        ->assertRedirect('/pdf/create')->assertSessionHasErrors(['document']);
+});
+
+it('cleans up the operation when generation fails', function () {
+    Storage::fake('tools');
+    fakePdfComposer(1, new PdfProcessingException("We couldn't create this PDF."));
+
+    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode(createPdfFeaturePayload())])
+        ->assertRedirect('/pdf/create')
+        ->assertSessionHasErrors(['document' => "We couldn't create this PDF."]);
+
+    expect(Storage::disk('tools')->allDirectories())->toBeEmpty()
+        ->and(Storage::disk('tools')->allFiles())->toBeEmpty();
+});
+
+it('rate limits document creation requests', function () {
+    config(['tools.rate_limits.pdf_document_creates_per_minute' => 1]);
+
+    $this->from('/pdf/create')->post('/pdf/create', ['document' => '{bad']);
+    $this->from('/pdf/create')->post('/pdf/create', ['document' => '{bad'])->assertStatus(429);
+});

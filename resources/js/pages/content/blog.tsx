@@ -1,0 +1,2 @@
+import { Head, Link } from '@inertiajs/react';
+export default function Blog({ articles }: any) { return <><Head title="Blog" /><main className="mx-auto max-w-5xl px-6 py-12"><h1 className="text-4xl font-bold">Blog</h1><div className="mt-8 grid gap-6 md:grid-cols-2">{articles.data.map((a:any)=><article key={a.id} className="rounded-xl border p-6"><h2 className="text-xl font-semibold"><Link href={`/blog/${a.slug}`}>{a.title}</Link></h2><p className="mt-2 text-slate-600">{a.excerpt}</p></article>)}</div></main></>; }
