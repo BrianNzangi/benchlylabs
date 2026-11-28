@@ -8,6 +8,7 @@ use App\Models\Article;
 use App\Models\ContentCategory;
 use App\Models\Page;
 use App\Services\Content\ContentRenderer;
+use App\Support\Seo\SeoData;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,14 +50,32 @@ final class ContentController extends Controller
     {
         $article->body_html = $renderer->render($article->body);
 
-        return Inertia::render('content/article', ['article' => $article, 'preview' => true]);
+        return Inertia::render('content/article', [
+            'article' => $article,
+            'preview' => true,
+            'seo' => (new SeoData(
+                title: $article->seo_title ?: $article->title,
+                description: $article->seo_description ?: ($article->excerpt ?: 'Preview of an unpublished article.'),
+                canonical: url('/blog/'.$article->slug),
+                robots: 'noindex, nofollow, noarchive',
+            ))->toArray(),
+        ]);
     }
 
     public function previewPage(Page $page, ContentRenderer $renderer)
     {
         $page->body_html = $renderer->render($page->body);
 
-        return Inertia::render('content/page', ['page' => $page, 'preview' => true]);
+        return Inertia::render('content/page', [
+            'page' => $page,
+            'preview' => true,
+            'seo' => (new SeoData(
+                title: $page->seo_title ?: $page->title,
+                description: $page->seo_description ?: ($page->excerpt ?: 'Preview of an unpublished page.'),
+                canonical: url('/pages/'.$page->slug),
+                robots: 'noindex, nofollow, noarchive',
+            ))->toArray(),
+        ]);
     }
 
     public function articles(Request $request)

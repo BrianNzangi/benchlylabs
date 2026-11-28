@@ -38,23 +38,26 @@ it('wraps every PDF-previewing tool in a PdfPreviewProvider', function () use ($
     }
 });
 
-it('migrates compress to the shared level cards, toolbar popover and retry surface', function () use ($read) {
+it('migrates compress to the shared level cards, toolbar popover and dialog retry surface', function () use ($read) {
     $source = $read('compress');
 
     expect($source)
         ->toContain('Compression level', 'ToolOptionCards', 'ToolSingleFileStage')
         ->toContain('compression_level', 'noReduction', 'retryLevel', 'compression_retry')
         ->toContain('Compressing and verifying', 'Try {capitalize(result.retryLevel)}')
+        ->toContain("tone: result.success ? 'success' : 'warning'", 'successActions')
+        ->not->toContain('if (value.noReduction) setProgressOpen(false)')
         ->toContain('/pdf/compress/inspect', '/pdf/compress/process');
 });
 
-it('migrates split with modes, range editing and the multi-file result', function () use ($read) {
+it('migrates split with modes, range editing and dialog multi-file results', function () use ($read) {
     $source = $read('split');
 
     expect($source)
         ->toContain('Split mode', 'Extract pages', 'Split by ranges', 'Every page')
-        ->toContain('FileMultiResult', 'Download all', 'maxOutputs')
+        ->toContain('downloadAllUrl', 'Download all', 'maxOutputs', 'files: result.files.map')
         ->toContain('process.data.ranges', 'Add range', 'output ')
+        ->not->toContain('FileMultiResult')
         ->toContain('/pdf/split/inspect', '/pdf/split/process');
 });
 

@@ -1,8 +1,7 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {ArrowDownUp, ChevronDown, Download, Plus, Trash2} from 'lucide-react';
+import {ArrowDownUp, ChevronDown, Plus, Trash2} from 'lucide-react';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {JpgDropzone} from '@/components/tools/pdf/jpg-dropzone';
@@ -76,7 +75,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     }, []);
     useEffect(() => track('tool_viewed', {tool: 'jpg_to_pdf'}), []);
     useEffect(() => { if (flash?.jpgToPdfInspection) { const value = flash.jpgToPdfInspection; setInspection(value); process.setData({operation: value.operation, capability: value.capability, order: value.images.map(image => image.id), page_size: 'fit', orientation: 'auto'}); } }, [flash?.jpgToPdfInspection]);
-    useEffect(() => { if (flash?.jpgToPdfResult) setResult(flash.jpgToPdfResult); }, [flash?.jpgToPdfResult]);
+    useEffect(() => { const value = flash?.jpgToPdfResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.jpgToPdfResult]);
 
     const clearErrors = () => { setErrors([]); upload.clearErrors(); process.clearErrors(); };
     const addFiles = (incoming: File[]) => {
@@ -95,7 +94,8 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const inspect = (event: FormEvent) => { event.preventDefault(); clearErrors(); setProgressOpen(true); setStage('uploading'); track('tool_started', {tool: 'jpg_to_pdf', image_count: String(files.length)}); upload.post('/pdf/from-jpg/inspect', {forceFormData: true, preserveScroll: true, onStart: () => setStage('uploading'), onSuccess: () => setProgressOpen(false), onError: value => { setErrors(Array.from(new Set(Object.values(value).filter((item): item is string => typeof item === 'string')))); track('tool_failed', {tool: 'jpg_to_pdf'}); }, onFinish: () => setStage('idle')}); };
     const convert = (event: FormEvent) => { event.preventDefault(); clearErrors(); setProgressOpen(true); setStage('processing'); process.post('/pdf/from-jpg/process', {preserveScroll: true, onStart: () => setStage('processing'), onSuccess: page => { const value = (page.props.flash as {jpgToPdfResult?: JpgToPdfResult})?.jpgToPdfResult; if (value) { setResult(value); track('tool_completed', {tool: 'jpg_to_pdf', image_count: String(value.pageCount), page_size: process.data.page_size, orientation: process.data.page_size === 'fit' ? 'auto' : process.data.orientation}); } }, onError: value => { setErrors(Array.from(new Set(Object.values(value).filter((item): item is string => typeof item === 'string')))); track('tool_failed', {tool: 'jpg_to_pdf'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setStage('idle'); setProgressOpen(false); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'jpg_to_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'jpg_to_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
     const clearFiles = () => { clearErrors(); reset(); };
     const submit = (event: FormEvent) => inspection ? convert(event) : inspect(event);
@@ -132,6 +132,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const submitLabel = upload.processing ? 'Uploading images…' : process.processing ? 'Creating PDF…' : 'Create PDF';
     const submitButton = <button type="submit" form="from-jpg-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(result.fileSize)}`,
         filename: 'images-to-pdf.pdf',
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}],
@@ -198,8 +199,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             showResultAd={false}
         >
             <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileResult title="Your PDF is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename="images-to-pdf.pdf" size={result.fileSize} metrics={[{label: 'Pages', value: String(result.pageCount)}]} downloadUrl={result.downloadUrl} downloadLabel="Download images-to-pdf.pdf" onDownload={() => track('download_started', {tool: 'jpg_to_pdf'})} note={`Files expire at ${new Date(result.expiresAt).toLocaleString()}.`} actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Create another PDF" onStartAgain={reset}/>}/></div>
-                    : <form id="from-jpg-form" onSubmit={submit}>
+                <form id="from-jpg-form" onSubmit={submit}>
                         {!inspection ? <>
                             {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="mx-auto max-w-2xl outline-none">
                                 <JpgDropzone onFiles={addFiles} disabled={upload.processing}/>
@@ -230,7 +230,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                         </div>}
                         {!inspection && files.length > 0 && <div className="mt-6 flex justify-center"><button type="submit" disabled={!canSubmit} className="inline-flex min-h-11 items-center justify-center rounded-full border bg-white px-5 font-semibold text-brand-ink transition-colors hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-40">Continue</button></div>}
                         {errors.length > 0 && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
+                    </form>
             </div>
         </ToolWorkbench>
 
@@ -244,8 +244,9 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             result={dialogResult}
             errors={errors}
             ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
+            onClose={closeDialog}
             onDownload={download}
+            actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Create another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
             readyTitle="Your PDF is ready"
             errorTitle="The PDF was not created"
         />

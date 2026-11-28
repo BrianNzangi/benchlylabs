@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PreventAdminResponseCaching;
 use App\Http\Middleware\ProtectEntitlementAwareResponses;
+use App\Http\Middleware\TrackAiReferral;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [ProtectEntitlementAwareResponses::class, HandleInertiaRequests::class]);
+        $middleware->web(append: [ProtectEntitlementAwareResponses::class, HandleInertiaRequests::class, TrackAiReferral::class]);
         $middleware->redirectGuestsTo(fn (Request $request): string => route('admin.login'));
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,

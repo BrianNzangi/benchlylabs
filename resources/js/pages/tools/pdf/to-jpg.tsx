@@ -1,8 +1,7 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Check, Download, FilePlus2, ImageIcon} from 'lucide-react';
+import {Check, FilePlus2, ImageIcon} from 'lucide-react';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
@@ -50,7 +49,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_to_jpg'}), []);
     useEffect(() => { if (flash?.pdfToJpgInspection) { setInspection(flash.pdfToJpgInspection); process.setData({operation: flash.pdfToJpgInspection.operation, capability: flash.pdfToJpgInspection.capability, page_mode: flash.pdfToJpgInspection.pageCount > limits.maxRenderPages ? 'selected' : 'all', selected_pages: '', quality: 'standard'}); } }, [flash?.pdfToJpgInspection]);
-    useEffect(() => { if (flash?.pdfToJpgResult) setResult(flash.pdfToJpgResult); }, [flash?.pdfToJpgResult]);
+    useEffect(() => { const value = flash?.pdfToJpgResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pdfToJpgResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
     const choose = (files: File[], format = 'pdf') => {
@@ -70,13 +69,15 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     const inspect = (event: FormEvent) => { event.preventDefault(); setErrors([]); track('tool_started', {tool: 'pdf_to_jpg'}); upload.post('/pdf/to-jpg/inspect', {forceFormData: true, preserveScroll: true, onError: (value) => { collectErrors(value); track('tool_failed', {tool: 'pdf_to_jpg'}); }}); };
     const convert = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (!pages.length) return setErrors(['Enter at least one valid page to convert.']); if (overLimit) return setErrors([`You can convert up to ${limits.maxRenderPages} pages at a time.`]); setProgressOpen(true); setStage('processing'); process.post('/pdf/to-jpg/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {pdfToJpgResult?: PdfToJpgResult}).pdfToJpgResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_to_jpg', converted_page_count: String(value.imageCount), quality_preset: process.data.quality, output_type: value.outputType}); } }, onError: value => { collectErrors(value); track('tool_failed', {tool: 'pdf_to_jpg'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_jpg', output_type: result?.outputType ?? 'unknown'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_jpg', output_type: result?.outputType ?? 'unknown'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const canSubmit = Boolean(inspection) && !process.processing && pages.length > 0 && !overLimit;
     const submitLabel = process.processing ? 'Converting…' : 'Convert to JPG';
     const submitButton = <button type="submit" form="to-jpg-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.imageCount} ${result.imageCount === 1 ? 'image' : 'images'} · ${result.outputType.toUpperCase()}`,
         filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Images', value: String(result.imageCount)}, {label: 'Output', value: result.outputType.toUpperCase()}],
@@ -137,8 +138,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         >
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileResult title={`Your ${result.outputType === 'jpg' ? 'JPG is' : 'JPG images are'} ready`} icon={<Download className="mx-auto text-emerald-600" size={44}/>} metrics={[{label: 'Images', value: String(result.imageCount)}, {label: 'Total size', value: formatFileSize(result.fileSize)}]} downloadUrl={result.downloadUrl} downloadLabel={result.outputType === 'jpg' ? 'Download JPG' : 'Download ZIP'} onDownload={() => track('download_started', {tool: 'pdf_to_jpg', output_type: result.outputType})} note={`Files expire at ${new Date(result.expiresAt).toLocaleString()}.`} actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Convert another PDF" onStartAgain={reset}/>}/></div>
-                    : !inspection ? <form onSubmit={inspect}>
+                {!inspection ? <form onSubmit={inspect}>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)} · max ${limits.maxRenderPages} pages`}>
                             <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting PDF…' : 'Continue'}</button>
                         </ToolSingleFileStage>
@@ -176,9 +176,10 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             result={dialogResult}
             errors={errors}
             ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
+            onClose={closeDialog}
             onDownload={download}
-            readyTitle="Your JPG files are ready"
+            actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Convert another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
+            readyTitle={`Your ${result?.outputType === 'jpg' ? 'JPG is' : 'JPG images are'} ready`}
             errorTitle="The pages were not converted"
         />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>

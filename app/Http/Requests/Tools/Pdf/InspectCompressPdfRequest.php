@@ -19,7 +19,7 @@ final class InspectCompressPdfRequest extends FormRequest
 
     public function rules(): array
     {
-        $this->pdfRule = app(ValidPdf::class);
+        $this->pdfRule ??= app(ValidPdf::class);
 
         return ['file' => ['required', 'file', 'mimetypes:application/pdf,application/x-pdf', 'max:'.(config('tools.max_upload_size_mb') * 1024), $this->pdfRule]];
     }

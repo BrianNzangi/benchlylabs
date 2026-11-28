@@ -57,18 +57,18 @@ final class QpdfProcessor implements PdfProcessor
             return new PdfInspection(valid: true, encrypted: true, pageCount: null);
         }
 
-        if ($encryption->failed()) {
+        if (! $this->succeededOrWarned($encryption)) {
             throw new InvalidPdfException;
         }
 
         $check = $this->run(['--check', $path]);
-        if ($check->failed()) {
+        if (! $this->succeededOrWarned($check)) {
             throw new InvalidPdfException;
         }
 
         $pages = $this->run(['--show-npages', $path]);
         $pageCount = filter_var(trim($pages->output()), FILTER_VALIDATE_INT);
-        if ($pages->failed() || $pageCount === false || $pageCount < 1) {
+        if (! $this->succeededOrWarned($pages) || $pageCount === false || $pageCount < 1) {
             throw new InvalidPdfException;
         }
 
@@ -83,7 +83,7 @@ final class QpdfProcessor implements PdfProcessor
 
         $check = $this->run(['--password='.$password, '--show-npages', $path]);
         $pageCount = filter_var(trim($check->output()), FILTER_VALIDATE_INT);
-        if ($check->failed() || $pageCount === false || $pageCount < 1) {
+        if (! $this->succeededOrWarned($check) || $pageCount === false || $pageCount < 1) {
             throw new InvalidPdfException;
         }
 
@@ -97,7 +97,7 @@ final class QpdfProcessor implements PdfProcessor
         }
 
         $result = $this->run($arguments);
-        if ($result->failed()) {
+        if (! $this->succeededOrWarned($result)) {
             throw new PdfProcessingException(exitCode: $result->exitCode());
         }
 
@@ -142,6 +142,14 @@ final class QpdfProcessor implements PdfProcessor
     public function decrypt(string $inputPath, string $outputPath, string $password): ProcessResult
     {
         return $this->execute(['--password='.$password, '--decrypt', $inputPath, $outputPath]);
+    }
+
+    /**
+     * qpdf reserves exit code 3 for operations that completed with warnings.
+     */
+    private function succeededOrWarned(ProcessResult $result): bool
+    {
+        return in_array($result->exitCode(), [0, 3], true);
     }
 
     /** @param list<string> $arguments */

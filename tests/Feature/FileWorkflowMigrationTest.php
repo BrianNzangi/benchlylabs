@@ -17,22 +17,24 @@ it('keeps every operational PDF tool on the shared workbench shell', function ()
     }
 });
 
-it('wires the memory-only handoff and shared result controls into single-file tools', function () use ($read) {
+it('wires the memory-only handoff and dialog success controls into single-file tools', function () use ($read) {
     $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
 
     foreach ($singleFile as $slug) {
         $source = $read('pdf/'.$slug.'.tsx');
-        expect($source)->toContain('FileWorkflowActions')
+        expect($source)->toContain('FileWorkflowActions', 'ToolProgressDialog')
             ->and($source)->toMatch('/FileWorkflowHandoff|claimFileHandoff/')
-            ->and($source)->toMatch('/FileResult|FileMultiResult/');
+            ->and($source)->toContain('actions={')
+            ->and($source)->not->toContain('FileResult', 'FileMultiResult');
     }
 });
 
 it('keeps multi-file destinations on deliberate Start Again only', function () use ($read) {
     foreach (['merge', 'from-jpg'] as $slug) {
         $source = $read('pdf/'.$slug.'.tsx');
-        expect($source)->toContain('FileWorkflowActions', 'file={null}', 'FileWorkflowHandoff')
-            ->and($source)->toContain('addFiles');
+        expect($source)->toContain('FileWorkflowActions', 'file={null}', 'FileWorkflowHandoff', 'ToolProgressDialog')
+            ->and($source)->toContain('addFiles')
+            ->and($source)->not->toContain('FileResult');
     }
 });
 

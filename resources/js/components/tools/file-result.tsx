@@ -19,6 +19,7 @@ type FileResultProps = {
     children?: ReactNode;
 };
 
+/** @deprecated Use ToolResultSummary inside ToolProgressDialog for completed operations. */
 export function FileResult({title, tone = 'success', icon, filename, size, metrics = [], downloadUrl, downloadLabel = 'Download', onDownload, note, actions, children}: FileResultProps) {
     const success = tone === 'success';
 
@@ -57,6 +58,7 @@ type FileMultiResultProps = {
     children?: ReactNode;
 };
 
+/** @deprecated Use ToolResultSummary inside ToolProgressDialog for multi-file outputs. */
 export function FileMultiResult({title, summary, files, downloadAllUrl, downloadAllLabel = 'Download all', onDownloadAll, note, actions, children}: FileMultiResultProps) {
     return <section aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-6">
         <CheckCircle2 className="mx-auto text-emerald-600" size={44}/>

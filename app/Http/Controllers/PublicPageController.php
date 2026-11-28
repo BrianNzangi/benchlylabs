@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Models\ContentCategory;
 use App\Models\Page;
 use App\Services\Advertising\AdvertisementResolver;
 use App\Support\Seo\SeoData;
+use App\Support\Seo\StructuredData;
 use App\Support\Tools\FileActionResolver;
 use App\Support\Tools\Tool;
 use App\Support\Tools\ToolCategory;
@@ -32,6 +34,7 @@ final class PublicPageController extends Controller
                 'Free PDF Tools | Benchly Labs',
                 'Merge, split, compress, convert, edit and secure PDF files online. Drop a PDF, JPG or Word file to see every tool that can handle it.',
                 '/',
+                jsonLd: [StructuredData::webPage('Free PDF Tools', 'Free browser-based PDF tools for everyday document work.', url('/'))],
             ),
         ]);
     }
@@ -46,7 +49,27 @@ final class PublicPageController extends Controller
         $tool = $this->tools->findPublicBySlug(ToolCategory::Pdf, $slug);
         abort_unless($tool, 404);
 
-        $props = ['tool' => $tool, 'relatedTools' => $this->tools->related($tool), 'fileActionManifest' => $this->fileActions->manifest(), 'seo' => $this->seo($tool->seoTitle ?? $tool->name.' | Benchly Labs', $tool->seoDescription ?? $tool->description, $tool->route()), 'ads' => $this->advertisements->payload()];
+        $canonical = url($tool->route());
+
+        $props = [
+            'tool' => $tool,
+            'relatedTools' => $this->tools->related($tool),
+            'fileActionManifest' => $this->fileActions->manifest(),
+            'seo' => $this->seo(
+                $tool->seoTitle ?? $tool->name.' | Benchly Labs',
+                $tool->seoDescription ?? $tool->description,
+                $tool->route(),
+                jsonLd: [
+                    StructuredData::webApplication($tool, $canonical),
+                    StructuredData::breadcrumbs([
+                        ['name' => 'Home', 'url' => url('/')],
+                        ['name' => 'PDF Tools', 'url' => url('/pdf')],
+                        ['name' => $tool->name, 'url' => $canonical],
+                    ]),
+                ],
+            ),
+            'ads' => $this->advertisements->payload(),
+        ];
 
         if ($slug === 'merge') {
             $props['limits'] = [
@@ -210,22 +233,53 @@ final class PublicPageController extends Controller
 
     public function sitemap(): Response
     {
-        $urls = collect(['/', '/pdf', '/contact'])
-            ->merge($this->tools->enabled()->map->route())
-            ->merge(Article::public()->pluck('slug')->map(fn (string $slug): string => '/blog/'.$slug))
-            ->merge(Page::public()->pluck('slug')->map(fn (string $slug): string => '/pages/'.$slug));
+        $aboutExists = Page::public()->where('slug', 'about')->exists();
+
+        $static = collect(['/', '/pdf', '/blog'])
+            ->when($aboutExists, fn ($urls) => $urls->push('/about'))
+            ->push('/contact');
+
+        $urls = $static
+            ->map(fn (string $path): array => ['loc' => url($path), 'lastmod' => null])
+            ->merge($this->tools->enabled()->map(fn (Tool $tool): array => ['loc' => url($tool->route()), 'lastmod' => null]))
+            ->merge(Article::public()->get()->map(fn (Article $article): array => ['loc' => url('/blog/'.$article->slug), 'lastmod' => $article->updated_at?->toAtomString()]))
+            ->merge(Page::public()->where('slug', '!=', 'about')->get()->map(fn (Page $page): array => ['loc' => url('/pages/'.$page->slug), 'lastmod' => $page->updated_at?->toAtomString()]))
+            ->merge(ContentCategory::query()->orderBy('name')->get()->map(fn (ContentCategory $category): array => ['loc' => url('/blog/categories/'.$category->slug), 'lastmod' => $category->updated_at?->toAtomString()]))
+            ->values();
 
         return response()->view('sitemap', ['urls' => $urls], 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 
     public function robots(): Response
     {
-        return response("User-agent: *\nAllow: /\nDisallow: /storage/\nDisallow: /vendor/\nSitemap: ".url('/sitemap.xml')."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        $searchCrawlers = array_map(fn (string $bot): string => 'User-agent: '.$bot, (array) config('seo.ai_search_crawlers'));
+        $trainingCrawlers = array_map(fn (string $bot): string => 'User-agent: '.$bot, (array) config('seo.ai_training_crawlers'));
+
+        $lines = [
+            'User-agent: *',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /storage/',
+            'Disallow: /vendor/',
+            'Disallow: /tools/download/',
+            '',
+            '# AI search and answer engines',
+            ...$searchCrawlers,
+            'Allow: /',
+            '',
+            '# AI training crawlers',
+            ...$trainingCrawlers,
+            config('seo.allow_ai_training') ? 'Allow: /' : 'Disallow: /',
+            '',
+            'Sitemap: '.url('/sitemap.xml'),
+        ];
+
+        return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
-    private function seo(string $title, string $description, string $path, string $robots = 'index, follow'): array
+    private function seo(string $title, string $description, string $path, string $robots = 'index, follow', array $jsonLd = []): array
     {
-        return (new SeoData($title, $description, url($path), $robots))->toArray();
+        return (new SeoData($title, $description, url($path), $robots, jsonLd: $jsonLd))->toArray();
     }
 
     private function categoryPage(ToolCategory $category): InertiaResponse
@@ -245,7 +299,13 @@ final class PublicPageController extends Controller
             ],
             'groups' => $this->toolGroups($category),
             'ads' => $this->advertisements->payload(),
-            'seo' => $this->seo($metadata['seoTitle'], $metadata['description'], '/'.$category->value),
+            'seo' => $this->seo($metadata['seoTitle'], $metadata['description'], '/'.$category->value, jsonLd: [
+                StructuredData::collectionPage($metadata['name'], $metadata['description'], url('/'.$category->value)),
+                StructuredData::breadcrumbs([
+                    ['name' => 'Home', 'url' => url('/')],
+                    ['name' => $metadata['name'], 'url' => url('/'.$category->value)],
+                ]),
+            ]),
         ]);
     }
 

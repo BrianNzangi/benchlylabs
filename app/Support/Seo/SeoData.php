@@ -4,10 +4,41 @@ namespace App\Support\Seo;
 
 final readonly class SeoData
 {
-    public function __construct(public string $title, public string $description, public string $canonical, public string $robots = 'index, follow') {}
+    /**
+     * @param  list<array<string, mixed>>  $jsonLd
+     */
+    public function __construct(
+        public string $title,
+        public string $description,
+        public string $canonical,
+        public string $robots = 'index, follow',
+        public string $type = 'website',
+        public ?string $image = null,
+        public ?string $publishedAt = null,
+        public ?string $modifiedAt = null,
+        public array $jsonLd = [],
+    ) {}
 
     public function toArray(): array
     {
-        return ['title' => $this->title, 'description' => $this->description, 'canonical' => $this->canonical, 'robots' => $this->robots, 'openGraph' => ['title' => $this->title, 'description' => $this->description, 'url' => $this->canonical]];
+        return [
+            'title' => $this->title,
+            'description' => $this->description,
+            'canonical' => $this->canonical,
+            'robots' => $this->robots,
+            'type' => $this->type,
+            'image' => $this->image,
+            'publishedAt' => $this->publishedAt,
+            'modifiedAt' => $this->modifiedAt,
+            'openGraph' => [
+                'title' => $this->title,
+                'description' => $this->description,
+                'url' => $this->canonical,
+                'type' => $this->type === 'article' ? 'article' : 'website',
+                'image' => $this->image,
+                'siteName' => 'Benchly Labs',
+            ],
+            'jsonLd' => array_merge([StructuredData::organization(), StructuredData::website()], $this->jsonLd),
+        ];
     }
 }

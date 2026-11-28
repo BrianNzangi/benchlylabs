@@ -17,6 +17,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'appName' => config('app.name'),
+            'appUrl' => rtrim((string) config('app.url'), '/'),
             'status' => fn (): ?string => $request->session()->get('status'),
             'nav' => fn (): array => app(MainNavigation::class)->toArray(),
             'adConsentRequired' => function (): bool {

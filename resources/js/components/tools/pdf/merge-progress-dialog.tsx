@@ -28,6 +28,7 @@ type Props = {
     onDownload: (event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
+/** @deprecated Merge PDF now renders its completed result through ToolProgressDialog. */
 export function MergeProgressDialog({open, stage, progress, fileCount, totalSize, result, errors, ttlMinutes, onClose, onDownload}: Props) {
     const dialog = useRef<HTMLDivElement>(null);
     const downloadButton = useRef<HTMLAnchorElement>(null);

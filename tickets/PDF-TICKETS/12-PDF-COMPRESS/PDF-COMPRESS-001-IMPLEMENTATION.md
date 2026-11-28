@@ -180,3 +180,47 @@ Production must install an approved, compatible security-patched MuPDF 1.28.x `m
 - Digital signature validity was not tested and PDF rewriting should be expected to invalidate existing cryptographic signatures.
 - The synchronous MVP relies on timeout, page/output limits, and throttling; worker isolation or queues may become appropriate under sustained production load.
 - Production deployment is not approved until the MuPDF licensing release gate is resolved.
+
+## Post-Release Correction - 2026-11-26
+
+### Reported Symptom
+
+A valid PDF upload to `/pdf/compress` returned `errors.file = "This file does not appear to be a valid PDF."`
+
+### Root Cause
+
+qpdf reserves exit code `3` for operations that completed with warnings. `QpdfProcessor` used Laravel's `ProcessResult::failed()`, which accepts only exit code `0`, so structurally usable PDFs were rejected whenever qpdf emitted a warning. The same defect affected every PDF tool that shares the inspector.
+
+A local corpus of 73 real-world PDFs contained four files that qpdf read with warnings: linearization hint-table warnings, shared-object length warnings, duplicate dictionary keys, and a damaged cross-reference table that qpdf reconstructed successfully. All four were incorrectly reported as invalid. The project's own `tests/Fixtures/valid.pdf` reproduced the defect because qpdf exits `3` when reconstructing its cross-reference table.
+
+### Correction
+
+- `QpdfProcessor` now treats qpdf exit codes `0` and `3` as completed for encryption checks, structural checks, page counts, password inspection, and transformations. Exit code `2` and other failures remain rejected.
+- `POST /pdf/compress/inspect` now rejects PDFs above `PDF_COMPRESS_MAX_PAGES` before creating an operation. The message is: `This PDF has too many pages to compress. The limit is {limit} pages.`
+- `ToolOperationManager::completeOutputs()` now completes the analytics lifecycle. Successful compress, split, OCR, conversion, watermark, and page-number operations are no longer left in `processing`.
+- Compress inspection uses the dedicated `InspectPdfForCompression` action; the previous split-specific action was not an appropriate owner for the compression page policy.
+
+### User Acceptance Coverage
+
+- `tests/Unit/Services/Pdf/QpdfProcessorTest.php` covers exit `3` acceptance and exit `2` rejection for inspection and transformations.
+- `tests/Unit/Services/Pdf/PdfInspectorTest.php` runs the real processor against `valid.pdf`.
+- `tests/Feature/CompressPdfUserAcceptanceTest.php` covers warning-PDF inspection, a full inspect-to-download journey with the real qpdf and MuPDF engines, success analytics, the 101-page limit, spoofed PDF content, and encrypted input.
+- `tests/Fixtures/compress-over-limit.pdf` is a valid 101-page fixture for the page-limit boundary.
+- `tests/Feature/Admin/AnalyticsDashboardTest.php` covers analytics completion for multi-output operations.
+
+### Verification
+
+- Focused backend tests: 37 passed, 222 assertions.
+- Compress user acceptance tests: 5 passed, 43 assertions.
+- Frontend source-contract tests: 25 passed, 608 assertions.
+- Focused post-change regression set: 51 passed, 763 assertions.
+- Full Pest suite: 498 passed, 3,870 assertions.
+- `vendor/bin/pint --dirty --format agent`: passed.
+- `pnpm exec tsc --noEmit`: passed.
+- `pnpm run build`: passed; 2,835 modules transformed.
+- Real-PDF corpus re-check: 73 PDFs; 72 accepted, 1 correctly identified as encrypted, 0 false invalid-PDF rejections. Before the correction, four of these PDFs reproduced the reported false rejection.
+- Manual browser QA was not available in this environment; the HTTP acceptance tests, source contracts, TypeScript check, production build, and full suite are green.
+
+### Known Limitation
+
+Validation failures are not logged with the rejected document name, so the original reported file could not be identified after the fact. The corpus reproduction and `valid.pdf` regression cover the same failure mechanism. No filenames or document content are retained in analytics or logs.
