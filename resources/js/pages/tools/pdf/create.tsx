@@ -314,7 +314,7 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                             <div className="flex items-center gap-2">
                                 <PencilLine aria-hidden="true" size={16} className="shrink-0 text-brand-secondary"/>
                                 <label htmlFor="document-name" className="sr-only">Document name</label>
-                                <input id="document-name" value={editor.document.name} maxLength={limits.maxNameLength} onChange={event => editor.setName(event.target.value)} className="min-w-0 flex-1 border-0 border-b border-transparent bg-transparent px-0 py-1 text-lg font-bold text-slate-900 outline-none focus:border-brand-secondary"/>
+                                <input id="document-name" value={editor.document.name} maxLength={limits.maxNameLength} onChange={event => editor.setName(event.target.value)} className="min-w-0 flex-1 border-0 border-b border-transparent bg-transparent px-0 py-1 text-lg font-bold text-brand-strong outline-none focus:border-brand-secondary"/>
                                 <span className="hidden shrink-0 text-xs font-medium text-slate-500 sm:inline">{editor.document.pages.length} {editor.document.pages.length === 1 ? 'page' : 'pages'} · {elementCount} {elementCount === 1 ? 'element' : 'elements'}</span>
                             </div>
                             {editor.draftRestored && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">

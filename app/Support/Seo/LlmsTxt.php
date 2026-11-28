@@ -45,8 +45,7 @@ final class LlmsTxt
             ->map(fn (Article $article): string => '- ['.$article->title.']('.url('/blog/'.$article->slug).'): '.$this->summary($article->excerpt ?: $article->seo_description))
             ->implode("\n");
 
-        $pages = Page::public()
-            ->whereNotIn('slug', ['about', 'terms-of-use', 'privacy-policy'])
+        $pages = Page::guides()
             ->orderBy('title')
             ->get()
             ->map(fn (Page $page): string => '- ['.$page->title.']('.url('/pages/'.$page->slug).'): '.$this->summary($page->seo_description ?: $page->excerpt))

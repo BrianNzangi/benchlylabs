@@ -18,12 +18,28 @@ final class PublicContentController extends Controller
 
     public function blog(): Response
     {
-        $articles = Article::with(['author', 'category'])->public()->latest('published_at')->paginate(12)->withQueryString();
-        $canonical = $articles->currentPage() > 1 ? $articles->url($articles->currentPage()) : url('/blog');
+        $featured = Article::with('category')->public()->where('featured', true)->latest('published_at')->limit(3)->get();
+        $canonical = url('/blog');
         $description = 'Practical guides for merging, splitting, compressing, converting and editing PDF files.';
 
+        $categories = ContentCategory::query()
+            ->withCount(['articles as public_articles_count' => fn ($query) => $query->public()])
+            ->with(['articles' => fn ($query) => $query->with('category')->public()->latest('published_at')->limit(3)])
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (ContentCategory $category): bool => $category->public_articles_count > 0)
+            ->values()
+            ->map(fn (ContentCategory $category): array => [
+                'name' => $category->name,
+                'slug' => $category->slug,
+                'description' => $category->description,
+                'public_articles_count' => $category->public_articles_count,
+                'articles' => $this->articleCards($category->articles),
+            ]);
+
         return Inertia::render('content/blog', [
-            'articles' => $articles,
+            'featured' => $this->articleCards($featured),
+            'categories' => $categories,
             'seo' => $this->seo(
                 title: 'PDF Guides and Tutorials | Benchly Labs',
                 description: $description,
@@ -45,7 +61,7 @@ final class PublicContentController extends Controller
         $article->body_html = $this->renderer->render($article->body);
 
         $canonical = $article->canonical_url ?: url('/blog/'.$article->slug);
-        $image = $this->imageUrl($article->featured_image);
+        $image = $article->featured_image_url;
 
         return Inertia::render('content/article', [
             'article' => $article,
@@ -72,7 +88,7 @@ final class PublicContentController extends Controller
     public function category(string $slug): Response
     {
         $category = ContentCategory::where('slug', $slug)->firstOrFail();
-        $articles = Article::with('author')->public()->where('category_id', $category->id)->latest('published_at')->paginate(12);
+        $articles = Article::with(['author', 'category'])->public()->where('category_id', $category->id)->latest('published_at')->paginate(12);
         $canonical = url('/blog/categories/'.$category->slug);
         $description = $category->description ?: 'Guides and tutorials about '.$category->name.'.';
 
@@ -93,6 +109,28 @@ final class PublicContentController extends Controller
                 ],
             ),
         ]);
+    }
+
+    /**
+     * @param  iterable<int, Article>  $articles
+     * @return list<array<string, mixed>>
+     */
+    private function articleCards(iterable $articles): array
+    {
+        return collect($articles)
+            ->map(fn (Article $article): array => [
+                'id' => $article->getKey(),
+                'title' => $article->title,
+                'slug' => $article->slug,
+                'excerpt' => $article->excerpt,
+                'featured_image_url' => $article->featured_image_url,
+                'category' => $article->category ? [
+                    'name' => $article->category->name,
+                    'slug' => $article->category->slug,
+                ] : null,
+            ])
+            ->values()
+            ->all();
     }
 
     public function page(string $slug): Response
@@ -165,14 +203,5 @@ final class PublicContentController extends Controller
         $text = trim(strip_tags((string) ($value ?: $fallback)));
 
         return Str::limit($text === '' ? $fallback : $text, 160);
-    }
-
-    private function imageUrl(?string $path): ?string
-    {
-        if (! $path) {
-            return null;
-        }
-
-        return Str::startsWith($path, ['http://', 'https://']) ? $path : url(Str::start($path, '/'));
     }
 }

@@ -8,6 +8,6 @@ export const PopoverAnchor = PopoverPrimitive.Anchor;
 
 export function PopoverContent({className, align = 'start', sideOffset = 6, ...props}: ComponentProps<typeof PopoverPrimitive.Content>) {
     return <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Content align={align} sideOffset={sideOffset} className={cn('z-50 rounded-xl border bg-white text-slate-950 shadow-lg outline-none', className)} {...props}/>
+        <PopoverPrimitive.Content align={align} sideOffset={sideOffset} className={cn('z-50 rounded-xl border bg-white text-brand-strong shadow-lg outline-none', className)} {...props}/>
     </PopoverPrimitive.Portal>;
 }

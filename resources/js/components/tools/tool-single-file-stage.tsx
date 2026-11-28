@@ -99,8 +99,8 @@ export function ToolSingleFileStage({
             {progress != null && <progress aria-label="Upload progress" className="mt-4 h-2 w-full" max="100" value={progress}>Uploading</progress>}
 
             {inspection && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-(--background) px-3 py-2 text-sm text-slate-600">
-                {inspection.pageCount != null && <span><strong className="font-semibold text-slate-900">{inspection.pageCount}</strong> {inspection.pageCount === 1 ? 'page' : 'pages'}</span>}
-                <span><strong className="font-semibold text-slate-900">{formatFileSize(inspection.fileSize)}</strong></span>
+                {inspection.pageCount != null && <span><strong className="font-semibold text-brand-strong">{inspection.pageCount}</strong> {inspection.pageCount === 1 ? 'page' : 'pages'}</span>}
+                <span><strong className="font-semibold text-brand-strong">{formatFileSize(inspection.fileSize)}</strong></span>
                 <span className="truncate text-slate-500" title={inspection.filename}>{inspection.filename}</span>
             </div>}
         </section>

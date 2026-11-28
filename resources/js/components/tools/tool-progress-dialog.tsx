@@ -213,7 +213,7 @@ export function ToolProgressDialog({
             </div> : <>
                 <div className={canClose ? 'pr-8' : ''}>
                     <p className="text-[11px] font-bold uppercase tracking-wide text-brand-ink">{hasError ? 'Needs attention' : label}</p>
-                    <h2 id="tool-progress-title" className="mt-1 text-xl font-bold tracking-tight text-slate-950">{hasError ? errorTitle : label}</h2>
+                    <h2 id="tool-progress-title" className="mt-1 text-xl font-bold tracking-tight text-brand-heading">{hasError ? errorTitle : label}</h2>
                     <p id="tool-progress-description" className="mt-1 text-sm leading-6 text-slate-500">{summary}</p>
                 </div>
 

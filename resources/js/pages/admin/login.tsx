@@ -19,7 +19,7 @@ export default function AdminLogin() {
                 <img src="/brand/benchly-labs-logo.png" alt="Benchly Labs" className="h-8 w-auto dark:hidden"/>
                 <img src="/brand/benchly-labs-logo-light.png" alt="Benchly Labs" className="hidden h-8 w-auto dark:block"/>
                 <p className="mt-5 text-sm font-semibold text-brand-ink">Benchly Labs administration</p>
-                <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Sign in</h1>
+                <h1 className="mt-2 text-3xl font-bold tracking-tight text-brand-heading">Sign in</h1>
                 <p className="mt-2 text-sm leading-6 text-slate-600">Use an administrator account to access the operational workspace.</p>
                 <Form action="/admin/login" method="post" className="mt-7">
                     {({errors, processing}) => <div className="grid gap-5">

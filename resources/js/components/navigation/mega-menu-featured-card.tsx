@@ -65,7 +65,7 @@ export function MegaMenuFeaturedCard({tool, active}: {tool: NavTool; active: boo
         </div>
         <div className="flex flex-1 items-start justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-                <h3 className="text-lg font-semibold tracking-tight text-slate-900">{tool.name}</h3>
+                <h3 className="text-lg font-semibold tracking-tight text-brand-heading">{tool.name}</h3>
                 <p className="mt-1 text-sm leading-5 text-slate-500">{tool.shortDescription}</p>
             </div>
             <ArrowRight aria-hidden="true" size={20} className={cn('mt-1 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5', tone.icon)}/>

@@ -158,7 +158,7 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
 
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h1 className="text-2xl font-bold text-slate-950">{mode === 'create' ? 'Create ad' : 'Edit ad'}</h1>
+                <h1 className="text-2xl font-bold text-brand-heading">{mode === 'create' ? 'Create ad' : 'Edit ad'}</h1>
                 <p className="mt-1 max-w-2xl text-sm text-slate-600">Paste an AWIN creative or configure an image or text link. Managed ads render with a visible Sponsored label and are always reviewed before activation.</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -173,7 +173,7 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
         <form id="ad-form" onSubmit={submit} className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="space-y-6">
                 <section aria-labelledby="creative-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="creative-heading" className="text-lg font-bold text-slate-950">Creative</h2>
+                    <h2 id="creative-heading" className="text-lg font-bold text-brand-heading">Creative</h2>
                     <div className="mt-4 grid gap-5">
                         <Field label="Internal name" htmlFor="ad-name" error={form.errors.name}>
                             <Input id="ad-name" value={form.data.name} onChange={event => form.setData('name', event.target.value)} required maxLength={120} placeholder="e.g. Piscifun autumn AWIN banner"/>
@@ -208,7 +208,7 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
                 </section>
 
                 <section aria-labelledby="schedule-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="schedule-heading" className="text-lg font-bold text-slate-950">Schedule and priority</h2>
+                    <h2 id="schedule-heading" className="text-lg font-bold text-brand-heading">Schedule and priority</h2>
                     <div className="mt-4 grid gap-5 sm:grid-cols-2">
                         <Field label="Starts at" htmlFor="ad-starts" error={form.errors.starts_at} hint="Optional. Uses your local time.">
                             <Input id="ad-starts" type="datetime-local" value={form.data.starts_at} onChange={event => form.setData('starts_at', event.target.value)}/>
@@ -225,7 +225,7 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
 
             <aside className="space-y-6 xl:sticky xl:top-20 xl:self-start">
                 <section aria-labelledby="preview-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="preview-heading" className="text-lg font-bold text-slate-950">Preview</h2>
+                    <h2 id="preview-heading" className="text-lg font-bold text-brand-heading">Preview</h2>
                     <p className="mt-1 text-xs text-slate-500">{placement ? `${placement.label} · ${placement.min_height}px reserved` : 'Choose a placement'}</p>
                     <div className="mt-4 flex min-h-28 flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed bg-slate-50 p-3" style={{minHeight: placement?.min_height ?? 90}}>
                         <span className="text-[10px] font-semibold uppercase tracking-[.2em] text-slate-400">Sponsored</span>
@@ -242,7 +242,7 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
                 </section>
 
                 <section aria-labelledby="status-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="status-heading" className="text-lg font-bold text-slate-950">Status</h2>
+                    <h2 id="status-heading" className="text-lg font-bold text-brand-heading">Status</h2>
                     <div className="mt-4 grid gap-4">
                         <CheckboxField id="ad-active" label="Active" hint="Inactive ads never render. Activation is immediate after saving." checked={form.data.is_active} onChange={value => form.setData('is_active', value)}/>
                         {ad && <p className="text-xs text-slate-500">{ad.clicks.toLocaleString()} recorded clicks. No visitor data is stored.</p>}

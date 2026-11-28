@@ -65,7 +65,7 @@ export function MergePagesView({files}: {files: File[]}) {
 
                 return <section key={fileKey(file, index)} aria-labelledby={headingId}>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                        <h2 id={headingId} className="min-w-0 truncate text-sm font-semibold text-slate-900"><span className="text-slate-400">{index + 1}.</span> {file.name}</h2>
+                        <h2 id={headingId} className="min-w-0 truncate text-sm font-semibold text-brand-heading"><span className="text-slate-400">{index + 1}.</span> {file.name}</h2>
                         <p className="text-xs text-slate-500">{entry === 'error' ? 'Preview unavailable' : entry === undefined || entry === 'loading' ? 'Loading pages…' : `${entry.pageCount} ${entry.pageCount === 1 ? 'page' : 'pages'}`}</p>
                     </div>
                     {entry === 'error'

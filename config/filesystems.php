@@ -63,6 +63,14 @@ return [
             'throw' => true,
         ],
 
+        'articles' => [
+            'driver' => 'local',
+            'root' => public_path('uploads/articles'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads/articles',
+            'visibility' => 'public',
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

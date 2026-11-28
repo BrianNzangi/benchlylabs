@@ -6,7 +6,7 @@ import {ToolCatalog, type ToolGroup} from '@/components/tools/tool-catalog';
 import {AppLayout} from '@/layouts/app-layout';
 import type {AdConfig, Seo} from '@/types';
 import {Link} from '@inertiajs/react';
-import {LockKeyhole} from 'lucide-react';
+import {ArrowRight, BookOpen, LockKeyhole} from 'lucide-react';
 
 type CategoryData = {
     id: string;
@@ -32,6 +32,20 @@ export default function Category({category, groups, ads, seo}: {category: Catego
                 <p className="mt-3 text-base leading-7 text-slate-600 sm:text-lg">{category.description}</p>
             </header>
 
+            <div className="mt-6 flex flex-col gap-4 rounded-xl border border-brand-secondary/25 bg-brand-secondary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-brand-secondary ring-1 ring-brand-secondary/20"><BookOpen aria-hidden="true" size={20}/></span>
+                    <div>
+                        <p className="font-semibold text-brand-strong">Not sure which PDF tool you need?</p>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">Match your task to the right tool in the PDF tool guide.</p>
+                    </div>
+                </div>
+                <Link href="/pages/choose-the-right-pdf-tool" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-brand-secondary hover:text-brand-primary">
+                    Read the guide
+                    <ArrowRight aria-hidden="true" size={16}/>
+                </Link>
+            </div>
+
             <AdSlot placement="category-inline" config={ads}/>
 
             <div className="mt-8">
@@ -48,7 +62,6 @@ export default function Category({category, groups, ads, seo}: {category: Catego
                     <div>
                         <h2 id="category-help" className="text-xl font-bold tracking-tight">{category.supportingTitle}</h2>
                         <p className="mt-2 text-sm leading-6 text-slate-600">{category.supportingDescription}</p>
-                        <p className="mt-3 text-sm font-semibold"><Link href="/pages/choose-the-right-pdf-tool" className="text-brand-secondary">Not sure which tool fits? Read the PDF tool guide</Link></p>
                     </div>
                     <div className="rounded-lg bg-emerald-50 p-5 text-emerald-950">
                         <h2 className="flex items-center gap-2 font-semibold"><LockKeyhole aria-hidden="true" size={18}/>Processing and privacy</h2>

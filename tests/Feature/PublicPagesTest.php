@@ -91,6 +91,8 @@ it('redirects removed public sections to their PDF equivalents', function (strin
     'developer tool' => ['/developer/json-formatter', '/pdf'],
     'generators directory' => ['/generators', '/pdf'],
     'generator tool' => ['/generators/qr-code', '/pdf'],
+    'pages directory' => ['/pages', '/'],
+    'about page alias' => ['/pages/about', '/about'],
 ]);
 
 it('serves robots rules', function () {

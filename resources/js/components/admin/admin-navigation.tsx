@@ -36,7 +36,7 @@ export function AdminNavigation({onNavigate}: {onNavigate?: () => void}) {
                 const isActive = item.href === activeHref;
 
                 return <li key={item.href}>
-                    <Link href={item.href} onClick={onNavigate} aria-current={isActive ? 'page' : undefined} className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary ${isActive ? 'bg-brand-soft text-brand-ink' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}>
+                    <Link href={item.href} onClick={onNavigate} aria-current={isActive ? 'page' : undefined} className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary ${isActive ? 'bg-brand-soft text-brand-ink' : 'text-slate-600 hover:bg-slate-100 hover:text-brand-strong'}`}>
                         <Icon aria-hidden="true" size={19}/>
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {item.href === '/admin/messages' && unreadMessages > 0 && <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-secondary px-1.5 py-0.5 text-[10px] font-bold text-white" aria-label={`${unreadMessages} unread messages`}>{unreadMessages > 99 ? '99+' : unreadMessages}</span>}

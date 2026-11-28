@@ -89,7 +89,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
 
     return <AppLayout showHeader={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/to-jpg" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
+        <FileWorkflowHandoff route="/pdf/to-jpg" acceptedFormats={['pdf']} acceptedTargets={['jpg']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
         <ToolWorkbench

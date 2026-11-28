@@ -81,7 +81,7 @@ export default function AdSettingsPage({admin, settings, placements, sources}: P
 
             <div className="mt-3 flex items-start justify-between gap-3 sm:gap-4">
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-2xl font-bold text-slate-950">Ad settings</h1>
+                    <h1 className="text-2xl font-bold text-brand-heading">Ad settings</h1>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                     <Button asChild variant="outline" size="sm"><Link href="/admin/ads">Manage ads</Link></Button>
@@ -95,7 +95,7 @@ export default function AdSettingsPage({admin, settings, placements, sources}: P
             <form id="ad-settings-form" onSubmit={submit} className="mt-6 max-w-3xl space-y-6">
                 <section aria-labelledby="delivery-heading" className="rounded-xl border bg-white p-5 sm:p-6">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 1</p>
-                    <h2 id="delivery-heading" className="mt-1 text-lg font-bold text-slate-950">Delivery</h2>
+                    <h2 id="delivery-heading" className="mt-1 text-lg font-bold text-brand-heading">Delivery</h2>
                     <p className="mt-1 text-sm text-slate-600">Choose whether ads run, which provider powers each placement, and how consent is handled.</p>
                     <div className="mt-4 grid gap-4">
                         <CheckboxField id="ads-enabled" label="Ads enabled" hint="The master switch for every placement." checked={form.data.ads_enabled} onChange={value => form.setData('ads_enabled', value)}/>
@@ -109,7 +109,7 @@ export default function AdSettingsPage({admin, settings, placements, sources}: P
 
                 <section aria-labelledby="adsense-heading" className="rounded-xl border bg-white p-5 sm:p-6">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 2</p>
-                    <h2 id="adsense-heading" className="mt-1 text-lg font-bold text-slate-950">AdSense</h2>
+                    <h2 id="adsense-heading" className="mt-1 text-lg font-bold text-brand-heading">AdSense</h2>
                     {adsenseEnabled ? <>
                         <p className="mt-1 text-sm text-slate-600">Configure the Google AdSense client, one slot per placement, test mode, and the ads.txt seller record.</p>
                         <div className="mt-4 grid gap-5">
@@ -137,7 +137,7 @@ export default function AdSettingsPage({admin, settings, placements, sources}: P
 
                 <section aria-labelledby="placements-heading" className="rounded-xl border bg-white p-5 sm:p-6">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Step 3</p>
-                    <h2 id="placements-heading" className="mt-1 text-lg font-bold text-slate-950">Resolved placements</h2>
+                    <h2 id="placements-heading" className="mt-1 text-lg font-bold text-brand-heading">Resolved placements</h2>
                     <p className="mt-1 text-xs text-slate-500">What visitors see right now. Managed ads win ties, then AdSense, otherwise nothing.</p>
                     <div className="mt-4 overflow-x-auto">
                         <table className="w-full text-left text-sm">

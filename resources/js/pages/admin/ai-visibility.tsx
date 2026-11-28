@@ -76,28 +76,28 @@ export default function AiVisibility({admin, days, summary, referrals, topPaths,
 
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <section className="rounded-xl border bg-white p-5">
-                <h2 className="text-lg font-bold text-slate-950">Referrals by assistant</h2>
+                <h2 className="text-lg font-bold text-brand-heading">Referrals by assistant</h2>
                 {referrals.length === 0
                     ? <p className="mt-3 text-sm leading-6 text-slate-600">No AI referrals recorded yet. Most citations do not produce a click, so use the checks log below to track visibility directly.</p>
                     : <dl className="mt-4 space-y-3">{referrals.map(row => <div key={row.source} className="flex items-center justify-between gap-4 text-sm">
                         <dt className="font-medium text-slate-700">{row.source}</dt>
-                        <dd className="font-semibold text-slate-950">{number.format(row.hits)}</dd>
+                        <dd className="font-semibold text-brand-strong">{number.format(row.hits)}</dd>
                     </div>)}</dl>}
             </section>
 
             <section className="rounded-xl border bg-white p-5">
-                <h2 className="text-lg font-bold text-slate-950">Most-referred pages</h2>
+                <h2 className="text-lg font-bold text-brand-heading">Most-referred pages</h2>
                 {topPaths.length === 0
                     ? <p className="mt-3 text-sm leading-6 text-slate-600">Visit paths will appear here once an assistant sends traffic.</p>
                     : <dl className="mt-4 space-y-3">{topPaths.map(row => <div key={row.path} className="flex items-center justify-between gap-4 text-sm">
                         <dt className="min-w-0 truncate font-mono text-slate-700">{row.path}</dt>
-                        <dd className="shrink-0 font-semibold text-slate-950">{number.format(row.hits)}</dd>
+                        <dd className="shrink-0 font-semibold text-brand-strong">{number.format(row.hits)}</dd>
                     </div>)}</dl>}
             </section>
         </div>
 
         <section className="mt-6 rounded-xl border bg-white p-5">
-            <h2 className="text-lg font-bold text-slate-950">Log a check</h2>
+            <h2 className="text-lg font-bold text-brand-heading">Log a check</h2>
             <p className="mt-1 text-sm leading-6 text-slate-600">Ask a category question in an assistant, record whether Benchly was named, and list the sources it cited. A weekly check is enough to spot a pattern.</p>
             <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
                 <SelectField id="ai-engine" label="Assistant" value={form.data.engine} onValueChange={value => form.setData('engine', value)} options={engines.map(engine => ({value: engine, label: engine}))} error={form.errors.engine}/>
@@ -120,14 +120,14 @@ export default function AiVisibility({admin, days, summary, referrals, topPaths,
 
         <section className="mt-6 overflow-hidden rounded-xl border bg-white">
             <div className="flex items-center justify-between gap-4 border-b p-5">
-                <h2 className="text-lg font-bold text-slate-950">Recent checks</h2>
+                <h2 className="text-lg font-bold text-brand-heading">Recent checks</h2>
                 <span className="text-sm text-slate-500">{checks.data.length} shown</span>
             </div>
             {checks.data.length === 0
                 ? <p className="p-5 text-sm leading-6 text-slate-600">No checks logged in this period. Record the first one above.</p>
                 : <ul className="divide-y">{checks.data.map(check => <li key={check.id} className="flex items-start gap-4 p-5">
                     <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-950">
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-strong">
                             <span>{check.engine}</span>
                             <time dateTime={check.checked_on} className="font-normal text-slate-500">{check.checked_on}</time>
                             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${check.brand_cited ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>{check.brand_cited ? 'Benchly cited' : 'Not cited'}</span>

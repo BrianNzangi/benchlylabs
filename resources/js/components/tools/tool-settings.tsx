@@ -3,7 +3,7 @@ import {cn} from '@/lib/utils';
 
 export function ToolSettingsSection({title, description, className, children}: PropsWithChildren<{title: string; description?: string; className?: string}>) {
     return <section className={cn('rounded-xl border bg-white p-4 shadow-sm sm:p-5', className)}>
-        <h2 className="font-semibold text-slate-900">{title}</h2>
+        <h2 className="font-semibold text-brand-heading">{title}</h2>
         {description && <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>}
         <div className="mt-3">{children}</div>
     </section>;

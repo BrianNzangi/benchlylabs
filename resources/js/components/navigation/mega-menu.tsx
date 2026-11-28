@@ -121,7 +121,7 @@ export function MegaMenu({categories, currentPath}: {categories: NavCategory[]; 
                                         <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Other PDF tools</p>
                                         <div className="mt-4 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
                                             {otherGroups.map(group => <section key={group.id} aria-labelledby={`nav-group-${category.id}-${group.id}`}>
-                                                {group.name && <h3 id={`nav-group-${category.id}-${group.id}`} className="text-md font-semibold text-slate-900">{group.name}</h3>}
+                                                {group.name && <h3 id={`nav-group-${category.id}-${group.id}`} className="text-md font-semibold text-brand-heading">{group.name}</h3>}
                                                 <ul className={cn('space-y-1.5', group.name && 'mt-2')}>
                                                     {group.tools.map(tool => {
                                                         const active = isCurrentTool(tool.route);
@@ -133,10 +133,15 @@ export function MegaMenu({categories, currentPath}: {categories: NavCategory[]; 
                                                 </ul>
                                             </section>)}
                                         </div>
-                                        <Link href={category.route} className="mt-5 inline-flex items-center gap-1.5 text-lg font-semibold text-brand-secondary transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                                            All PDF tools
-                                            <ArrowRight aria-hidden="true" size={17}/>
-                                        </Link>
+                                        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+                                            <Link href={category.route} className="inline-flex items-center gap-1.5 text-lg font-semibold text-brand-secondary transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                                                All PDF tools
+                                                <ArrowRight aria-hidden="true" size={17}/>
+                                            </Link>
+                                            {category.id === 'pdf' && <Link href="/pages/choose-the-right-pdf-tool" className="inline-flex items-center gap-1.5 text-lg font-semibold text-slate-600 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                                                Not sure which tool? Read the guide
+                                            </Link>}
+                                        </div>
                                     </div>}
                                 </div>
                             </div>
