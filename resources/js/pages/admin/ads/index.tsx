@@ -66,7 +66,7 @@ export default function AdsIndex({admin, ads, filters, placements}: Props) {
     return <AdminLayout admin={admin} title="Ads">
         <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h1 className="text-2xl font-bold text-slate-950">Ads</h1>
+                <h1 className="text-2xl font-bold text-brand-heading">Ads</h1>
                 <p className="mt-1 max-w-2xl text-sm text-slate-600">Managed AWIN and custom creatives. Active, in-schedule ads override AdSense for their placement.</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -101,7 +101,7 @@ export default function AdsIndex({admin, ads, filters, placements}: Props) {
 
                         return <tr key={ad.id} className="border-b last:border-0">
                             <td className="px-4 py-3">
-                                <Link href={`/admin/ads/${ad.id}/edit`} className="font-semibold text-slate-900 hover:text-brand-ink">{ad.name}</Link>
+                                <Link href={`/admin/ads/${ad.id}/edit`} className="font-semibold text-brand-strong hover:text-brand-ink">{ad.name}</Link>
                                 <p className="mt-0.5 text-xs text-slate-500">Priority {ad.priority}</p>
                             </td>
                             <td className="px-4 py-3 text-slate-600">{placements.find(placement => placement.id === ad.placement)?.label ?? ad.placement}</td>

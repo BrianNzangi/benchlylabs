@@ -8,6 +8,7 @@ type ArticleDetail = {
     title: string;
     excerpt: string | null;
     body_html: string;
+    featured_image_url: string | null;
     author?: {name: string} | null;
     category?: {name: string; slug: string} | null;
 };
@@ -21,6 +22,7 @@ export default function Article({article, seo, preview = false}: {article: Artic
                 <Link className="mt-2 inline-block font-medium underline" href={`/admin/content/articles/${article.id}/edit`}>Return to editor</Link>
             </div>}
             <nav aria-label="Breadcrumb" className="text-sm text-slate-500"><Link href="/blog" className="hover:text-brand-secondary">Blog</Link>{article.category && <> <span aria-hidden="true">/</span> <Link href={`/blog/categories/${article.category.slug}`} className="hover:text-brand-secondary">{article.category.name}</Link></>}</nav>
+            {article.featured_image_url && <img src={article.featured_image_url} alt="" className="mt-4 aspect-video w-full rounded-xl border object-cover"/>}
             <article className="prose mt-4 max-w-none">
                 <h1>{article.title}</h1>
                 {article.excerpt && <p className="lead">{article.excerpt}</p>}

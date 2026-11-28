@@ -62,7 +62,7 @@ export function ToolResultSummary({
             {success ? <CheckCircle2 aria-hidden="true" size={30}/> : <AlertTriangle aria-hidden="true" size={30}/>}
         </span>
         <p className={`mt-4 text-[11px] font-bold uppercase tracking-wide ${success ? 'text-emerald-700' : 'text-amber-700'}`}>{success ? 'Complete' : 'No reduction'}</p>
-        <h2 id="tool-progress-title" className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{title}</h2>
+        <h2 id="tool-progress-title" className="mt-1 text-2xl font-bold tracking-tight text-brand-heading">{title}</h2>
         {summary && <p id="tool-progress-description" className="mt-1 text-sm leading-6 text-slate-500">{summary}</p>}
 
         {hasFileDetails && <div className={`mt-5 rounded-xl border p-4 text-left ${success ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}`}>

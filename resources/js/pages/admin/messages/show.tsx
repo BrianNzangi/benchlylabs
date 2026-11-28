@@ -48,12 +48,12 @@ export default function MessageShow({admin, message}: {admin: AdminIdentity; mes
     };
 
     return <AdminLayout admin={admin} title="Message">
-        <Link href="/admin/messages" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"><ArrowLeft aria-hidden="true" size={16}/>All messages</Link>
+        <Link href="/admin/messages" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-strong"><ArrowLeft aria-hidden="true" size={16}/>All messages</Link>
 
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl font-bold text-slate-950">{message.subject}</h1>
+                    <h1 className="text-2xl font-bold text-brand-heading">{message.subject}</h1>
                     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusStyles[message.status] ?? 'bg-slate-100 text-slate-600'}`}>{status}</span>
                 </div>
                 <p className="mt-1 text-sm text-slate-600">From <span className="font-semibold text-slate-800">{message.name}</span> · <a href={`mailto:${message.email}`} className="text-[var(--link)] hover:underline">{message.email}</a></p>

@@ -28,7 +28,7 @@ export function Calendar({className, classNames, showOutsideDays = true, compone
             button_previous: cn(buttonVariants({variant: 'ghost', size: 'icon'}), 'size-8 text-slate-600'),
             button_next: cn(buttonVariants({variant: 'ghost', size: 'icon'}), 'size-8 text-slate-600'),
             month_caption: 'flex h-8 w-full items-center justify-center',
-            caption_label: 'text-sm font-semibold text-slate-900',
+            caption_label: 'text-sm font-semibold text-brand-strong',
             month_grid: 'w-full border-collapse',
             weekdays: 'flex',
             weekday: 'w-9 text-[0.8rem] font-medium text-slate-500',

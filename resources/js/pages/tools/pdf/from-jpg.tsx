@@ -154,7 +154,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             actions={result ? undefined : submitButton}
             toolbar={result ? undefined : <>
                 <div className="inline-flex h-9 shrink-0 items-center overflow-hidden rounded-lg border bg-white">
-                    <button type="button" onClick={openPicker} disabled={upload.processing || process.processing} className="inline-flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-slate-900 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40">Add images</button>
+                    <button type="button" onClick={openPicker} disabled={upload.processing || process.processing} className="inline-flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-brand-strong transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40">Add images</button>
                     <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
                         <PopoverTrigger asChild>
                             <button type="button" aria-label="More image options" className="grid h-full w-8 place-items-center border-l text-slate-500 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:opacity-40" disabled={upload.processing || process.processing}><ChevronDown aria-hidden="true" size={15}/></button>

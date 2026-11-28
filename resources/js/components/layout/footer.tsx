@@ -8,6 +8,7 @@ type SharedProps = {nav: NavCategory[]};
 const directory = [
     {label: 'About', href: '/about'},
     {label: 'Blog', href: '/blog'},
+    {label: 'PDF tool guide', href: '/pages/choose-the-right-pdf-tool'},
     {label: 'Contact', href: '/contact'},
     {label: 'Terms of use', href: '/pages/terms-of-use'},
     {label: 'Privacy policy', href: '/pages/privacy-policy'},

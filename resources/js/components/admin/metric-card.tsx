@@ -6,7 +6,7 @@ export function MetricCard({label, value, note, icon: Icon}: {label: string; val
             <p className="text-sm font-medium text-slate-600">{label}</p>
             <Icon aria-hidden="true" size={18} className="text-slate-400"/>
         </div>
-        <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950">{value}</p>
+        <p className="mt-3 text-2xl font-bold tracking-tight text-brand-strong">{value}</p>
         <p className="mt-1 text-xs leading-5 text-slate-500">{note}</p>
     </article>;
 }

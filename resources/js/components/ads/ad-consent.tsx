@@ -103,7 +103,7 @@ export function AdConsentBanner() {
     return <div className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-xl border bg-white p-4 shadow-lg sm:inset-x-6 sm:p-5">
         <div role="dialog" aria-labelledby="ad-consent-title" aria-describedby="ad-consent-description" className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
-                <h2 id="ad-consent-title" className="text-base font-semibold text-slate-950">Advertising cookies</h2>
+                <h2 id="ad-consent-title" className="text-base font-semibold text-brand-heading">Advertising cookies</h2>
                 <p id="ad-consent-description" className="mt-1 text-sm leading-6 text-slate-600">We use Google AdSense and affiliate partners to keep these tools free. With your consent they may set cookies and use device identifiers to show and measure ads. Read our <a href="/pages/privacy-policy" className="font-semibold text-[var(--link)] underline underline-offset-2">privacy policy</a>.</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">

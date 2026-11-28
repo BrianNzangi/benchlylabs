@@ -150,7 +150,7 @@ export function MergeProgressDialog({open, stage, progress, fileCount, totalSize
 
             <div className={canClose ? 'pr-8' : ''}>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-brand-ink">{ready ? 'Complete' : hasError ? 'Needs attention' : 'Merging PDFs'}</p>
-                <h2 id="merge-progress-title" className="mt-1 text-xl font-bold tracking-tight text-slate-950">{ready ? 'Your merged PDF is ready' : hasError ? 'The PDFs were not merged' : 'Preparing your merged PDF'}</h2>
+                <h2 id="merge-progress-title" className="mt-1 text-xl font-bold tracking-tight text-brand-heading">{ready ? 'Your merged PDF is ready' : hasError ? 'The PDFs were not merged' : 'Preparing your merged PDF'}</h2>
                 <p id="merge-progress-description" className="mt-1 text-sm leading-6 text-slate-500">{fileCount} {fileCount === 1 ? 'PDF' : 'PDFs'} · {formatFileSize(totalSize)}</p>
             </div>
 

@@ -151,6 +151,11 @@ Route::get('/blog', [PublicContentController::class, 'blog'])->name('blog.index'
 Route::get('/blog/categories/{slug}', [PublicContentController::class, 'category'])->name('blog.category');
 Route::get('/blog/{slug}', [PublicContentController::class, 'article'])->name('blog.show');
 Route::get('/about', [PublicContentController::class, 'about'])->name('about');
+
+$permanentRedirect = fn (string $destination) => fn () => redirect()->to($destination, 301);
+
+Route::get('/pages', $permanentRedirect('/'));
+Route::get('/pages/about', $permanentRedirect('/about'));
 Route::get('/pages/{slug}', [PublicContentController::class, 'page'])->name('pages.show');
 Route::get('/sitemap.xml', [PublicPageController::class, 'sitemap'])->name('sitemap');
 Route::get('/llms.txt', LlmsTxtController::class)->name('llms');
@@ -171,8 +176,6 @@ Route::get('/tools/download/{operation}/{token}/{output}', ToolDownloadControlle
     ->where('output', '(?:all|result-[1-9][0-9]*)')
     ->middleware('throttle:tool-download')
     ->name('tools.download.output');
-
-$permanentRedirect = fn (string $destination) => fn () => redirect()->to($destination, 301);
 
 Route::get('/pricing', $permanentRedirect('/'));
 Route::get('/signup', $permanentRedirect('/'));

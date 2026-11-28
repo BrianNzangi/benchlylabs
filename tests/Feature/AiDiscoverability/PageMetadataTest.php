@@ -32,6 +32,14 @@ it('does not expose an about page that is not published', function () {
     $this->get('/about')->assertNotFound();
 });
 
+it('renders the branded error page for pages that are no longer public', function () {
+    Page::factory()->create(['slug' => 'retired-page', 'status' => ContentStatus::Archived]);
+
+    $this->get('/pages/retired-page')->assertNotFound()->assertInertia(fn (Assert $page) => $page
+        ->component('error')
+        ->where('status', 404));
+});
+
 it('renders article metadata and article structured data', function () {
     $category = ContentCategory::factory()->create(['name' => 'Guides', 'slug' => 'guides']);
     $article = Article::factory()->create([

@@ -40,11 +40,11 @@ export function FeaturedTools({groups, ads}: {groups: ToolGroup[]; ads: AdConfig
     const remainingTools = items.slice(TOOLS_BEFORE_AD);
 
     return <section aria-labelledby="featured-tools" className="bg-(--background)">
-        <SiteContainer className="py-10 lg:py-12">
+        <SiteContainer className="py-6 lg:py-8">
             <div className="mx-auto max-w-2xl text-center">
-                <h2 id="featured-tools" className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Featured PDF tools</h2>
+                <h2 id="featured-tools" className="mt-2 text-2xl font-bold tracking-tight text-brand-heading sm:text-3xl">Featured PDF tools</h2>
                 <p className="text-md leading-6 text-slate-600">Every tool is free and needs no account or installation.</p>
-                <span aria-hidden="true" className="mx-auto my-4 block h-1 w-12 rounded-full bg-(--brand-accent)"/>
+                <span aria-hidden="true" className="mx-auto my-4 block h-1 w-12 rounded-full bg-brand-accent"/>
             </div>
 
             <div className="mt-2">

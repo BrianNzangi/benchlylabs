@@ -1,73 +1,197 @@
-import {Bold, Code2, Heading2, Italic, Link2, List} from 'lucide-react';
-import {useRef} from 'react';
+import {
+    Bold,
+    Code2,
+    Heading2,
+    Heading3,
+    Italic,
+    Link2,
+    List,
+    ListChecks,
+    ListOrdered,
+    Minus,
+    Quote,
+    SquareCode,
+    Strikethrough,
+    Table2,
+    TextAlignCenter,
+    TextAlignEnd,
+    TextAlignJustify,
+    TextAlignStart,
+} from 'lucide-react';
+import type {LucideIcon} from 'lucide-react';
+import {Fragment, useRef, useState} from 'react';
+import {Button} from '@/components/ui/button';
 import {Field} from '@/components/ui/field';
+import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {Textarea} from '@/components/ui/textarea';
+import {
+    insertCodeBlock,
+    insertHorizontalRule,
+    insertTable,
+    prefixLines,
+    toggleAlignment,
+    wrapInline,
+    type Alignment,
+    type EditResult,
+} from '@/lib/markdown-tools';
 
 type Props = {id: string; value: string; onChange: (value: string) => void; error?: string};
 
 type Tool = {
     label: string;
-    icon: typeof Bold;
-    before: string;
-    after?: string;
-    placeholder?: string;
-    block?: boolean;
+    icon: LucideIcon;
+    run: (value: string, start: number, end: number) => EditResult;
 };
 
-const tools: Tool[] = [
-    {label: 'Heading', icon: Heading2, before: '## ', placeholder: 'Heading', block: true},
-    {label: 'Bold', icon: Bold, before: '**', after: '**', placeholder: 'bold text'},
-    {label: 'Italic', icon: Italic, before: '_', after: '_', placeholder: 'italic text'},
-    {label: 'Link', icon: Link2, before: '[', after: '](https://example.com)', placeholder: 'link text'},
-    {label: 'Bulleted list', icon: List, before: '- ', placeholder: 'List item', block: true},
-    {label: 'Code', icon: Code2, before: '`', after: '`', placeholder: 'code'},
+const toolButtonClass = 'grid size-9 place-items-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary';
+
+const toolGroups: {label: string; tools: Tool[]}[] = [
+    {
+        label: 'Text formatting',
+        tools: [
+            {label: 'Bold', icon: Bold, run: (value, start, end) => wrapInline(value, start, end, '**', '**', 'bold text')},
+            {label: 'Italic', icon: Italic, run: (value, start, end) => wrapInline(value, start, end, '_', '_', 'italic text')},
+            {label: 'Strikethrough', icon: Strikethrough, run: (value, start, end) => wrapInline(value, start, end, '~~', '~~', 'struck text')},
+            {label: 'Inline code', icon: Code2, run: (value, start, end) => wrapInline(value, start, end, '`', '`', 'code')},
+            {label: 'Link', icon: Link2, run: (value, start, end) => wrapInline(value, start, end, '[', '](https://example.com)', 'link text')},
+        ],
+    },
+    {
+        label: 'Headings',
+        tools: [
+            {label: 'Heading 2', icon: Heading2, run: (value, start, end) => prefixLines(value, start, end, '## ')},
+            {label: 'Heading 3', icon: Heading3, run: (value, start, end) => prefixLines(value, start, end, '### ')},
+        ],
+    },
+    {
+        label: 'Lists',
+        tools: [
+            {label: 'Bulleted list', icon: List, run: (value, start, end) => prefixLines(value, start, end, '- ')},
+            {label: 'Numbered list', icon: ListOrdered, run: (value, start, end) => prefixLines(value, start, end, index => `${index + 1}. `)},
+            {label: 'Task list', icon: ListChecks, run: (value, start, end) => prefixLines(value, start, end, '- [ ] ')},
+        ],
+    },
+    {
+        label: 'Blocks',
+        tools: [
+            {label: 'Blockquote', icon: Quote, run: (value, start, end) => prefixLines(value, start, end, '> ')},
+            {label: 'Code block', icon: SquareCode, run: insertCodeBlock},
+            {label: 'Horizontal rule', icon: Minus, run: insertHorizontalRule},
+        ],
+    },
 ];
+
+const alignments: {label: string; icon: LucideIcon; value: Alignment}[] = [
+    {label: 'Align left', icon: TextAlignStart, value: 'start'},
+    {label: 'Align center', icon: TextAlignCenter, value: 'center'},
+    {label: 'Align right', icon: TextAlignEnd, value: 'end'},
+    {label: 'Justify text', icon: TextAlignJustify, value: 'justify'},
+];
+
+function ToolButton({label, icon: Icon, onClick}: {label: string; icon: LucideIcon; onClick: () => void}) {
+    return <button type="button" onClick={onClick} aria-label={label} title={label} className={toolButtonClass}>
+        <Icon aria-hidden="true" size={17}/>
+    </button>;
+}
+
+function TableTool({onInsert}: {onInsert: (columns: number, rows: number) => void}) {
+    const [open, setOpen] = useState(false);
+    const [columns, setColumns] = useState('2');
+    const [rows, setRows] = useState('2');
+
+    return <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+            <button type="button" aria-label="Insert table" title="Insert table" className={toolButtonClass}>
+                <Table2 aria-hidden="true" size={17}/>
+            </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 p-4">
+            <p className="text-sm font-semibold text-brand-strong">Insert table</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Rows include the header row.</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+                <label className="grid gap-1.5 text-sm">
+                    <span className="font-medium text-slate-700">Columns</span>
+                    <select value={columns} onChange={event => setColumns(event.target.value)} className="min-h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-brand-strong shadow-xs outline-none focus:border-brand-secondary focus:ring-2 focus:ring-brand-secondary/20">
+                        {[2, 3, 4, 5, 6].map(value => <option key={value} value={value}>{value}</option>)}
+                    </select>
+                </label>
+                <label className="grid gap-1.5 text-sm">
+                    <span className="font-medium text-slate-700">Rows</span>
+                    <select value={rows} onChange={event => setRows(event.target.value)} className="min-h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-brand-strong shadow-xs outline-none focus:border-brand-secondary focus:ring-2 focus:ring-brand-secondary/20">
+                        {[2, 3, 4, 5, 6].map(value => <option key={value} value={value}>{value}</option>)}
+                    </select>
+                </label>
+            </div>
+            <Button type="button" className="mt-4 w-full" onClick={() => {
+                onInsert(Number(columns), Number(rows));
+                setOpen(false);
+            }}>Insert table</Button>
+        </PopoverContent>
+    </Popover>;
+}
 
 export function MarkdownEditor({id, value, onChange, error}: Props) {
     const textarea = useRef<HTMLTextAreaElement>(null);
     const words = value.trim() === '' ? 0 : value.trim().split(/\s+/).length;
 
-    const apply = (tool: Tool) => {
+    const applyEdit = (result: EditResult) => {
+        onChange(result.value);
+        window.requestAnimationFrame(() => {
+            const element = textarea.current;
+
+            if (!element) {
+                return;
+            }
+
+            element.focus();
+            element.setSelectionRange(result.selectionStart, result.selectionEnd);
+        });
+    };
+
+    const applyTool = (tool: Tool) => {
         const element = textarea.current;
 
         if (!element) {
             return;
         }
 
-        const start = element.selectionStart;
-        const end = element.selectionEnd;
-        const selected = value.slice(start, end) || tool.placeholder || '';
+        applyEdit(tool.run(value, element.selectionStart, element.selectionEnd));
+    };
 
-        if (tool.block) {
-            const lineStart = value.lastIndexOf('\n', start - 1) + 1;
-            const next = `${value.slice(0, lineStart)}${tool.before}${value.slice(lineStart)}`;
-            onChange(next);
-            window.requestAnimationFrame(() => {
-                element.focus();
-                element.setSelectionRange(start + tool.before.length, end + tool.before.length);
-            });
+    const applyAlignment = (alignment: Alignment) => {
+        const element = textarea.current;
 
+        if (!element) {
             return;
         }
 
-        const next = `${value.slice(0, start)}${tool.before}${selected}${tool.after ?? ''}${value.slice(end)}`;
-        onChange(next);
-        window.requestAnimationFrame(() => {
-            element.focus();
-            element.setSelectionRange(start + tool.before.length, start + tool.before.length + selected.length);
-        });
+        applyEdit(toggleAlignment(value, element.selectionStart, element.selectionEnd, alignment));
     };
 
-    return <Field label="Body" htmlFor={id} error={error} hint={`${words} ${words === 1 ? 'word' : 'words'} · Markdown supported; raw HTML is stripped.`}>
-        <div className="overflow-hidden rounded-lg border bg-white shadow-xs focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
-            <div role="toolbar" aria-label="Markdown formatting" className="flex flex-wrap gap-1 border-b bg-slate-50 p-2">
-                {tools.map(tool => {
-                    const Icon = tool.icon;
+    const insertTableAtSelection = (columns: number, rows: number) => {
+        const element = textarea.current;
 
-                    return <button key={tool.label} type="button" onClick={() => apply(tool)} aria-label={tool.label} title={tool.label} className="grid size-9 place-items-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <Icon aria-hidden="true" size={17}/>
-                    </button>;
-                })}
+        if (!element) {
+            return;
+        }
+
+        applyEdit(insertTable(value, element.selectionStart, element.selectionEnd, columns, rows));
+    };
+
+    return <Field label="Body" htmlFor={id} error={error} hint={`${words} ${words === 1 ? 'word' : 'words'} · Markdown supported, including tables and text alignment; raw HTML is stripped.`}>
+        <div className="overflow-hidden rounded-lg border bg-white shadow-xs focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
+            <div role="toolbar" aria-label="Markdown formatting" className="flex flex-wrap items-center gap-1 border-b bg-slate-50 p-2">
+                {toolGroups.map((group, groupIndex) => <Fragment key={group.label}>
+                    {groupIndex > 0 && <span aria-hidden="true" className="mx-1 h-6 w-px bg-slate-200"/>}
+                    <div role="group" aria-label={group.label} className="flex flex-wrap items-center gap-1">
+                        {group.tools.map(tool => <ToolButton key={tool.label} label={tool.label} icon={tool.icon} onClick={() => applyTool(tool)}/>)}
+                        {group.label === 'Blocks' && <TableTool onInsert={insertTableAtSelection}/>}
+                    </div>
+                </Fragment>)}
+                <span aria-hidden="true" className="mx-1 h-6 w-px bg-slate-200"/>
+                <div role="group" aria-label="Text alignment" className="flex flex-wrap items-center gap-1">
+                    {alignments.map(alignment => <ToolButton key={alignment.value} label={alignment.label} icon={alignment.icon} onClick={() => applyAlignment(alignment.value)}/>)}
+                </div>
             </div>
             <Textarea
                 ref={textarea}

@@ -1,7 +1,7 @@
 import {Form, Link} from '@inertiajs/react';
 import {Search, UserRound} from 'lucide-react';
-import type {ReactNode} from 'react';
 import {AdminPageHeader} from '@/components/admin/admin-page-header';
+import {StatusBadge} from '@/components/admin/status-badge';
 import {Button} from '@/components/ui/button';
 import {Field} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
@@ -33,17 +33,6 @@ type PaginatedUsers = {
 const displayDate = new Intl.DateTimeFormat('en', {dateStyle: 'medium'});
 
 const paginationLabel = (label: string) => label.replace('&laquo;', '‹').replace('&raquo;', '›');
-
-function StatusBadge({children, tone}: {children: ReactNode; tone: 'green' | 'blue' | 'slate' | 'amber'}) {
-    const tones = {
-        green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-        blue: 'bg-brand-soft text-brand-ink ring-brand-secondary/30',
-        slate: 'bg-slate-100 text-slate-700 ring-slate-200',
-        amber: 'bg-amber-50 text-amber-700 ring-amber-200',
-    };
-
-    return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${tones[tone]}`}>{children}</span>;
-}
 
 export default function UsersIndex({admin, users, filters}: {
     admin: AdminIdentity;
@@ -84,7 +73,7 @@ export default function UsersIndex({admin, users, filters}: {
 
         <section aria-labelledby="users-table-heading" className="mt-6 overflow-hidden rounded-xl border bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-                <div><h2 id="users-table-heading" className="font-semibold text-slate-950">Registered accounts</h2><p className="mt-1 text-sm text-slate-500">{users.total} {users.total === 1 ? 'user' : 'users'}</p></div>
+                <div><h2 id="users-table-heading" className="font-semibold text-brand-heading">Registered accounts</h2><p className="mt-1 text-sm text-slate-500">{users.total} {users.total === 1 ? 'user' : 'users'}</p></div>
                 {users.total > 0 && <p className="text-sm text-slate-500">Showing {users.from}–{users.to}</p>}
             </div>
             {users.data.length === 0 ? <div className="grid justify-items-center gap-3 px-5 py-14 text-center">
@@ -95,7 +84,7 @@ export default function UsersIndex({admin, users, filters}: {
                 <table className="w-full min-w-[54rem] text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">User</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Verification</th><th className="px-4 py-3">Plan</th><th className="px-4 py-3">Registered</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
                     <tbody className="divide-y">{users.data.map(user => <tr key={user.id} className="align-middle">
-                        <th scope="row" className="max-w-64 px-5 py-4"><span className="block truncate font-semibold text-slate-950" title={user.name}>{user.name}</span>{user.isAdmin && <span className="mt-1 block text-xs font-medium text-brand-ink">Administrator</span>}</th>
+                        <th scope="row" className="max-w-64 px-5 py-4"><span className="block truncate font-semibold text-brand-strong" title={user.name}>{user.name}</span>{user.isAdmin && <span className="mt-1 block text-xs font-medium text-brand-ink">Administrator</span>}</th>
                         <td className="max-w-72 px-4 py-4"><span className="block truncate text-slate-600" title={user.email}>{user.email}</span></td>
                         <td className="px-4 py-4">{user.emailVerified ? <StatusBadge tone="green">Verified</StatusBadge> : <StatusBadge tone="amber">Unverified</StatusBadge>}</td>
                         <td className="px-4 py-4">{user.effectivePlan === 'pro' ? <StatusBadge tone="blue">Pro</StatusBadge> : <StatusBadge tone="slate">Free</StatusBadge>}</td>

@@ -5,6 +5,8 @@ it('defines the official brand tokens centrally', function () {
 
     expect($css)
         ->toContain('--brand-primary: #0F1015')
+        ->toContain('--brand-heading: var(--brand-primary)')
+        ->toContain('--brand-strong: var(--brand-primary)')
         ->toContain('--brand-secondary: #3B82F6')
         ->toContain('--brand-accent: #F59E0B')
         ->toContain('--background: #F8FAFC')
@@ -14,7 +16,12 @@ it('defines the official brand tokens centrally', function () {
         ->toContain('--muted-foreground: #64748B')
         ->toContain('--primary: var(--brand-secondary)')
         ->toContain('--primary-hover: var(--brand-primary)')
+        ->toContain('--heading: var(--brand-heading)')
+        ->toContain('--color-brand-heading: var(--brand-heading)')
+        ->toContain('--color-brand-strong: var(--brand-strong)')
         ->toContain('[data-theme="dark"]')
+        ->toContain('--brand-heading: var(--dark-foreground)')
+        ->toContain('--brand-strong: var(--dark-foreground)')
         ->toContain('--dark-background: #0F172A')
         ->toContain('--dark-surface: #1E293B');
 });

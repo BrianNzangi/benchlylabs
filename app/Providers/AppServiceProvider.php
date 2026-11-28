@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -65,5 +67,17 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('pdf-watermark', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.pdf_watermark_per_minute'))->by($request->ip()));
         RateLimiter::for('pdf-create-document', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.pdf_document_creates_per_minute'))->by($request->ip()));
         RateLimiter::for('ad-clicks', fn (Request $request) => Limit::perMinute((int) config('advertising.click_rate_limit'))->by($request->ip()));
+
+        Inertia::handleExceptionsUsing(function (ExceptionResponse $response): ?ExceptionResponse {
+            $request = $response->request;
+
+            if (! $request->isMethod('GET') || $request->expectsJson() || $request->is('admin/*', 'api/*')) {
+                return null;
+            }
+
+            return in_array($response->statusCode(), [403, 404, 500, 503], true)
+                ? $response->render('error', ['status' => $response->statusCode()])
+                : null;
+        });
     }
 }

@@ -62,6 +62,36 @@ it('publishes an article from the editor with a publication timestamp', function
         ->and($article->scheduled_at)->toBeNull();
 });
 
+it('saves and toggles the featured flag from the article editor', function () {
+    $this->actingAs($this->admin)->post('/admin/content/articles', articlePayload(['featured' => true]));
+
+    $article = Article::sole();
+    expect($article->featured)->toBeTrue();
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.content.articles.update', $article), articlePayload([
+            'title' => $article->title,
+            'slug' => $article->slug,
+            'featured' => false,
+        ]))
+        ->assertRedirect();
+
+    expect($article->fresh()->featured)->toBeFalse();
+});
+
+it('leaves the featured flag unchanged when it is omitted from an update', function () {
+    $article = Article::factory()->create(['featured' => true]);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.content.articles.update', $article), articlePayload([
+            'title' => $article->title,
+            'slug' => $article->slug,
+        ]))
+        ->assertRedirect();
+
+    expect($article->fresh()->featured)->toBeTrue();
+});
+
 it('requires a future date when scheduling content', function () {
     $this->actingAs($this->admin)
         ->post('/admin/content/articles', articlePayload(['status' => 'scheduled']))

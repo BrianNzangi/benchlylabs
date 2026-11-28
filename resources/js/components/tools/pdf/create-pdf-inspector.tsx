@@ -44,7 +44,7 @@ export function CreatePdfInspector({element, pageIndex, document, limits, onUpda
         <div className="flex items-center gap-2 border-b pb-3">
             <PanelRight aria-hidden="true" size={16} className="text-brand-secondary"/>
             <div>
-                <h2 className="text-sm font-bold text-slate-900">Properties</h2>
+                <h2 className="text-sm font-bold text-brand-heading">Properties</h2>
                 <p className="text-xs text-slate-500">{element ? 'Selected element' : `Page ${pageIndex + 1} settings`}</p>
             </div>
         </div>
