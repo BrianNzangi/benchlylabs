@@ -1,8 +1,7 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Download, FilePlus2, FileOutput} from 'lucide-react';
+import {FilePlus2, FileOutput} from 'lucide-react';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
@@ -36,7 +35,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
 
     useEffect(() => track('tool_viewed', {tool: 'word_to_pdf'}), []);
     useEffect(() => { if (flash?.wordToPdfInspection) { setInspection(flash.wordToPdfInspection); process.setData({operation: flash.wordToPdfInspection.operation, capability: flash.wordToPdfInspection.capability}); } }, [flash?.wordToPdfInspection]);
-    useEffect(() => { if (flash?.wordToPdfResult) setResult(flash.wordToPdfResult); }, [flash?.wordToPdfResult]);
+    useEffect(() => { const value = flash?.wordToPdfResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.wordToPdfResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
     const choose = (file: File | undefined, format = 'docx') => {
@@ -56,13 +55,15 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
     const inspect = (event: FormEvent) => { event.preventDefault(); setErrors([]); setProgressOpen(true); setStage('uploading'); upload.post('/pdf/from-word/inspect', {forceFormData: true, preserveScroll: true, onSuccess: () => setProgressOpen(false), onError: collectErrors, onFinish: () => setStage('idle')}); };
     const convert = (event: FormEvent) => { event.preventDefault(); setErrors([]); setProgressOpen(true); setStage('processing'); process.post('/pdf/from-word/process', {preserveScroll: true, onError: collectErrors, onSuccess: page => { const value = (page.props.flash as {wordToPdfResult?: WordToPdfResult}).wordToPdfResult; if (value) { setResult(value); track('tool_completed', {tool: 'word_to_pdf', output_page_count: String(value.pageCount)}); } }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'word_to_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'word_to_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const canSubmit = Boolean(inspection) && !process.processing;
     const submitLabel = process.processing ? 'Converting…' : 'Convert to PDF';
     const submitButton = <button type="submit" form="from-word-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · converted in ${(result.durationMilliseconds / 1000).toFixed(1)}s`,
         filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Duration', value: `${(result.durationMilliseconds / 1000).toFixed(1)}s`}],
@@ -113,8 +114,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
         >
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileResult title="Your PDF is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename={result.filename} size={result.fileSize} metrics={[{label: 'Pages', value: String(result.pageCount)}, {label: 'Duration', value: `${(result.durationMilliseconds / 1000).toFixed(1)}s`}]} downloadUrl={result.downloadUrl} downloadLabel="Download converted.pdf" onDownload={() => track('download_started', {tool: 'word_to_pdf'})} actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Convert another DOCX" onStartAgain={reset}/>}/></div>
-                    : !inspection ? <form onSubmit={inspect}>
+                {!inspection ? <form onSubmit={inspect}>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept={accept} disabled={upload.processing} onChoose={files => choose(files[0])} onReplace={file => choose(file)} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`DOCX only · up to ${formatFileSize(limits.maxFileSizeBytes)}`} title="Drop your DOCX here" actionLabel="Choose DOCX">
                             <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting DOCX…' : 'Continue'}</button>
                         </ToolSingleFileStage>
@@ -148,8 +148,9 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
             result={dialogResult}
             errors={errors}
             ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
+            onClose={closeDialog}
             onDownload={download}
+            actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Convert another DOCX" onStartAgain={() => { reset(); openPicker(); }}/>}
             readyTitle="Your PDF is ready"
             errorTitle="The DOCX was not converted"
         />

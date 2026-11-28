@@ -1,8 +1,7 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Download, FilePlus2} from 'lucide-react';
+import {FilePlus2} from 'lucide-react';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
@@ -39,7 +38,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_delete_pages'}), []);
     useEffect(() => { if (flash?.deletePagesInspection) { setInspection(flash.deletePagesInspection); process.setData({operation: flash.deletePagesInspection.operation, capability: flash.deletePagesInspection.capability, selection: ''}); } }, [flash?.deletePagesInspection]);
-    useEffect(() => { if (flash?.deletePagesResult) setResult(flash.deletePagesResult); }, [flash?.deletePagesResult]);
+    useEffect(() => { const value = flash?.deletePagesResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.deletePagesResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
     const choose = (files: File[], format = 'pdf') => {
@@ -59,13 +58,15 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
     const inspect = (event: FormEvent) => { event.preventDefault(); setErrors([]); upload.post('/pdf/delete-pages/inspect', {forceFormData: true, preserveScroll: true, onError: collectErrors}); };
     const submit = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (!deleted.length) return setErrors(['Enter at least one page to delete.']); if (!remaining) return setErrors(['You must keep at least one page in the PDF.']); setProgressOpen(true); setStage('processing'); process.post('/pdf/delete-pages/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {deletePagesResult?: DeletePagesResult}).deletePagesResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_delete_pages', deleted_page_count: String(value.deletedPageCount), remaining_page_count: String(value.pageCount)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf_delete_pages'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_delete_pages'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_delete_pages'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const canSubmit = Boolean(inspection) && !process.processing && deleted.length > 0 && remaining > 0;
     const submitLabel = process.processing ? 'Removing pages…' : 'Delete Pages';
     const submitButton = <button type="submit" form="delete-pages-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.pageCount} pages remaining · ${result.deletedPageCount} deleted`,
         filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Pages remaining', value: String(result.pageCount)}, {label: 'Pages deleted', value: String(result.deletedPageCount)}],
@@ -112,8 +113,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
         >
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileResult title="Your new PDF is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename={result.filename} size={result.fileSize} metrics={[{label: 'Pages remaining', value: String(result.pageCount)}, {label: 'Pages deleted', value: String(result.deletedPageCount)}]} downloadUrl={result.downloadUrl} downloadLabel="Download PDF" onDownload={() => track('download_started', {tool: 'pdf_delete_pages'})} actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Delete pages from another PDF" onStartAgain={reset}/>}/></div>
-                    : !inspection ? <form onSubmit={inspect}>
+                {!inspection ? <form onSubmit={inspect}>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
                             <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting PDF…' : 'Continue'}</button>
                         </ToolSingleFileStage>
@@ -145,8 +145,9 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
             result={dialogResult}
             errors={errors}
             ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
+            onClose={closeDialog}
             onDownload={download}
+            actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Delete pages from another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
             readyTitle="Your new PDF is ready"
             errorTitle="The pages were not removed"
         />

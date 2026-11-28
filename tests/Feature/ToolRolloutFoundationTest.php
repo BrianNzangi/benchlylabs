@@ -1,6 +1,6 @@
 <?php
 
-it('builds a reusable progress dialog with focus handling, a stepper and a download hook', function () {
+it('builds a reusable progress dialog with focus handling, a stepper and a success surface', function () {
     $source = file_get_contents(resource_path('js/components/tools/tool-progress-dialog.tsx'));
 
     expect($source)
@@ -8,8 +8,19 @@ it('builds a reusable progress dialog with focus handling, a stepper and a downl
         ->toContain("event.key === 'Escape'", 'canClose', 'document.body.style.overflow', 'previousFocus')
         ->toContain("event.key !== 'Tab'", 'querySelectorAll<HTMLElement>', '[data-tool-result], [data-tool-upload]')
         ->toContain('Stepper', 'StepperIndicator', 'StepperSeparator', 'orientation="vertical"')
-        ->toContain('result.downloadUrl', 'downloadLabel', 'onDownload', 'formatFileSize', 'ttlMinutes')
+        ->toContain('result.downloadUrl', 'downloadLabel', 'onDownload', 'ttlMinutes')
+        ->toContain('ToolResultSummary', 'actions', 'showSteps', 'tone={result.tone}')
         ->toContain('stage === \'uploading\'', 'stage === \'processing\'');
+});
+
+it('builds a shared success summary that keeps results inside the dialog', function () {
+    $source = file_get_contents(resource_path('js/components/tools/tool-result-summary.tsx'));
+
+    expect($source)
+        ->toContain('data-tool-result', 'formatFileSize', 'downloadUrl', 'downloadAllUrl', 'files', 'expiresAt')
+        ->toContain('actions', 'ttlMinutes', 'Private link')
+        ->toContain("tone === 'success'", 'AlertTriangle', 'CheckCircle2')
+        ->toContain('Download all', 'file.downloadUrl');
 });
 
 it('builds a single-file stage from the drop zone, provider preview and inspection summary', function () {
@@ -52,13 +63,14 @@ it('ships supporting content blocks that use native disclosure elements', functi
         ->toContain('mx-auto max-w-3xl space-y-5');
 });
 
-it('keeps the merge and create reference implementations intact', function () {
+it('uses the shared success dialog for merge and create', function () {
     $merge = file_get_contents(resource_path('js/pages/tools/pdf/merge.tsx'));
     $create = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
 
     expect($merge)
-        ->toContain('MergeProgressDialog', 'MergeFileGrid', 'MergePagesView', 'ToolWorkbench')
+        ->toContain('ToolProgressDialog', 'FileWorkflowActions', 'MergeFileGrid', 'MergePagesView', 'ToolWorkbench')
+        ->not->toContain('MergeProgressDialog', 'FileResult')
         ->and($create)
-        ->toContain('CreatePdfToolbar', 'CreatePdfCanvas', 'ToolWorkbench')
-        ->not->toContain('ToolProgressDialog');
+        ->toContain('ToolProgressDialog', 'FileWorkflowActions', 'CreatePdfToolbar', 'CreatePdfCanvas', 'ToolWorkbench')
+        ->not->toContain('FileResult');
 });

@@ -1,3 +1,4 @@
+import {usePage} from '@inertiajs/react';
 import {ChevronDown} from 'lucide-react';
 import type {PropsWithChildren, ReactNode} from 'react';
 
@@ -42,7 +43,18 @@ export function ToolUses({uses, title = 'Common uses'}: {uses: string[]; title?:
     </section>;
 }
 
-export function ToolFaq({faqs, defaultOpen = false}: {faqs: {question: string; answer: ReactNode}[]; defaultOpen?: boolean}) {
+export function ToolFaq({faqs, defaultOpen = false, canonical}: {faqs: {question: string; answer: ReactNode}[]; defaultOpen?: boolean; canonical?: string}) {
+    const {url, props} = usePage<{appUrl?: string}>();
+    const baseUrl = (props.appUrl ?? '').replace(/\/$/, '');
+    const path = (canonical ?? `${baseUrl}${url}`).split(/[?#]/, 1)[0];
+    const structuredFaqs = faqs
+        .filter(faq => typeof faq.answer === 'string')
+        .map(faq => ({
+            '@type': 'Question',
+            name: faq.question,
+            acceptedAnswer: {'@type': 'Answer', text: faq.answer},
+        }));
+
     return <section>
         <h2 className="text-xl font-bold">Frequently asked questions</h2>
         <div className="mt-4 space-y-2">
@@ -54,5 +66,14 @@ export function ToolFaq({faqs, defaultOpen = false}: {faqs: {question: string; a
                 <p className="mt-2 text-md leading-6 text-slate-600">{faq.answer}</p>
             </details>)}
         </div>
+        {structuredFaqs.length > 0 && <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{__html: JSON.stringify({
+                '@context': 'https://schema.org',
+                '@type': 'FAQPage',
+                '@id': `${path}#faq`,
+                mainEntity: structuredFaqs,
+            }).replace(/</g, '\\u003c')}}
+        />}
     </section>;
 }

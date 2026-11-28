@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Pdf\Exceptions\InvalidPdfException;
 use App\Services\Pdf\Exceptions\PdfBinaryUnavailableException;
 use App\Services\Pdf\Exceptions\PdfProcessingException;
 use App\Services\Pdf\QpdfProcessor;
@@ -58,6 +59,40 @@ it('returns a validated page count for an unencrypted PDF', function () {
     expect($inspection->valid)->toBeTrue()
         ->and($inspection->encrypted)->toBeFalse()
         ->and($inspection->pageCount)->toBe(7);
+});
+
+it('accepts qpdf operations that complete with warnings', function () {
+    Process::fake(['*' => Process::sequence()
+        ->push(Process::result(output: 'qpdf version 12'))
+        ->push(Process::result(output: 'File is not encrypted', exitCode: 3))
+        ->push(Process::result(output: 'checking document', errorOutput: 'WARNING: repaired references', exitCode: 3))
+        ->push(Process::result(output: '15', exitCode: 3))]);
+
+    $inspection = (new QpdfProcessor)->inspect('warning.pdf');
+
+    expect($inspection->valid)->toBeTrue()
+        ->and($inspection->encrypted)->toBeFalse()
+        ->and($inspection->pageCount)->toBe(15);
+});
+
+it('still rejects structural qpdf errors', function () {
+    Process::fake(['*' => Process::sequence()
+        ->push(Process::result(output: 'qpdf version 12'))
+        ->push(Process::result(output: 'File is not encrypted'))
+        ->push(Process::result(errorOutput: 'qpdf: not a PDF file', exitCode: 2))]);
+
+    expect(fn () => (new QpdfProcessor)->inspect('broken.pdf'))
+        ->toThrow(InvalidPdfException::class, 'This file does not appear to be a valid PDF.');
+});
+
+it('treats warning exit codes from qpdf transformations as completed', function () {
+    Process::fake(['*' => Process::sequence()
+        ->push(Process::result(output: 'qpdf version 12'))
+        ->push(Process::result(output: 'checking document', exitCode: 3))]);
+
+    $result = (new QpdfProcessor)->execute(['--check', 'warning.pdf']);
+
+    expect($result->exitCode())->toBe(3);
 });
 
 it('maps an unavailable configured binary to a controlled exception', function () {

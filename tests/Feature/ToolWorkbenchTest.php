@@ -14,23 +14,22 @@ it('renders expanded merge guidance with limits and frequently asked questions',
     $source = file_get_contents(resource_path('js/components/tools/pdf/merge-supporting-content.tsx'));
 
     expect($source)
-        ->toContain('How to merge PDFs', 'What the merge does', 'Before you merge', 'Common uses', 'Frequently asked questions')
+        ->toContain('How to merge PDFs', 'What the merge does', 'Before you merge', 'Common uses', 'ToolFaq')
+        ->toContain("question: 'Can I choose the order of the PDFs?'")
         ->toContain('limits.maxFiles', 'limits.maxFileSizeBytes', 'limits.maxOperationSizeBytes')
         ->toContain('/pdf/unlock', '/pdf/rotate', '/pdf/extract-pages', '/pdf/delete-pages')
         ->toContain('mx-auto max-w-3xl space-y-5')
         ->not->toContain('sm:grid-cols-2', 'lg:grid-cols-2');
 });
 
-it('shows a locked merge progress dialog that ends with the download action', function () {
-    $dialog = file_get_contents(resource_path('js/components/tools/pdf/merge-progress-dialog.tsx'));
+it('shows the shared merge progress and success dialog', function () {
     $page = file_get_contents(resource_path('js/pages/tools/pdf/merge.tsx'));
 
-    expect($dialog)
-        ->toContain('role="dialog"', 'aria-modal="true"', 'Uploading PDFs', 'Merging and verifying', 'Ready to download')
-        ->toContain('Download merged PDF', 'Back to files', 'createPortal', 'canClose')
-        ->toContain('Stepper', 'StepperIndicator', 'StepperSeparator', 'orientation="vertical"', '[data-merge-result], [data-merge-upload]')
-        ->and($page)
-        ->toContain('MergeProgressDialog', 'progressOpen', 'setProgressOpen(true)', 'onDownload', 'data-merge-upload');
+    expect($page)
+        ->toContain('ToolProgressDialog', 'Uploading PDFs', 'Merging and verifying', 'Ready to download')
+        ->toContain('Download merged PDF', 'progressOpen', 'setProgressOpen(true)', 'onDownload', 'data-merge-upload')
+        ->toContain('FileWorkflowActions', 'Merge more PDFs')
+        ->not->toContain('MergeProgressDialog', 'data-merge-result', 'FileResult');
 });
 
 it('returns to the upload screen after a successful merge modal close and keeps files on error', function () {

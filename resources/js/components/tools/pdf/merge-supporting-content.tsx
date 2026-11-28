@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {Check, ChevronDown} from 'lucide-react';
+import {ToolFaq} from '@/components/tools/tool-supporting-content';
 import {formatFileSize} from '@/lib/format-file-size';
 import type {MergeLimits} from '@/types';
 
@@ -76,17 +76,6 @@ export function MergeSupportingContent({limits}: Props) {
             </div>
         </section>
 
-        <section>
-            <h2 className="text-xl font-bold">Frequently asked questions</h2>
-            <div className="mt-4 space-y-2">
-                {faqs.map(faq => <details key={faq.question} className="group rounded-lg border bg-white p-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-lg font-semibold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        {faq.question}
-                        <ChevronDown aria-hidden="true" size={17} className="shrink-0 text-slate-400 transition-transform group-open:rotate-180"/>
-                    </summary>
-                    <p className="mt-2 text-md leading-6 text-slate-600">{faq.answer}</p>
-                </details>)}
-            </div>
-        </section>
+        <ToolFaq faqs={faqs}/>
     </div>;
 }

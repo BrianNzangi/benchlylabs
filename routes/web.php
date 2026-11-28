@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdClickController;
 use App\Http\Controllers\Admin\AdSettingsController;
 use App\Http\Controllers\Admin\AdvertisementController;
+use App\Http\Controllers\Admin\AiVisibilityController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\ContactMessageController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Admin\PlanGrantController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdsTxtController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\LlmsTxtController;
 use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ToolDownloadController;
@@ -58,6 +60,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware(['auth', 'admin', 'admin.cache'])->group(function (): void {
         Route::get('/', AdminOverviewController::class)->name('overview');
         Route::get('/analytics', AnalyticsController::class)->name('analytics');
+        Route::get('/ai-visibility', [AiVisibilityController::class, 'index'])->name('ai-visibility.index');
+        Route::post('/ai-visibility', [AiVisibilityController::class, 'store'])->name('ai-visibility.store');
+        Route::delete('/ai-visibility/{check}', [AiVisibilityController::class, 'destroy'])->whereNumber('check')->name('ai-visibility.destroy');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::post('/users/{user}/plan-grants', [PlanGrantController::class, 'store'])
@@ -145,8 +150,10 @@ Route::get('/pdf/{slug}', [PublicPageController::class, 'tool'])->where('slug', 
 Route::get('/blog', [PublicContentController::class, 'blog'])->name('blog.index');
 Route::get('/blog/categories/{slug}', [PublicContentController::class, 'category'])->name('blog.category');
 Route::get('/blog/{slug}', [PublicContentController::class, 'article'])->name('blog.show');
+Route::get('/about', [PublicContentController::class, 'about'])->name('about');
 Route::get('/pages/{slug}', [PublicContentController::class, 'page'])->name('pages.show');
 Route::get('/sitemap.xml', [PublicPageController::class, 'sitemap'])->name('sitemap');
+Route::get('/llms.txt', LlmsTxtController::class)->name('llms');
 Route::get('/robots.txt', [PublicPageController::class, 'robots'])->name('robots');
 Route::get('/ads.txt', AdsTxtController::class)->name('ads.txt');
 Route::get('/ads/{ad}/click', AdClickController::class)

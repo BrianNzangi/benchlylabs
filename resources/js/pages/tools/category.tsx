@@ -5,6 +5,7 @@ import {SeoHead} from '@/components/seo-head';
 import {ToolCatalog, type ToolGroup} from '@/components/tools/tool-catalog';
 import {AppLayout} from '@/layouts/app-layout';
 import type {AdConfig, Seo} from '@/types';
+import {Link} from '@inertiajs/react';
 import {LockKeyhole} from 'lucide-react';
 
 type CategoryData = {
@@ -47,6 +48,7 @@ export default function Category({category, groups, ads, seo}: {category: Catego
                     <div>
                         <h2 id="category-help" className="text-xl font-bold tracking-tight">{category.supportingTitle}</h2>
                         <p className="mt-2 text-sm leading-6 text-slate-600">{category.supportingDescription}</p>
+                        <p className="mt-3 text-sm font-semibold"><Link href="/pages/choose-the-right-pdf-tool" className="text-brand-secondary">Not sure which tool fits? Read the PDF tool guide</Link></p>
                     </div>
                     <div className="rounded-lg bg-emerald-50 p-5 text-emerald-950">
                         <h2 className="flex items-center gap-2 font-semibold"><LockKeyhole aria-hidden="true" size={18}/>Processing and privacy</h2>
