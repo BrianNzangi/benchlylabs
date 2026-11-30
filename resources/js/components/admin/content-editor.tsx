@@ -1,5 +1,5 @@
 import {Link, useForm, usePage} from '@inertiajs/react';
-import {ExternalLink} from 'lucide-react';
+import {ExternalLink} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {MarkdownEditor} from '@/components/admin/markdown-editor';
 import {Button} from '@/components/ui/button';

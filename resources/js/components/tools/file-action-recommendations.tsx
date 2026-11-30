@@ -1,5 +1,5 @@
 import {router} from '@inertiajs/react';
-import {ArrowRight} from 'lucide-react';
+import {ArrowRight} from '@/components/icons';
 import {useState} from 'react';
 import {Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {track} from '@/lib/analytics';

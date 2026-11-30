@@ -1,5 +1,5 @@
 import {Link, usePage} from '@inertiajs/react';
-import {Menu, Search, X} from 'lucide-react';
+import {Menu, Search, X} from '@/components/icons';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {SiteContainer} from '@/components/layout/site-container';
 import {MegaMenu} from '@/components/navigation/mega-menu';

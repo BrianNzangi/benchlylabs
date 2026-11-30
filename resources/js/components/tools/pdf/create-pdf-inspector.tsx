@@ -1,6 +1,6 @@
-import {ArrowDown, ArrowUp, Bold, Italic, PanelRight, Trash2} from 'lucide-react';
+import {ArrowDown, ArrowUp, Bold, Italic, PanelRight, Trash2} from '@/components/icons';
 import type {ReactNode} from 'react';
-import {NativeSelect} from '@/components/ui/select';
+import {SelectField} from '@/components/ui/select-field';
 import type {PdfDocument, PdfElement, PdfOrientation, PdfPageSize} from '@/lib/pdf-editor-model';
 import type {CreatePdfLimits} from '@/types';
 
@@ -51,11 +51,7 @@ export function CreatePdfInspector({element, pageIndex, document, limits, onUpda
 
         {!element
             ? <div className="mt-4 space-y-4">
-                <Field label="Page size">
-                    <NativeSelect value={document.pageSize} onChange={event => onPageSize(event.target.value as PdfPageSize)}>
-                        {limits.pageSizes.map(size => <option key={size.id} value={size.id}>{size.label}</option>)}
-                    </NativeSelect>
-                </Field>
+                <SelectField label="Page size" value={document.pageSize} onValueChange={value => onPageSize(value as PdfPageSize)} options={limits.pageSizes.map(size => ({value: size.id, label: size.label}))}/>
                 <div>
                     <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Orientation</span>
                     <div className="grid grid-cols-2 gap-2">
@@ -66,11 +62,7 @@ export function CreatePdfInspector({element, pageIndex, document, limits, onUpda
             </div>
             : <div className="mt-4 space-y-4">
                 {['text', 'date', 'time'].includes(element.type) && <>
-                    <Field label="Font size">
-                        <NativeSelect value={String(element.fontSize ?? 14)} onChange={event => onUpdate({fontSize: Number(event.target.value)})}>
-                            {limits.fontSizes.map(size => <option key={size} value={size}>{size} pt</option>)}
-                        </NativeSelect>
-                    </Field>
+                    <SelectField label="Font size" value={String(element.fontSize ?? 14)} onValueChange={value => onUpdate({fontSize: Number(value)})} options={limits.fontSizes.map(size => ({value: String(size), label: `${size} pt`}))}/>
                     <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={() => onUpdate({bold: !element.bold})} aria-pressed={element.bold} className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold ${element.bold ? 'border-brand-secondary bg-brand-soft text-brand-ink' : 'text-slate-600'}`}><Bold size={15}/>Bold</button>
                         <button type="button" onClick={() => onUpdate({italic: !element.italic})} aria-pressed={element.italic} className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold ${element.italic ? 'border-brand-secondary bg-brand-soft text-brand-ink' : 'text-slate-600'}`}><Italic size={15}/>Italic</button>

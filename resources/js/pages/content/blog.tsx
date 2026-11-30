@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {ArrowRight} from 'lucide-react';
+import {ArrowRight} from '@/components/icons';
 import {ArticleCard, type ArticleCardData} from '@/components/content/article-card';
 import {SiteContainer} from '@/components/layout/site-container';
 import {SeoHead} from '@/components/seo-head';

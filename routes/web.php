@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\OverviewController as AdminOverviewController;
 use App\Http\Controllers\Admin\PlanGrantController;
+use App\Http\Controllers\Admin\ToolFeedbackController as AdminToolFeedbackController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdsTxtController;
 use App\Http\Controllers\ContactController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\LlmsTxtController;
 use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ToolDownloadController;
+use App\Http\Controllers\ToolFeedbackController;
 use App\Http\Controllers\Tools\Pdf\CompressPdfController;
 use App\Http\Controllers\Tools\Pdf\CompressPdfInspectionController;
 use App\Http\Controllers\Tools\Pdf\CreatePdfController;
@@ -53,7 +55,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('admin.cache')->group(function (): void {
         Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
         Route::post('/login', [AuthenticatedSessionController::class, 'store'])
-            ->middleware('throttle:admin-login')
+            ->middleware(['throttle:admin-login', 'throttle:admin-login-ip'])
             ->name('login.store');
     });
 
@@ -107,6 +109,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/messages/{message}/replied', [ContactMessageController::class, 'markReplied'])->whereNumber('message')->name('messages.replied');
         Route::post('/messages/{message}/archive', [ContactMessageController::class, 'archive'])->whereNumber('message')->name('messages.archive');
         Route::delete('/messages/{message}', [ContactMessageController::class, 'destroy'])->whereNumber('message')->name('messages.destroy');
+        Route::get('/feedback', [AdminToolFeedbackController::class, 'index'])->name('feedback.index');
+        Route::delete('/feedback/{feedback}', [AdminToolFeedbackController::class, 'destroy'])->whereNumber('feedback')->name('feedback.destroy');
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
         Route::fallback(fn () => abort(404))->name('fallback');
     });
@@ -116,6 +120,7 @@ Route::get('/', [PublicPageController::class, 'home'])->name('home');
 Route::get('/pdf', [PublicPageController::class, 'pdf'])->name('pdf.index');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/tool-feedback', [ToolFeedbackController::class, 'store'])->middleware('throttle:tool-feedback')->name('tool-feedback.store');
 Route::post('/pdf/merge', MergePdfController::class)->middleware('throttle:tools')->name('pdf.merge.store');
 Route::post('/pdf/compress/inspect', CompressPdfInspectionController::class)->middleware('throttle:tools')->name('pdf.compress.inspect');
 Route::post('/pdf/compress/process', CompressPdfController::class)->middleware('throttle:pdf-compress')->name('pdf.compress.process');

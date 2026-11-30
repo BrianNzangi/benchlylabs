@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {ChevronRight} from 'lucide-react';
+import {ChevronRight} from '@/components/icons';
 
 export type BreadcrumbItem = {label: string; href?: string};
 

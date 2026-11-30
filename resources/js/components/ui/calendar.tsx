@@ -1,4 +1,4 @@
-import {ChevronDown, ChevronLeft, ChevronRight, ChevronUp} from 'lucide-react';
+import {ChevronDown, ChevronLeft, ChevronRight, ChevronUp} from '@/components/icons';
 import {useEffect, useRef, type ComponentProps} from 'react';
 import {DayButton, DayPicker} from 'react-day-picker';
 import {buttonVariants} from '@/components/ui/button';

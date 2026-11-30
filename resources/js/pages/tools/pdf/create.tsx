@@ -1,10 +1,11 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Download, PencilLine, RotateCcw, X} from 'lucide-react';
+import {Download, PencilLine, RotateCcw, X} from '@/components/icons';
+import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolFaq} from '@/components/tools/tool-supporting-content';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {CreatePdfCanvas} from '@/components/tools/pdf/create-pdf-canvas';
@@ -263,7 +264,7 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
         expiresAt: result.expiresAt,
     } : null;
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'create-pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
-    const actionButton = <button type="submit" form="create-pdf-form" disabled={form.processing} aria-label={submitLabel} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-brand-secondary px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"><Download aria-hidden="true" size={15}/><span className="hidden sm:inline">{submitLabel}</span></button>;
+    const actionButton = <button type="submit" form="create-pdf-form" disabled={form.processing} aria-label={submitLabel} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-brand-secondary px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"><Download aria-hidden="true" size={15}/><span className="hidden sm:inline">{submitLabel}</span></button>;
 
     return <AppLayout showHeader={false}><SeoHead seo={seo}/>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void addImages(files); }}/>
@@ -306,10 +307,25 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
             toolbarScroll={false}
         >
-            <form id="create-pdf-form" onSubmit={submit} data-tool-upload tabIndex={-1} className="outline-none">
+            {result ? <ToolProgressPanel
+                toolId="create-pdf"
+                open={Boolean(result)}
+                label="Creating PDF"
+                steps={[]}
+                showSteps={false}
+                stage="idle"
+                progress={null}
+                summary={result ? `${result.pageCount} pages · ${formatFileSize(result.fileSize)}` : 'Preparing your PDF'}
+                result={dialogResult}
+                errors={[]}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={reset}
+                onDownload={download}
+                actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId="create-pdf" layout="stacked" startAgainLabel="Create another PDF" onStartAgain={reset}/>}
+                readyTitle="Your PDF is ready"
+            /> : <form id="create-pdf-form" onSubmit={submit} data-tool-upload tabIndex={-1} className="outline-none">
                         <div className="rounded-xl border bg-white px-4 py-3">
                             <div className="flex items-center gap-2">
                                 <PencilLine aria-hidden="true" size={16} className="shrink-0 text-brand-secondary"/>
@@ -335,31 +351,15 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                         </div>
 
                         {errors.length > 0 && <div role="alert" aria-live="assertive" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><p className="font-semibold">The PDF was not created.</p><ul className="mt-1 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                        {stage === 'uploading' && form.progress && <div className="mt-4" aria-live="polite"><div className="mb-1 flex justify-between text-sm"><span>Uploading your document…</span><span>{form.progress.percentage}%</span></div><progress className="h-2 w-full" max="100" value={form.progress.percentage}/></div>}
+                        {stage === 'uploading' && form.progress && <Progress value={form.progress.percentage ?? 0} className="mt-4 w-full"><ProgressLabel>Upload progress</ProgressLabel><ProgressValue/></Progress>}
                         {stage === 'processing' && <p role="status" aria-live="polite" className="mt-4 text-center text-sm font-semibold text-slate-600">Creating your PDF…</p>}
 
                         <div className="mt-6 flex flex-col items-center gap-3">
                             <button type="submit" form="create-pdf-form" disabled={form.processing} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden"><Download aria-hidden="true" size={17}/>{submitLabel}</button>
                             <p className="text-center text-xs text-slate-400">Generated PDFs use Helvetica-compatible fonts and printable Latin-1 text. Images are uploaded only on download{editor.images.length > 0 ? ` · ${formatFileSize(editor.images.reduce((total, image) => total + image.file.size, 0))}` : ''}.</p>
                         </div>
-                    </form>
+                    </form>}
         </ToolWorkbench>
-        <ToolProgressDialog
-            open={Boolean(result)}
-            label="Creating PDF"
-            steps={[]}
-            showSteps={false}
-            stage="idle"
-            progress={null}
-            summary={result ? `${result.pageCount} pages · ${formatFileSize(result.fileSize)}` : 'Preparing your PDF'}
-            result={dialogResult}
-            errors={[]}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={reset}
-            onDownload={download}
-            actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId="create-pdf" startAgainLabel="Create another PDF" onStartAgain={reset}/>}
-            readyTitle="Your PDF is ready"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

@@ -1,24 +1,25 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Check, FilePlus2, Move} from 'lucide-react';
+import {Check, Files, FilePlus2, Move, Settings2, Type} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
-import {ToolField, ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
+import {ToolField, ToolOptionCards, ToolSelectField} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {NativeSelect} from '@/components/ui/select';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {formatFileSize} from '@/lib/format-file-size';
+import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
+import {cn} from '@/lib/utils';
 import {parsePageRange} from '@/lib/page-range';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, Seo, Tool, WatermarkInspection, WatermarkLimits, WatermarkResult} from '@/types';
@@ -34,7 +35,6 @@ const positions: Array<{value: Position; label: string; area: string}> = [
     {value: 'center', label: 'Center', area: 'items-center justify-center'},
     {value: 'bottom-left', label: 'Bottom left', area: 'items-end justify-start'}, {value: 'bottom-center', label: 'Bottom center', area: 'items-end justify-center'}, {value: 'bottom-right', label: 'Bottom right', area: 'items-end justify-end'},
 ];
-const quickPositions: Position[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'];
 
 export default function Watermark({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
@@ -43,13 +43,17 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
     const [result, setResult] = useState<WatermarkResult | null>(flash?.watermarkResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
-    const [positionOpen, setPositionOpen] = useState(false);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
     const selectedPages = useMemo(() => inspection && process.data.scope === 'selected' ? parsePageRange(process.data.selection, inspection.pageCount) : [], [inspection, process.data.scope, process.data.selection]);
     const watermarkedCount = inspection ? (process.data.scope === 'all' ? inspection.pageCount : selectedPages.length) : 0;
     const previewPosition = positions.find(item => item.value === process.data.position)?.area ?? 'items-center justify-center';
+    const pageNumbers = useMemo(() => Array.from({length: inspection?.pageCount ?? 0}, (_, index) => index + 1), [inspection?.pageCount]);
+    const selectedPageSet = useMemo(() => new Set(selectedPages), [selectedPages]);
+    const previewFontSize = Math.max(10, process.data.font_size * 0.25);
+    const positionLabel = positions.find(item => item.value === process.data.position)?.label ?? 'Center';
+    const styleLabel = `${process.data.rotation}° · ${process.data.font_size}pt · ${Math.round(process.data.opacity * 100)}%`;
 
     useEffect(() => track('tool_viewed', {tool: 'pdf-watermark'}), []);
     useEffect(() => { if (flash?.watermarkInspection) { setInspection(flash.watermarkInspection); process.setData(data => ({...data, operation: flash.watermarkInspection!.operation, capability: flash.watermarkInspection!.capability})); } }, [flash?.watermarkInspection]);
@@ -69,8 +73,9 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
         if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return setErrors(['Please choose a PDF file.']);
         upload.setData('file', file);
         setSourceFormat(format);
+        inspect(file);
     };
-    const inspect = (event: FormEvent) => { event.preventDefault(); setErrors([]); track('tool_started', {tool: 'pdf-watermark'}); upload.post('/pdf/watermark/inspect', {forceFormData: true, preserveScroll: true, onError: collectErrors}); };
+    const inspect = (file: File) => { setErrors([]); track('tool_started', {tool: 'pdf-watermark'}); upload.transform(data => ({...data, file})); upload.post('/pdf/watermark/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const submit = (event: FormEvent) => {
         event.preventDefault();
         setErrors([]);
@@ -91,7 +96,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
 
     const canSubmit = Boolean(inspection) && !process.processing && watermarkedCount > 0 && process.data.text.trim().length > 0;
     const submitLabel = process.processing ? 'Adding watermark…' : 'Add Watermark';
-    const submitButton = <button type="submit" form="watermark-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button type="submit" form="watermark-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${result.watermarkedPageCount} watermarked`,
         filename: result.filename,
@@ -116,23 +121,57 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             toolbar={result ? undefined : <>
                 <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
                 <ToolToolbarDivider/>
-                <Popover open={positionOpen} onOpenChange={setPositionOpen}>
+                <Popover>
                     <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<Move aria-hidden="true" size={16}/>} disabled={!inspection || process.processing} aria-haspopup="dialog" aria-expanded={positionOpen}>Position</ToolToolbarButton>
+                        <ToolToolbarButton icon={<Type aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Text</ToolToolbarButton>
                     </PopoverTrigger>
-                    <PopoverContent className="w-52 p-1" align="start">
-                        <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Quick position</p>
-                        {quickPositions.map(value => {
-                            const item = positions.find(position => position.value === value)!;
-
-                            return <button key={value} type="button" onClick={() => { process.setData('position', value); setPositionOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                                <span>{item.label}</span>
-                                {process.data.position === value && <Check aria-hidden="true" size={15}/>}
-                            </button>;
-                        })}
+                    <PopoverContent className="w-72 p-3" align="start">
+                        <ToolField label="Watermark text" htmlFor="watermark-text" help={`Printable English letters, numbers and punctuation · ${process.data.text.length}/${limits.maxTextLength}`}>
+                            <input id="watermark-text" maxLength={limits.maxTextLength} value={process.data.text} onChange={event => process.setData('text', event.target.value)} className="w-full rounded-lg border px-3 py-2"/>
+                        </ToolField>
                     </PopoverContent>
                 </Popover>
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${watermarkedCount} watermarked` : 'No file'}</ToolToolbarStat>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <ToolToolbarButton icon={<Files aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Pages: {process.data.scope === 'all' ? 'All' : selectedPages.length}</ToolToolbarButton>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-80 p-3" align="start">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Pages</p>
+                        <div className="mt-2">
+                            <ToolOptionCards label="Page scope" name="watermark-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing}/>
+                        </div>
+                        {process.data.scope === 'selected' && <div className="mt-3">
+                            <label htmlFor="watermark-selection" className="text-sm font-medium">Pages to watermark</label>
+                            <input id="watermark-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-1 w-full rounded-lg border px-3 py-2"/>
+                            <p className="mt-1 text-xs text-slate-500">Pages 1–{inspection?.pageCount ?? 0}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
+                        </div>}
+                    </PopoverContent>
+                </Popover>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <ToolToolbarButton icon={<Move aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Position: {positionLabel}</ToolToolbarButton>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-56 p-1" align="start">
+                        {positions.map(item => <button key={item.value} type="button" onClick={() => process.setData('position', item.value)} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                            <span>{item.label}</span>
+                            {process.data.position === item.value && <Check aria-hidden="true" size={15}/>}
+                        </button>)}
+                    </PopoverContent>
+                </Popover>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <ToolToolbarButton icon={<Settings2 aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Style: {styleLabel}</ToolToolbarButton>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-72 p-3" align="start">
+                        <div className="grid gap-3">
+                            <ToolSelectField label="Rotation" id="rotation" value={String(process.data.rotation)} onValueChange={value => process.setData('rotation', Number(value) as Rotation)} options={[-45, 0, 45].map(value => ({value: String(value), label: `${value}°`}))}/>
+                            <ToolSelectField label="Size" id="watermark-font-size" value={String(process.data.font_size)} onValueChange={value => process.setData('font_size', Number(value))} options={limits.fontSizes.map(value => ({value: String(value), label: `${value} pt`}))}/>
+                            <ToolSelectField label="Opacity" id="opacity" value={String(process.data.opacity)} onValueChange={value => process.setData('opacity', Number(value))} options={limits.opacityValues.map(value => ({value: String(value), label: `${Math.round(value * 100)}%`}))}/>
+                        </div>
+                    </PopoverContent>
+                </Popover>
+                <ToolToolbarDivider/>
+                <ToolToolbarStat>{inspection ? `${watermarkedCount} ${watermarkedCount === 1 ? 'page' : 'pages'} will receive the watermark` : 'No file'}</ToolToolbarStat>
             </>}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
@@ -153,64 +192,54 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label="Adding watermark"
+                steps={[{title: 'Uploading PDF'}, {title: 'Adding watermark'}, {title: 'Ready to download'}]}
+                stage={stage}
+                progress={upload.progress?.percentage ?? null}
+                summary={progressSummary}
+                result={dialogResult}
+                errors={errors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeDialog}
+                onDownload={download}
+                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Watermark another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
+                readyTitle="Your watermarked PDF is ready"
+                errorTitle="The watermark was not added"
+            />
+            ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <form onSubmit={inspect}>
+                <div className={cn('mx-auto', inspection ? 'max-w-none' : 'max-w-5xl')}>
+                {!inspection ? <div>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
-                            <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting PDF…' : 'Continue'}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form> : <form id="watermark-form" onSubmit={submit}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-                                <div className="space-y-4">
-                                    <ToolSettingsSection title="Watermark text">
-                                        <ToolField label="Text" htmlFor="watermark-text" help={`Printable English letters, numbers and punctuation · ${process.data.text.length}/${limits.maxTextLength}`}>
-                                            <input id="watermark-text" maxLength={limits.maxTextLength} value={process.data.text} onChange={event => process.setData('text', event.target.value)} className="w-full rounded-lg border px-4 py-3"/>
-                                        </ToolField>
-                                    </ToolSettingsSection>
-                                    <ToolSettingsSection title="Pages" description="Watermark every page or only the pages you choose.">
-                                        <ToolOptionCards label="Page scope" name="watermark-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing}/>
-                                        {process.data.scope === 'selected' && <div className="mt-4">
-                                            <label htmlFor="watermark-selection" className="font-medium">Pages to watermark</label>
-                                            <input id="watermark-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-2 w-full rounded-lg border px-4 py-3"/>
-                                            <p className="mt-1 text-sm text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
-                                        </div>}
-                                    </ToolSettingsSection>
-                                    <ToolSettingsSection title="Position" description="Seven placements, from corners to centre.">
-                                        <ToolOptionCards label="Position" name="watermark-position" value={process.data.position} onChange={value => process.setData('position', value as Position)} options={positions.map(item => ({value: item.value, label: item.label}))} columns={3} disabled={process.processing}/>
-                                    </ToolSettingsSection>
-                                    <div className="grid gap-4 sm:grid-cols-3">
-                                        <ToolField label="Rotation" htmlFor="rotation">
-                                            <NativeSelect id="rotation" value={process.data.rotation} onChange={event => process.setData('rotation', Number(event.target.value) as Rotation)}>
-                                                {[-45, 0, 45].map(value => <option key={value} value={value}>{value}°</option>)}
-                                            </NativeSelect>
-                                        </ToolField>
-                                        <ToolField label="Size" htmlFor="watermark-font-size">
-                                            <NativeSelect id="watermark-font-size" value={process.data.font_size} onChange={event => process.setData('font_size', Number(event.target.value))}>
-                                                {limits.fontSizes.map(value => <option key={value} value={value}>{value} pt</option>)}
-                                            </NativeSelect>
-                                        </ToolField>
-                                        <ToolField label="Opacity" htmlFor="opacity">
-                                            <NativeSelect id="opacity" value={process.data.opacity} onChange={event => process.setData('opacity', Number(event.target.value))}>
-                                                {limits.opacityValues.map(value => <option key={value} value={value}>{Math.round(value * 100)}%</option>)}
-                                            </NativeSelect>
-                                        </ToolField>
-                                    </div>
-                                    <ToolSummaryLine>{watermarkedCount} {watermarkedCount === 1 ? 'page' : 'pages'} will receive the watermark above existing content.</ToolSummaryLine>
+                    </div> : <form id="watermark-form" onSubmit={submit}>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} className="max-w-none" onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
+                            <div className="flex flex-wrap items-end justify-between gap-2">
+                                <div>
+                                    <p className="font-semibold text-brand-heading">Preview</p>
+                                    <p className="mt-1 text-sm text-slate-500">{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {watermarkedCount} watermarked</p>
                                 </div>
-                                <aside>
-                                    <p className="font-semibold">Approximate preview</p>
-                                    <div className="relative mt-2 overflow-hidden rounded-lg border bg-white shadow-inner">
-                                        <ToolFilePreview file={upload.data.file} format={sourceFormat}/>
-                                        <div className={`pointer-events-none absolute inset-0 flex p-6 ${previewPosition}`}>
-                                            <span className="max-w-full whitespace-nowrap font-bold text-slate-700" style={{opacity: process.data.opacity, fontSize: `${Math.max(12, process.data.font_size / 3)}px`, transform: `rotate(${process.data.rotation}deg)`}}>{process.data.text || 'CONFIDENTIAL'}</span>
-                                        </div>
-                                    </div>
-                                    <p className="mt-2 text-xs text-slate-500">Preview is approximate. Long text is reduced safely per page.</p>
-                                </aside>
+                                <p className="text-xs text-slate-500">Approximate placement; final output is calculated per page.</p>
+                            </div>
+                            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                                {pageNumbers.map(pageNumber => {
+                                    const watermarked = process.data.scope === 'all' || selectedPageSet.has(pageNumber);
+
+                                    return <figure key={pageNumber} className={cn('relative overflow-hidden rounded-lg border bg-white', watermarked ? 'border-brand-secondary/40' : 'opacity-60')}>
+                                        <ToolFilePreview file={upload.data.file} format={sourceFormat} page={pageNumber} className="rounded-none border-0" alt={`Page ${pageNumber} of ${inspection.filename}`}/>
+                                        <span className="absolute left-2 top-2 rounded-md bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">Page {pageNumber}</span>
+                                        {watermarked
+                                            ? <div className={cn('pointer-events-none absolute inset-0 flex p-3', previewPosition)}>
+                                                <span className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-bold text-slate-800" style={{opacity: process.data.opacity, fontSize: `${previewFontSize}px`, transform: `rotate(${process.data.rotation}deg)`}}>{process.data.text || 'CONFIDENTIAL'}</span>
+                                            </div>
+                                            : <span className="absolute right-2 top-2 rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Skipped</span>}
+                                    </figure>;
+                                })}
                             </div>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
@@ -218,24 +247,8 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                     </form>}
                 </div>
             </PdfPreviewProvider>
+            </>}
         </ToolWorkbench>
-
-        <ToolProgressDialog
-            open={progressOpen}
-            label="Adding watermark"
-            steps={[{title: 'Uploading PDF'}, {title: 'Adding watermark'}, {title: 'Ready to download'}]}
-            stage={stage}
-            progress={upload.progress?.percentage ?? null}
-            summary={progressSummary}
-            result={dialogResult}
-            errors={errors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={closeDialog}
-            onDownload={download}
-            actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Watermark another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
-            readyTitle="Your watermarked PDF is ready"
-            errorTitle="The watermark was not added"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

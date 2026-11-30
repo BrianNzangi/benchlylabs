@@ -1,5 +1,5 @@
 import {Head, Link} from '@inertiajs/react';
-import {ExternalLink, Menu, X} from 'lucide-react';
+import {ExternalLink, Menu, X} from '@/components/icons';
 import {useEffect, useRef, useState, type PropsWithChildren} from 'react';
 import {AdminAccountMenu} from '@/components/admin/admin-account-menu';
 import {AdminNavigation} from '@/components/admin/admin-navigation';

@@ -1,5 +1,5 @@
 import {Form, Head, Link} from '@inertiajs/react';
-import {Eye, EyeOff} from 'lucide-react';
+import {Eye, EyeOff} from '@/components/icons';
 import {useState} from 'react';
 import {ThemeToggle} from '@/components/theme-toggle';
 import {Button} from '@/components/ui/button';

@@ -1,18 +1,17 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {ArrowDownUp, ChevronDown, Plus, Trash2} from 'lucide-react';
+import {ArrowDownUp, ChevronDown, Plus, Trash2} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
+import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
-import {JpgDropzone} from '@/components/tools/pdf/jpg-dropzone';
 import {JpgImageGrid, type JpgGridItem} from '@/components/tools/pdf/jpg-image-grid';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
-import {ToolField, ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
+import {ToolOptionCards, ToolSelectField, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolToolbarButton, ToolToolbarStat} from '@/components/tools/tool-toolbar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {NativeSelect} from '@/components/ui/select';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
@@ -130,7 +129,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const itemCount = inspection ? inspection.images.length : files.length;
     const canSubmit = !process.processing && !upload.processing && itemCount > 0;
     const submitLabel = upload.processing ? 'Uploading images…' : process.processing ? 'Creating PDF…' : 'Create PDF';
-    const submitButton = <button type="submit" form="from-jpg-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button type="submit" form="from-jpg-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(result.fileSize)}`,
         filename: 'images-to-pdf.pdf',
@@ -196,13 +195,30 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label={inspection ? 'Creating PDF' : 'Uploading and inspecting images'}
+                steps={[{title: 'Uploading images'}, {title: inspection ? 'Creating PDF' : 'Inspecting images'}, {title: 'Ready to download'}]}
+                stage={stage}
+                progress={upload.progress?.percentage ?? null}
+                summary={progressSummary}
+                result={dialogResult}
+                errors={errors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeDialog}
+                onDownload={download}
+                actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Create another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
+                readyTitle="Your PDF is ready"
+                errorTitle="The PDF was not created"
+            />
+            ) : <>
             <div className="mx-auto max-w-5xl">
                 <form id="from-jpg-form" onSubmit={submit}>
                         {!inspection ? <>
                             {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="mx-auto max-w-2xl outline-none">
-                                <JpgDropzone onFiles={addFiles} disabled={upload.processing}/>
+                                <FileDropZone variant="hero" onFiles={addFiles} accept="image/jpeg,.jpg,.jpeg" multiple disabled={upload.processing} aria-label="Upload JPG images"/>
                                 <p className="mt-3 text-center text-xs text-slate-500">JPG or JPEG · up to {limits.maxImages} images · {formatFileSize(limits.maxFileSizeBytes)} each</p>
                             </div> : <div data-tool-upload tabIndex={-1} className="outline-none">
                                 <p className="text-center text-sm text-slate-600">Press and move your images to set the page order.</p>
@@ -210,7 +226,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                                 <p className="mt-4 text-center text-xs text-slate-500">JPG or JPEG · {files.length}/{limits.maxImages} images · {formatFileSize(total)}</p>
                             </div>}
                         </> : <div data-tool-upload tabIndex={-1} className="space-y-4 outline-none">
-                            <div className="rounded-xl border bg-white p-4 shadow-sm sm:p-5">
+                            <div className="rounded-xl border bg-white p-4 sm:p-5">
                                 <p className="font-semibold">{inspection.images.length} {inspection.images.length === 1 ? 'image' : 'images'} ready</p>
                                 <p className="mt-1 text-sm text-slate-500">{formatFileSize(inspection.totalSize)} · drag the cards or use the arrows to set the page order.</p>
                                 <div className="mt-4"><JpgImageGrid items={inspectedItems} disabled={process.processing} onMove={moveImages}/></div>
@@ -219,11 +235,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                                 <ToolOptionCards label="Page size" name="page-size" value={process.data.page_size} onChange={value => process.setData('page_size', value as PageSize)} options={[{value: 'fit', label: 'Fit to image'}, {value: 'a4', label: 'A4'}, {value: 'letter', label: 'Letter'}]} disabled={process.processing}/>
                             </ToolSettingsSection>
                             {process.data.page_size !== 'fit' && <ToolSettingsSection title="Orientation" description="Auto follows the image orientation.">
-                                <ToolField label="Orientation" htmlFor="orientation">
-                                    <NativeSelect id="orientation" value={process.data.orientation} onChange={event => process.setData('orientation', event.target.value as Orientation)}>
-                                        <option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option>
-                                    </NativeSelect>
-                                </ToolField>
+                                <ToolSelectField label="Orientation" id="orientation" value={process.data.orientation} onValueChange={value => process.setData('orientation', value as Orientation)} options={[{value: 'auto', label: 'Auto'}, {value: 'portrait', label: 'Portrait'}, {value: 'landscape', label: 'Landscape'}]}/>
                             </ToolSettingsSection>}
                             <ToolSummaryLine>{inspection.images.length} images → {inspection.images.length} pages</ToolSummaryLine>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
@@ -232,24 +244,8 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                         {errors.length > 0 && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </form>
             </div>
+            </>}
         </ToolWorkbench>
-
-        <ToolProgressDialog
-            open={progressOpen}
-            label={inspection ? 'Creating PDF' : 'Uploading and inspecting images'}
-            steps={[{title: 'Uploading images'}, {title: inspection ? 'Creating PDF' : 'Inspecting images'}, {title: 'Ready to download'}]}
-            stage={stage}
-            progress={upload.progress?.percentage ?? null}
-            summary={progressSummary}
-            result={dialogResult}
-            errors={errors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={closeDialog}
-            onDownload={download}
-            actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Create another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
-            readyTitle="Your PDF is ready"
-            errorTitle="The PDF was not created"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

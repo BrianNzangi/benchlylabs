@@ -1,5 +1,5 @@
 import {Form} from '@inertiajs/react';
-import {ChevronDown, LogOut} from 'lucide-react';
+import {ChevronDown, LogOut} from '@/components/icons';
 import type {AdminIdentity} from '@/types';
 
 export function AdminAccountMenu({admin}: {admin: AdminIdentity}) {

@@ -10,8 +10,9 @@ it('applies the shared workbench chrome and advertisements to every migrated too
 
         expect($source)
             ->toContain('AppLayout showHeader={false}', 'ToolWorkbench')
-            ->toContain('ToolProgressDialog', 'FloatingInterstitial', 'placement="tool-interstitial"')
-            ->toContain('showResultAd={false}', 'privacyTtlMinutes={limits.ttlMinutes}')
+            ->toContain('ToolProgressPanel', 'FloatingInterstitial', 'placement="tool-interstitial"')
+            ->toContain('privacyTtlMinutes={limits.ttlMinutes}')
+            ->not->toContain('showResultAd={false}', 'ToolProgressDialog')
             ->not->toContain('ToolPageShell', 'FileToolWorkspace', 'AdRailLayout', 'AdSlot', 'content-inline', 'placement="tool-result"')
             ->not->toContain('tool-left', 'tool-right', 'PrivacyNotice', 'Private temporary storage', 'Files are automatically deleted after');
     }
@@ -102,9 +103,9 @@ it('migrates OCR and PDF to Word with status notices and language sync', functio
 
     expect($ocr)
         ->toContain('statusCopy', 'image_only', 'mixed', 'searchable')
-        ->toContain('NativeSelect', 'languages.length > 1', 'will receive a text layer')
+        ->toContain('ToolSelectField', 'languages.length > 1', 'will receive a text layer')
         ->and($word)
-        ->toContain('descriptions[inspection.documentType]', 'ocrRequired', 'NativeSelect')
+        ->toContain('descriptions[inspection.documentType]', 'ocrRequired', 'ToolSelectField')
         ->toContain('→ DOCX');
 });
 
@@ -124,7 +125,7 @@ it('migrates JPG to PDF with split add-image menu, sorting, previews and object 
     expect($source)
         ->toContain('Add images', 'From your device', 'Remove all images', 'Sort')
         ->toContain('JpgImageGrid', 'URL.createObjectURL', 'URL.revokeObjectURL')
-        ->toContain('page_size', 'orientation', 'images → ')
+        ->toContain('ToolSelectField', 'page_size', 'orientation', 'images → ')
         ->and($grid)
         ->toContain('draggable', 'onDrop', 'Move ', 'Add more images');
 });
@@ -139,16 +140,39 @@ it('migrates Word to PDF with DOCX fallback, package summary and security notice
         ->toContain('ToolSingleFileStage');
 });
 
+it('uses shadcn select primitives for every tool dropdown', function () {
+    $sources = collect(glob(resource_path('js/pages/tools/pdf/*.tsx')))
+        ->merge(glob(resource_path('js/components/tools/pdf/*.tsx')))
+        ->map(fn (string $path): string => file_get_contents($path))
+        ->implode("\n");
+
+    expect($sources)
+        ->not->toContain('NativeSelect')
+        ->toContain('ToolSelectField', 'SelectField');
+});
+
 it('migrates page numbers and watermark with live previews and full control sets', function () use ($read) {
     $numbers = $read('page-numbers');
     $watermark = $read('watermark');
 
     expect($numbers)
-        ->toContain('ToolSegmentedControl', 'Position', 'previewText', 'ToolFilePreview')
+        ->toContain('ToolSegmentedControl', 'Position', 'previewText', 'ToolFilePreview', 'ToolSelectField')
         ->toContain('top-left', 'bottom-right', 'number-of-total')
         ->toContain('starting_number', 'font_size')
         ->and($watermark)
-        ->toContain('Approximate preview', 'ToolFilePreview', 'ToolOptionCards')
+        ->toContain('ToolFilePreview', 'page={pageNumber}', 'Skipped', 'grid-cols-2', 'ToolSelectField')
+        ->toContain('Text', 'Pages', 'Position', 'Style', 'will receive the watermark')
         ->toContain('opacity', 'rotation', 'font_size', 'maxTextLength')
-        ->toContain('printable English letters');
+        ->toContain('printable English letters')
+        ->not->toContain('Approximate preview', 'ToolSettingsSection');
+});
+
+it('uploads single-file tools as soon as a file is chosen', function () use ($read) {
+    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+
+    foreach ($singleFile as $slug) {
+        expect($read($slug))
+            ->toContain('upload.transform', 'inspect(file)', 'scrollToToolbar')
+            ->not->toContain('disabled={!upload.data.file || upload.processing}');
+    }
 });

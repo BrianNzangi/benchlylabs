@@ -16,13 +16,16 @@ final class ProtectPdfRequest extends FormRequest
         return [
             'operation' => ['required', 'uuid'],
             'capability' => ['required', 'string', 'size:64', 'regex:/\A[A-Za-z0-9]+\z/'],
-            'password' => ['required', 'string', 'min:8', 'max:128', 'same:password_confirmation'],
+            'password' => ['required', 'string', 'min:8', 'max:128', 'not_regex:/[\x00\r\n]/', 'same:password_confirmation'],
             'password_confirmation' => ['required', 'string'],
         ];
     }
 
     public function messages(): array
     {
-        return ['password.same' => 'The passwords do not match.'];
+        return [
+            'password.same' => 'The passwords do not match.',
+            'password.not_regex' => 'The password may not contain line breaks or null bytes.',
+        ];
     }
 }

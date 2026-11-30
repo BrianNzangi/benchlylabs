@@ -1,10 +1,10 @@
 import {Head, Link} from '@inertiajs/react';
-import {FileQuestion, Home, ServerCrash, ShieldAlert, Wrench, type LucideIcon} from 'lucide-react';
+import {FileQuestion, Home, ServerCrash, ShieldAlert, Wrench, type IconComponent} from '@/components/icons';
 import {SiteContainer} from '@/components/layout/site-container';
 import {Button} from '@/components/ui/button';
 import {AppLayout} from '@/layouts/app-layout';
 
-type ErrorCopy = {title: string; description: string; icon: LucideIcon};
+type ErrorCopy = {title: string; description: string; icon: IconComponent};
 
 const errors: Record<number, ErrorCopy> = {
     403: {

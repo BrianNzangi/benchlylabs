@@ -1,14 +1,11 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
-import {Check, ChevronDown, ChevronUp} from 'lucide-react';
-import {forwardRef, type ComponentProps, type SelectHTMLAttributes} from 'react';
+import {Check, ChevronDown, ChevronUp} from '@/components/icons';
+import type {ComponentProps} from 'react';
 import {cn} from '@/lib/utils';
 
 export const Select = SelectPrimitive.Root;
 export const SelectGroup = SelectPrimitive.Group;
 export const SelectValue = SelectPrimitive.Value;
-
-export const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({className, children, ...props}, ref) => <select ref={ref} className={cn('min-h-11 w-full appearance-none rounded-md border bg-white px-3 py-2 pr-9 text-sm font-medium text-brand-strong shadow-xs outline-none focus:ring-2 focus:ring-brand-secondary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50', className)} {...props}>{children}</select>);
-NativeSelect.displayName = 'NativeSelect';
 
 export function SelectTrigger({className, children, ...props}: ComponentProps<typeof SelectPrimitive.Trigger>) {
     return <SelectPrimitive.Trigger className={cn('flex min-h-11 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 py-2 text-sm font-medium text-brand-strong shadow-xs outline-none focus:ring-2 focus:ring-brand-secondary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate', className)} {...props}>{children}<SelectPrimitive.Icon asChild><ChevronDown className="size-4 shrink-0 opacity-60"/></SelectPrimitive.Icon></SelectPrimitive.Trigger>;

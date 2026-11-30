@@ -1,10 +1,10 @@
 import {Link, usePage} from '@inertiajs/react';
-import {Bot, ChartNoAxesCombined, FileText, FolderTree, LayoutDashboard, Mail, Megaphone, Settings2, Users} from 'lucide-react';
+import {Bot, ChartNoAxesCombined, FileText, FolderTree, LayoutDashboard, Mail, Megaphone, Settings2, Star, Users, type IconComponent} from '@/components/icons';
 
 export type AdminNavigationItem = {
     label: string;
     href: string;
-    icon: typeof LayoutDashboard;
+    icon: IconComponent;
 };
 
 export const adminNavigation: AdminNavigationItem[] = [
@@ -14,6 +14,7 @@ export const adminNavigation: AdminNavigationItem[] = [
     {label: 'Pages', href: '/admin/content/pages', icon: FileText},
     {label: 'Categories', href: '/admin/content/categories', icon: FolderTree},
     {label: 'Messages', href: '/admin/messages', icon: Mail},
+    {label: 'Feedback', href: '/admin/feedback', icon: Star},
     {label: 'Analytics', href: '/admin/analytics', icon: ChartNoAxesCombined},
     {label: 'AI visibility', href: '/admin/ai-visibility', icon: Bot},
     {label: 'Ads', href: '/admin/ads', icon: Megaphone},

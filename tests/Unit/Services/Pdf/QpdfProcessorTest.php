@@ -135,3 +135,30 @@ it('maps semantic rotations to controlled relative qpdf arguments', function () 
         'qpdf', 'source.pdf', '--rotate=-90:1,3,4', 'rotated.pdf',
     ]);
 });
+
+it('passes decryption passwords over stdin instead of argv', function () {
+    Process::fake(['*' => Process::result(output: 'qpdf version 12')]);
+
+    (new QpdfProcessor)->decrypt('encrypted.pdf', 'result.pdf', 'open sesame');
+
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === [
+        'qpdf', '--password-file=-', '--decrypt', 'encrypted.pdf', 'result.pdf',
+    ] && $process->input === "open sesame\n");
+});
+
+it('passes protection passwords over stdin arguments instead of argv', function () {
+    Process::fake(['*' => Process::result(output: 'qpdf version 12')]);
+
+    (new QpdfProcessor)->protect('input.pdf', 'output.pdf', 'user-pass', 'owner-pass');
+
+    Process::assertRan(function (PendingProcess $process): bool {
+        if ($process->command !== ['qpdf', '@-']) {
+            return false;
+        }
+
+        expect($process->input)->toContain('--user-password=user-pass')
+            ->and($process->input)->toContain('--owner-password=owner-pass');
+
+        return true;
+    });
+});

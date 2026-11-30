@@ -7,6 +7,8 @@ use App\Http\Requests\Admin\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,12 +33,23 @@ class AuthenticatedSessionController extends Controller
         ];
 
         if (! Auth::guard('web')->attempt($credentials)) {
+            Log::channel('security')->warning('Administrator login failed.', [
+                'email' => $credentials['email'],
+                'ip' => $request->ip(),
+                'user_agent' => Str::limit(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $request->userAgent()) ?? '', 255),
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => 'The provided credentials are invalid.',
             ]);
         }
 
         $request->session()->regenerate();
+
+        Log::channel('security')->info('Administrator logged in.', [
+            'user_id' => $request->user()?->getAuthIdentifier(),
+            'ip' => $request->ip(),
+        ]);
 
         return redirect()->route('admin.overview');
     }

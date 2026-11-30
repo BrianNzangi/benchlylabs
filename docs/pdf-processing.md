@@ -33,6 +33,8 @@ Split PDF uses a two-stage inspected operation. `PDF_SPLIT_MAX_OUTPUTS` defaults
 
 Rotate PDF uses the same inspected capability workflow and accepts only relative clockwise, counterclockwise, or half-turn operations. qpdf receives normalized page IDs and controlled rotation arguments; no raw page syntax or arbitrary angle is forwarded.
 
+PDF protect and unlock never place the user password in the qpdf process arguments. qpdf receives the password over stdin (`--password-file=-`) and encryption arguments are supplied through stdin (`@-`), keeping the secret out of process listings.
+
 Create PDF is a single-stage JSON operation. The browser posts a validated document model plus optional JPEG/PNG assets. PHP revalidates the model, stores assets privately, and invokes `resources/scripts/create_pdf.py` with pikepdf and Pillow. The script creates native PDF pages, text (Helvetica/WinAnsi), shapes, annotations, and embedded JPEG images, then qpdf validates the output. Defaults are 20 pages, 100 elements per page, 500 total elements, 10 images at 10 MB each, a 1 MB JSON payload, 100 MB output, and five requests per minute. Raise `post_max_size`, `upload_max_filesize`, and proxy body limits to cover the image payload and multipart overhead. Images are decoded and re-encoded through Pillow, never embedded as raw upload bytes.
 
 ## Object storage roadmap

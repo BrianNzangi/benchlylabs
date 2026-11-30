@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {Activity, ArrowRight, BarChart3, FileText, Plus, ShieldCheck, Users} from 'lucide-react';
+import {Activity, ArrowRight, BarChart3, FileText, Plus, ShieldCheck, Users} from '@/components/icons';
 import {AdminPageHeader} from '@/components/admin/admin-page-header';
 import {MetricCard} from '@/components/admin/metric-card';
 import {Button} from '@/components/ui/button';

@@ -1,4 +1,4 @@
-import {ChevronDown, ChevronUp, GripVertical, Trash2} from 'lucide-react';
+import {ChevronDown, ChevronUp, GripVertical, Trash2} from '@/components/icons';
 import {formatFileSize} from '@/lib/format-file-size';
 
 export type SelectedFileItem = {

@@ -1,9 +1,9 @@
 import {Link} from '@inertiajs/react';
-import type {LucideIcon} from 'lucide-react';
+import type {IconComponent} from '@/components/icons';
 
 export function ActionIcon({label, icon: Icon, href, external = false, onClick, tone = 'default'}: {
     label: string;
-    icon: LucideIcon;
+    icon: IconComponent;
     href?: string;
     external?: boolean;
     onClick?: () => void;

@@ -1,4 +1,4 @@
-import {Download, MousePointerClick, UploadCloud} from 'lucide-react';
+import {Download, MousePointerClick, UploadCloud} from '@/components/icons';
 
 const steps = [
     {icon: UploadCloud, title: 'Drop a file', description: 'Add a PDF, JPG, or Word document. Benchly checks it in your browser and shows the actions that fit.'},

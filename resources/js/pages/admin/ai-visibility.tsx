@@ -1,5 +1,5 @@
 import {Link, router, useForm, usePage} from '@inertiajs/react';
-import {Bot, ChartNoAxesCombined, Globe, Trash2} from 'lucide-react';
+import {Bot, ChartNoAxesCombined, Globe, Trash2} from '@/components/icons';
 import type {FormEvent} from 'react';
 import {AdminPageHeader} from '@/components/admin/admin-page-header';
 import {MetricCard} from '@/components/admin/metric-card';
