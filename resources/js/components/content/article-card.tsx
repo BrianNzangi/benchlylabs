@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {FileText} from 'lucide-react';
+import {FileText} from '@/components/icons';
 
 export type ArticleCardData = {
     id: number;

@@ -1,26 +1,50 @@
 <?php
 
-it('builds a reusable progress dialog with focus handling, a stepper and a success surface', function () {
-    $source = file_get_contents(resource_path('js/components/tools/tool-progress-dialog.tsx'));
+it('builds an inline progress panel with a stepper and a success surface', function () {
+    $source = file_get_contents(resource_path('js/components/tools/tool-progress-panel.tsx'));
 
     expect($source)
-        ->toContain('createPortal', 'role="dialog"', 'aria-modal="true"', 'aria-labelledby', 'aria-describedby')
-        ->toContain("event.key === 'Escape'", 'canClose', 'document.body.style.overflow', 'previousFocus')
-        ->toContain("event.key !== 'Tab'", 'querySelectorAll<HTMLElement>', '[data-tool-result], [data-tool-upload]')
-        ->toContain('Stepper', 'StepperIndicator', 'StepperSeparator', 'orientation="vertical"')
+        ->not->toContain('createPortal', 'role="dialog"', 'aria-modal', 'document.body.style.overflow')
+        ->toContain('data-tool-progress', 'aria-live="polite"', 'scrollIntoView')
+        ->toContain('Stepper', 'StepperNav', 'StepperIndicator', 'StepperSeparator', 'size-5')
+        ->not->toContain('orientation="vertical"')
         ->toContain('result.downloadUrl', 'downloadLabel', 'onDownload', 'ttlMinutes')
-        ->toContain('ToolResultSummary', 'actions', 'showSteps', 'tone={result.tone}')
+        ->toContain('ToolResultWorkspace', 'actions', 'showSteps', 'tone={result.tone}')
         ->toContain('stage === \'uploading\'', 'stage === \'processing\'');
 });
 
-it('builds a shared success summary that keeps results inside the dialog', function () {
-    $source = file_get_contents(resource_path('js/components/tools/tool-result-summary.tsx'));
+it('builds upload progress from the shared progress primitive', function () {
+    $progress = file_get_contents(resource_path('js/components/ui/progress.tsx'));
+    $stage = file_get_contents(resource_path('js/components/tools/tool-single-file-stage.tsx'));
+    $panel = file_get_contents(resource_path('js/components/tools/tool-progress-panel.tsx'));
+
+    expect($progress)
+        ->toContain('@base-ui/react/progress', 'ProgressPrimitive.Root', 'ProgressPrimitive.Track', 'ProgressPrimitive.Indicator', 'ProgressPrimitive.Label', 'ProgressPrimitive.Value');
+
+    expect($stage)
+        ->toContain('Progress', 'ProgressLabel', 'ProgressValue')
+        ->not->toContain('<progress');
+
+    expect($panel)
+        ->toContain('Progress', 'ProgressLabel', 'Upload progress')
+        ->not->toContain('<progress');
+
+    foreach (['create', 'merge'] as $slug) {
+        expect(file_get_contents(resource_path('js/pages/tools/pdf/'.$slug.'.tsx')))
+            ->toContain('ProgressLabel')
+            ->not->toContain('<progress');
+    }
+});
+
+it('builds a shared result workspace with files, downloads, feedback and sharing', function () {
+    $source = file_get_contents(resource_path('js/components/tools/tool-result-workspace.tsx'));
 
     expect($source)
-        ->toContain('data-tool-result', 'formatFileSize', 'downloadUrl', 'downloadAllUrl', 'files', 'expiresAt')
+        ->toContain('data-tool-result', 'data-result-primary', 'formatFileSize', 'downloadUrl', 'downloadAllUrl', 'files', 'expiresAt')
         ->toContain('actions', 'ttlMinutes', 'Private link')
         ->toContain("tone === 'success'", 'AlertTriangle', 'CheckCircle2')
-        ->toContain('Download all', 'file.downloadUrl');
+        ->toContain('Download all', 'file.downloadUrl')
+        ->toContain('ToolFeedbackCard', 'ToolShareCard', 'savedBytes', 'savedPercent');
 });
 
 it('builds a single-file stage from the drop zone, provider preview and inspection summary', function () {
@@ -33,7 +57,15 @@ it('builds a single-file stage from the drop zone, provider preview and inspecti
         ->toContain('Replace file', 'Remove')
         ->and($preview)
         ->toContain('useOptionalPdfPreview', 'openPdfDocument', 'renderPdfPage', 'IntersectionObserver', 'FileText', 'rotate(')
+        ->toContain('page = 1', 'page, 320')
         ->toContain('localDocument');
+});
+
+it('returns to the toolbar after a file finishes inspecting', function () {
+    $helper = file_get_contents(resource_path('js/lib/scroll-to-toolbar.ts'));
+
+    expect($helper)
+        ->toContain('window.scrollTo', 'top: 0', 'prefers-reduced-motion');
 });
 
 it('exposes an optional preview hook so a missing provider cannot blank a page', function () {
@@ -48,10 +80,18 @@ it('exposes accessible settings primitives with brand and status tones', functio
     $source = file_get_contents(resource_path('js/components/tools/tool-settings.tsx'));
 
     expect($source)
-        ->toContain('ToolSettingsSection', 'ToolOptionCards', 'ToolField', 'ToolInlineNotice', 'ToolSummaryLine')
+        ->toContain('ToolSettingsSection', 'ToolOptionCards', 'ToolField', 'ToolSelectField', 'ToolInlineNotice', 'ToolSummaryLine')
         ->toContain('type="radio"', 'fieldset', 'legend', 'has-[:focus-visible]')
         ->toContain("tone === 'red'", 'role="status"', 'aria-live="polite"')
         ->toContain('brand:', 'emerald:', 'amber:', 'red:');
+});
+
+it('uses shadcn select primitives for tool selects', function () {
+    $source = file_get_contents(resource_path('js/components/tools/tool-settings.tsx'));
+
+    expect($source)
+        ->toContain('ToolSelectField', 'SelectTrigger', 'SelectContent', 'SelectItem', 'SelectValue')
+        ->not->toContain('NativeSelect');
 });
 
 it('ships supporting content blocks that use native disclosure elements', function () {
@@ -63,14 +103,14 @@ it('ships supporting content blocks that use native disclosure elements', functi
         ->toContain('mx-auto max-w-3xl space-y-5');
 });
 
-it('uses the shared success dialog for merge and create', function () {
+it('uses the shared inline panel for merge and create', function () {
     $merge = file_get_contents(resource_path('js/pages/tools/pdf/merge.tsx'));
     $create = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
 
     expect($merge)
-        ->toContain('ToolProgressDialog', 'FileWorkflowActions', 'MergeFileGrid', 'MergePagesView', 'ToolWorkbench')
+        ->toContain('ToolProgressPanel', 'FileWorkflowActions', 'MergeFileGrid', 'MergePagesView', 'ToolWorkbench')
         ->not->toContain('MergeProgressDialog', 'FileResult')
         ->and($create)
-        ->toContain('ToolProgressDialog', 'FileWorkflowActions', 'CreatePdfToolbar', 'CreatePdfCanvas', 'ToolWorkbench')
+        ->toContain('ToolProgressPanel', 'FileWorkflowActions', 'CreatePdfToolbar', 'CreatePdfCanvas', 'ToolWorkbench')
         ->not->toContain('FileResult');
 });

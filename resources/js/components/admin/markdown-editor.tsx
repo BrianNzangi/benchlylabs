@@ -17,8 +17,8 @@ import {
     TextAlignEnd,
     TextAlignJustify,
     TextAlignStart,
-} from 'lucide-react';
-import type {LucideIcon} from 'lucide-react';
+} from '@/components/icons';
+import type {IconComponent} from '@/components/icons';
 import {Fragment, useRef, useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Field} from '@/components/ui/field';
@@ -39,7 +39,7 @@ type Props = {id: string; value: string; onChange: (value: string) => void; erro
 
 type Tool = {
     label: string;
-    icon: LucideIcon;
+    icon: IconComponent;
     run: (value: string, start: number, end: number) => EditResult;
 };
 
@@ -81,14 +81,14 @@ const toolGroups: {label: string; tools: Tool[]}[] = [
     },
 ];
 
-const alignments: {label: string; icon: LucideIcon; value: Alignment}[] = [
+const alignments: {label: string; icon: IconComponent; value: Alignment}[] = [
     {label: 'Align left', icon: TextAlignStart, value: 'start'},
     {label: 'Align center', icon: TextAlignCenter, value: 'center'},
     {label: 'Align right', icon: TextAlignEnd, value: 'end'},
     {label: 'Justify text', icon: TextAlignJustify, value: 'justify'},
 ];
 
-function ToolButton({label, icon: Icon, onClick}: {label: string; icon: LucideIcon; onClick: () => void}) {
+function ToolButton({label, icon: Icon, onClick}: {label: string; icon: IconComponent; onClick: () => void}) {
     return <button type="button" onClick={onClick} aria-label={label} title={label} className={toolButtonClass}>
         <Icon aria-hidden="true" size={17}/>
     </button>;

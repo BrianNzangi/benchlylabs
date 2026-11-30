@@ -1,5 +1,5 @@
 import {Form} from '@inertiajs/react';
-import {CalendarDays, CircleAlert, Download, Gauge, ShieldCheck} from 'lucide-react';
+import {CalendarDays, CircleAlert, Download, Gauge, ShieldCheck} from '@/components/icons';
 import {useEffect, useState, type ComponentProps} from 'react';
 import {AdminPageHeader} from '@/components/admin/admin-page-header';
 import {MetricCard} from '@/components/admin/metric-card';

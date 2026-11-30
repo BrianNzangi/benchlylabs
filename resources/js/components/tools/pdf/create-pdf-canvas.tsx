@@ -184,7 +184,7 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
             <div className="absolute left-0 top-0 size-5 border-b border-r border-slate-200 bg-slate-100" aria-hidden="true"/>
 
             <div
-                className="relative shrink-0 bg-white shadow-[0_10px_40px_rgba(15,23,42,0.18)]"
+                className="relative shrink-0 bg-white"
                 style={{width: pageWidth * scale, height: pageHeight * scale, touchAction: 'none'}}
                 onPointerDown={event => {
                     if (event.target === event.currentTarget) {
@@ -242,7 +242,7 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
                         key={handle.direction}
                         type="button"
                         aria-label={`Resize ${handle.direction}`}
-                        className={`absolute z-10 size-2.5 rounded-sm border border-brand-secondary bg-white shadow-sm ${handle.className}`}
+                        className={`absolute z-10 size-2.5 rounded-sm border border-brand-secondary bg-white ${handle.className}`}
                         onPointerDown={event => startResize(event, element, handle.direction)}
                     />)}
                 </div>;

@@ -1,5 +1,5 @@
 import {Link, useForm} from '@inertiajs/react';
-import {CheckCircle2, Clock3, Mail, ShieldCheck, X} from 'lucide-react';
+import {CheckCircle2, Clock3, Mail, ShieldCheck, X} from '@/components/icons';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {SiteContainer} from '@/components/layout/site-container';
 import {SeoHead} from '@/components/seo-head';

@@ -1,5 +1,5 @@
 import {Link, useForm, usePage} from '@inertiajs/react';
-import {ArrowLeft, ShieldCheck, X} from 'lucide-react';
+import {ArrowLeft, ShieldCheck, X} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {AdminPageHeader} from '@/components/admin/admin-page-header';
 import {Button} from '@/components/ui/button';

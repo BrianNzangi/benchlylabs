@@ -1,11 +1,11 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {Check, FilePlus2, Minimize2} from 'lucide-react';
+import {Check, FilePlus2, Minimize2} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
@@ -16,6 +16,7 @@ import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {formatFileSize} from '@/lib/format-file-size';
+import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {claimFileHandoff, type FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, CompressPdfLimits, CompressPdfResult, Seo, SplitInspection, Tool} from '@/types';
 
@@ -62,9 +63,10 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
         if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return setErrors(['Please choose a PDF file.']);
         upload.setData('file', file);
         setSourceFormat(format);
+        inspect(file);
     };
     useEffect(() => { const handoff = claimFileHandoff({route: '/pdf/compress', acceptedFormats: ['pdf']}); if (!handoff) return; choose([handoff.file], handoff.sourceFormat); track('universal_handoff_completed', {tool: 'compress_pdf', file_type: handoff.sourceFormat, output_format: 'same', origin: handoff.origin}); }, []);
-    const inspect = (event: FormEvent) => { event.preventDefault(); setErrors([]); track('tool_started', {tool: 'compress_pdf'}); upload.post('/pdf/compress/inspect', {forceFormData: true, preserveScroll: true, onError: value => { collectErrors(value); track('tool_failed', {tool: 'compress_pdf'}); }}); };
+    const inspect = (file: File) => { setErrors([]); track('tool_started', {tool: 'compress_pdf'}); upload.transform(data => ({...data, file})); upload.post('/pdf/compress/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: value => { collectErrors(value); track('tool_failed', {tool: 'compress_pdf'}); }}); };
     const compress = (event?: FormEvent) => { event?.preventDefault(); setErrors([]); setProgressOpen(true); setStage('processing'); process.post('/pdf/compress/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {compressPdfResult?: CompressPdfResult})?.compressPdfResult; if (value) { setResult(value); if (value.capability) process.setData('capability', value.capability); track(value.noReduction ? 'compression_no_reduction' : 'tool_completed', {tool: 'compress_pdf', compression_level: value.compressionLevel, percent_saved: String(value.percentSaved), result_status: value.noReduction ? 'no_reduction' : 'success'}); } }, onError: value => { collectErrors(value); track('tool_failed', {tool: 'compress_pdf'}); }, onFinish: () => setStage('idle')}); };
     const retry = () => {
         if (!result?.retryLevel || !result.capability) return;
@@ -96,7 +98,7 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
     const openPicker = () => fileInput.current?.click();
 
     const submitLabel = upload.processing ? 'Uploading…' : process.processing ? 'Compressing…' : 'Compress PDF';
-    const submitButton = <button id="compress-submit" type="submit" form="compress-form" disabled={!inspection || process.processing || retrying} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button id="compress-submit" type="submit" form="compress-form" disabled={!inspection || process.processing || retrying} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         tone: result.success ? 'success' : 'warning',
         title: result.success ? 'Your compressed PDF is ready' : `This PDF is already well optimized${result.compressionLevel !== 'maximum' ? ` at the ${capitalize(result.compressionLevel)} level` : ''}.`,
@@ -111,11 +113,15 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
             {label: 'Original', value: formatFileSize(result.originalSize)},
             {label: 'Compression level', value: capitalize(result.compressionLevel)},
         ],
+        originalSize: result.originalSize,
+        resultSize: result.compressedSize ?? result.originalSize,
+        savedBytes: result.bytesSaved,
+        savedPercent: result.percentSaved,
         downloadUrl: result.success ? result.downloadUrl : null,
         downloadLabel: 'Download PDF',
         expiresAt: result.success ? result.expiresAt : null,
     } : null;
-    const workflowActions = <FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Compress another PDF" onStartAgain={() => { reset(); openPicker(); }}/>;
+    const workflowActions = <FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Compress another PDF" onStartAgain={() => { reset(); openPicker(); }}/>;
     const successActions = result?.noReduction ? <div className="mt-5 space-y-3">
         {result.retryLevel && <button type="button" onClick={retry} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Try {capitalize(result.retryLevel)}</button>}
         {workflowActions}
@@ -167,16 +173,32 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label="Compressing PDF"
+                steps={[{title: 'Uploading PDF'}, {title: 'Compressing and verifying'}, {title: 'Ready to download'}]}
+                stage={stage}
+                progress={upload.progress?.percentage ?? null}
+                summary={progressSummary}
+                result={dialogResult}
+                errors={errors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeDialog}
+                onDownload={download}
+                actions={successActions}
+                readyTitle="Your compressed PDF is ready"
+                errorTitle="The PDF was not compressed"
+            />
+            ) : <>
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {!inspection ? <form onSubmit={inspect}>
+                {!inspection ? <div>
                             <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
-                                <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Uploading and inspecting…' : 'Continue'}</button>
                             </ToolSingleFileStage>
                             {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                        </form> : <form id="compress-form" onSubmit={compress}>
+                        </div> : <form id="compress-form" onSubmit={compress}>
                             <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                                 <ToolSettingsSection title="Compression level" description="Choose how much quality to trade for a smaller file.">
                                     <ToolOptionCards label="Compression level" name="compression-level" value={process.data.compression_level} onChange={value => process.setData('compression_level', value as Level)} options={levels.map(item => ({value: item.value, label: item.label, description: item.detail}))} disabled={process.processing}/>
@@ -188,24 +210,8 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
                         </form>}
                 </div>
             </PdfPreviewProvider>
+            </>}
         </ToolWorkbench>
-
-        <ToolProgressDialog
-            open={progressOpen}
-            label="Compressing PDF"
-            steps={[{title: 'Uploading PDF'}, {title: 'Compressing and verifying'}, {title: 'Ready to download'}]}
-            stage={stage}
-            progress={upload.progress?.percentage ?? null}
-            summary={progressSummary}
-            result={dialogResult}
-            errors={errors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={closeDialog}
-            onDownload={download}
-            actions={successActions}
-            readyTitle="Your compressed PDF is ready"
-            errorTitle="The PDF was not compressed"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

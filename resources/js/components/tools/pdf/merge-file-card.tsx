@@ -1,4 +1,4 @@
-import {ChevronLeft, ChevronRight, GripVertical, X} from 'lucide-react';
+import {ChevronLeft, ChevronRight, GripVertical, X} from '@/components/icons';
 import {useState} from 'react';
 import {MergeFilePreview} from '@/components/tools/pdf/merge-file-preview';
 import {cn} from '@/lib/utils';
@@ -36,7 +36,7 @@ export function MergeFileCard({file, index, total, disabled, onMove, onRemove}: 
                 onMove(from, index);
             }
         }}
-        className={cn('group flex w-full flex-col rounded-xl border bg-white p-3 shadow-sm transition sm:w-60', dragging && 'opacity-60 ring-2 ring-brand-secondary')}
+        className={cn('group flex w-full flex-col rounded-xl border bg-white p-3 transition sm:w-60', dragging && 'opacity-60 ring-2 ring-brand-secondary')}
     >
         <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white">

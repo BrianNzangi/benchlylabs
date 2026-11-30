@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {Files, LayoutGrid, Minimize2, Pencil, Repeat2, ScanText, ShieldCheck, type LucideIcon} from 'lucide-react';
+import {Files, LayoutGrid, Minimize2, Pencil, Repeat2, ScanText, ShieldCheck, type IconComponent} from '@/components/icons';
 import {useMemo, useState} from 'react';
 import {AdSlot} from '@/components/ads/ad-slot';
 import {SiteContainer} from '@/components/layout/site-container';
@@ -11,7 +11,7 @@ import type {AdConfig} from '@/types';
 const TOOLS_BEFORE_AD = 8;
 const MAX_TAB_TOOLS = 8;
 
-const groupIcons: Record<string, LucideIcon> = {
+const groupIcons: Record<string, IconComponent> = {
     organize: Files,
     optimize: Minimize2,
     convert: Repeat2,

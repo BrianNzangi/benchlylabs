@@ -1,8 +1,9 @@
 import type {PropsWithChildren, ReactNode} from 'react';
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {cn} from '@/lib/utils';
 
 export function ToolSettingsSection({title, description, className, children}: PropsWithChildren<{title: string; description?: string; className?: string}>) {
-    return <section className={cn('rounded-xl border bg-white p-4 shadow-sm sm:p-5', className)}>
+    return <section className={cn('rounded-xl border bg-white p-4 sm:p-5', className)}>
         <h2 className="font-semibold text-brand-heading">{title}</h2>
         {description && <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p>}
         <div className="mt-3">{children}</div>
@@ -59,6 +60,24 @@ export function ToolField({label, htmlFor, help, className, children}: PropsWith
         <div className="mt-2">{children}</div>
         {help && <p className="mt-1 text-sm text-slate-500">{help}</p>}
     </div>;
+}
+
+export function ToolSelectField({label, id, value, onValueChange, options, help, disabled = false, className}: {
+    label: string;
+    id: string;
+    value: string;
+    onValueChange: (value: string) => void;
+    options: {value: string; label: ReactNode}[];
+    help?: ReactNode;
+    disabled?: boolean;
+    className?: string;
+}) {
+    return <ToolField label={label} htmlFor={id} help={help} className={className}>
+        <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+            <SelectTrigger id={id} aria-label={label}><SelectValue/></SelectTrigger>
+            <SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+        </Select>
+    </ToolField>;
 }
 
 const noticeTones = {

@@ -97,6 +97,20 @@ it('throttles repeated administrator login attempts', function () {
     ])->assertTooManyRequests();
 });
 
+it('throttles login attempts across different email addresses from one ip', function () {
+    foreach (range(1, 20) as $attempt) {
+        $this->post('/admin/login', [
+            'email' => "unknown{$attempt}@example.com",
+            'password' => 'wrong-password',
+        ])->assertRedirect();
+    }
+
+    $this->post('/admin/login', [
+        'email' => 'another-unknown@example.com',
+        'password' => 'wrong-password',
+    ])->assertTooManyRequests();
+});
+
 it('logs an administrator out and invalidates the authenticated session', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin)->withSession(['_token' => 'previous-token', 'admin-session-marker' => 'present']);

@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {ArrowRight, ChevronDown, Star} from 'lucide-react';
+import {ArrowRight, ChevronDown, Star} from '@/components/icons';
 import {type KeyboardEvent, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {MegaMenuFeaturedCard} from '@/components/navigation/mega-menu-featured-card';
@@ -111,38 +111,42 @@ export function MegaMenu({categories, currentPath}: {categories: NavCategory[]; 
                         </button>
                         <div ref={element => { panels.current[category.id] = element; }} id={panelId} hidden={!isOpen} role="group" aria-label={category.name} onMouseEnter={cancelClose} onKeyDown={event => { if (event.key === 'Escape') { closeAndRestoreFocus(category.id); } }} className="absolute inset-x-0 top-full z-20 flex justify-center px-4 pt-2 sm:px-6">
                             <div className="w-full max-w-6xl overflow-hidden rounded-2xl border bg-white shadow-2xl">
-                                <div className="max-h-[calc(100vh-7rem)] overflow-y-auto p-5 sm:p-6">
-                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Featured tools</p>
-                                    <div className="mt-3 grid gap-4 sm:grid-cols-3">
-                                        {featuredTools.map(tool => <MegaMenuFeaturedCard key={tool.id} tool={tool} active={isCurrentTool(tool.route)}/>)}
+                                <div className="p-4 sm:p-5">
+                                    <div className={cn('grid items-start gap-5', featuredTools.length > 0 && 'lg:grid-cols-[280px_minmax(0,1fr)]')}>
+                                        {featuredTools.length > 0 && <aside aria-label="Featured tools">
+                                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Featured tools</p>
+                                            <div className="mt-3 grid gap-2">
+                                                {featuredTools.map(tool => <MegaMenuFeaturedCard key={tool.id} tool={tool} active={isCurrentTool(tool.route)}/>)}
+                                            </div>
+                                        </aside>}
+
+                                        {otherGroups.length > 0 && <div className={cn('min-w-0', featuredTools.length > 0 && 'lg:border-l lg:pl-5')}>
+                                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Other PDF tools</p>
+                                            <div className="mt-3 grid grid-cols-2 gap-x-8 gap-y-5 lg:grid-cols-3">
+                                                {otherGroups.map(group => <section key={group.id} aria-labelledby={`nav-group-${category.id}-${group.id}`}>
+                                                    {group.name && <h3 id={`nav-group-${category.id}-${group.id}`} className="text-sm font-semibold text-brand-heading">{group.name}</h3>}
+                                                    <ul className={cn('space-y-1.5', group.name && 'mt-2')}>
+                                                        {group.tools.map(tool => {
+                                                            const active = isCurrentTool(tool.route);
+
+                                                            return <li key={tool.id}>
+                                                                <Link href={tool.route} aria-current={active ? 'page' : undefined} className={cn('inline-flex text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary', active && 'text-brand-ink')}>{tool.name}</Link>
+                                                            </li>;
+                                                        })}
+                                                    </ul>
+                                                </section>)}
+                                            </div>
+                                            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-4">
+                                                <Link href={category.route} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-secondary transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                                                    All PDF tools
+                                                    <ArrowRight aria-hidden="true" size={15}/>
+                                                </Link>
+                                                {category.id === 'pdf' && <Link href="/pages/choose-the-right-pdf-tool" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                                                    Not sure which tool? Read the guide
+                                                </Link>}
+                                            </div>
+                                        </div>}
                                     </div>
-
-                                    {otherGroups.length > 0 && <div className="mt-6 border-t pt-5">
-                                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Other PDF tools</p>
-                                        <div className="mt-4 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-                                            {otherGroups.map(group => <section key={group.id} aria-labelledby={`nav-group-${category.id}-${group.id}`}>
-                                                {group.name && <h3 id={`nav-group-${category.id}-${group.id}`} className="text-md font-semibold text-brand-heading">{group.name}</h3>}
-                                                <ul className={cn('space-y-1.5', group.name && 'mt-2')}>
-                                                    {group.tools.map(tool => {
-                                                        const active = isCurrentTool(tool.route);
-
-                                                        return <li key={tool.id}>
-                                                            <Link href={tool.route} aria-current={active ? 'page' : undefined} className={cn('inline-flex text-lg font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary', active && 'text-brand-ink')}>{tool.name}</Link>
-                                                        </li>;
-                                                    })}
-                                                </ul>
-                                            </section>)}
-                                        </div>
-                                        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-                                            <Link href={category.route} className="inline-flex items-center gap-1.5 text-lg font-semibold text-brand-secondary transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                                                All PDF tools
-                                                <ArrowRight aria-hidden="true" size={17}/>
-                                            </Link>
-                                            {category.id === 'pdf' && <Link href="/pages/choose-the-right-pdf-tool" className="inline-flex items-center gap-1.5 text-lg font-semibold text-slate-600 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                                                Not sure which tool? Read the guide
-                                            </Link>}
-                                        </div>
-                                    </div>}
                                 </div>
                             </div>
                         </div>

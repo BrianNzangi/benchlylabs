@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {Search, X} from 'lucide-react';
+import {Search, X} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {ToolIcon} from '@/components/tools/tool-icon';
 import type {NavTool} from '@/types';

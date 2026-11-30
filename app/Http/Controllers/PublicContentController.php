@@ -57,7 +57,7 @@ final class PublicContentController extends Controller
 
     public function article(string $slug): Response
     {
-        $article = Article::with(['author', 'category'])->public()->where('slug', $slug)->firstOrFail();
+        $article = Article::with(['author:id,name', 'category'])->public()->where('slug', $slug)->firstOrFail();
         $article->body_html = $this->renderer->render($article->body);
 
         $canonical = $article->canonical_url ?: url('/blog/'.$article->slug);

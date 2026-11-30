@@ -6,7 +6,7 @@ import {ToolCatalog, type ToolGroup} from '@/components/tools/tool-catalog';
 import {AppLayout} from '@/layouts/app-layout';
 import type {AdConfig, Seo} from '@/types';
 import {Link} from '@inertiajs/react';
-import {ArrowRight, BookOpen, LockKeyhole} from 'lucide-react';
+import {ArrowRight, BookOpen, LockKeyhole} from '@/components/icons';
 
 type CategoryData = {
     id: string;

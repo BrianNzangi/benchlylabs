@@ -1,5 +1,6 @@
-import {FilePlus2, Trash2} from 'lucide-react';
+import {FilePlus2, Trash2} from '@/components/icons';
 import type {PropsWithChildren, ReactNode} from 'react';
+import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -25,8 +26,6 @@ type Props = PropsWithChildren<{
     overlay?: ReactNode;
     notes?: ReactNode;
     showPreview?: boolean;
-    title?: string;
-    actionLabel?: string;
     className?: string;
 }>;
 
@@ -48,14 +47,12 @@ export function ToolSingleFileStage({
     overlay,
     notes,
     showPreview = true,
-    title = 'Drop your file here',
-    actionLabel = 'Choose File',
     className,
     children,
 }: Props) {
     if (!file && !inspection) {
         return <div data-tool-upload tabIndex={-1} className={cn('mx-auto max-w-2xl outline-none', className)}>
-            <FileDropZone onFiles={onChoose} accept={accept} disabled={disabled} title={title} actionLabel={actionLabel}/>
+            <FileDropZone variant="hero" onFiles={onChoose} accept={accept} disabled={disabled} aria-label="Upload your file"/>
             {notes && <p className="mt-3 text-center text-xs text-slate-500">{notes}</p>}
             {children}
         </div>;
@@ -66,7 +63,7 @@ export function ToolSingleFileStage({
     const size = inspection?.fileSize ?? file?.size ?? 0;
 
     return <div data-tool-upload tabIndex={-1} className={cn('mx-auto max-w-2xl space-y-4 outline-none', className)}>
-        <section className="rounded-xl border bg-white p-4 shadow-sm sm:p-5">
+        <section aria-busy={progress != null} className="rounded-xl border bg-white p-4 sm:p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 {showPreview && <div className="relative mx-auto w-32 shrink-0 sm:mx-0">
                     <ToolFilePreview file={file} format={format} rotation={rotation}/>
@@ -96,7 +93,10 @@ export function ToolSingleFileStage({
                 </div>
             </div>
 
-            {progress != null && <progress aria-label="Upload progress" className="mt-4 h-2 w-full" max="100" value={progress}>Uploading</progress>}
+            {progress != null && <Progress value={progress} className="mt-4 w-full">
+                <ProgressLabel>Upload progress</ProgressLabel>
+                <ProgressValue/>
+            </Progress>}
 
             {inspection && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-(--background) px-3 py-2 text-sm text-slate-600">
                 {inspection.pageCount != null && <span><strong className="font-semibold text-brand-strong">{inspection.pageCount}</strong> {inspection.pageCount === 1 ? 'page' : 'pages'}</span>}

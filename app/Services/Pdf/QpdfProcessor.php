@@ -81,7 +81,7 @@ final class QpdfProcessor implements PdfProcessor
             throw new PdfBinaryUnavailableException;
         }
 
-        $check = $this->run(['--password='.$password, '--show-npages', $path]);
+        $check = $this->run(['--password-file=-', '--show-npages', $path], $this->passwordInput($password));
         $pageCount = filter_var(trim($check->output()), FILTER_VALIDATE_INT);
         if (! $this->succeededOrWarned($check) || $pageCount === false || $pageCount < 1) {
             throw new InvalidPdfException;
@@ -136,12 +136,29 @@ final class QpdfProcessor implements PdfProcessor
 
     public function protect(string $inputPath, string $outputPath, string $userPassword, string $ownerPassword): ProcessResult
     {
-        return $this->execute(['--encrypt', '--user-password='.$userPassword, '--owner-password='.$ownerPassword, '--bits=256', '--', $inputPath, $outputPath]);
+        if (strpbrk($userPassword.$ownerPassword, "\r\n\0") !== false) {
+            throw new PdfProcessingException('A valid password is required.');
+        }
+
+        $arguments = [
+            '--encrypt',
+            '--user-password='.$userPassword,
+            '--owner-password='.$ownerPassword,
+            '--bits=256',
+            '--',
+            $inputPath,
+            $outputPath,
+        ];
+
+        return $this->executeWithInput(['@-'], implode("\n", $arguments)."\n");
     }
 
     public function decrypt(string $inputPath, string $outputPath, string $password): ProcessResult
     {
-        return $this->execute(['--password='.$password, '--decrypt', $inputPath, $outputPath]);
+        return $this->executeWithInput(
+            ['--password-file=-', '--decrypt', $inputPath, $outputPath],
+            $this->passwordInput($password),
+        );
     }
 
     /**
@@ -153,11 +170,41 @@ final class QpdfProcessor implements PdfProcessor
     }
 
     /** @param list<string> $arguments */
-    private function run(array $arguments): ProcessResult
+    private function executeWithInput(array $arguments, string $input): ProcessResult
+    {
+        if (! $this->available()) {
+            throw new PdfBinaryUnavailableException;
+        }
+
+        $result = $this->run($arguments, $input);
+
+        if (! $this->succeededOrWarned($result)) {
+            throw new PdfProcessingException(exitCode: $result->exitCode());
+        }
+
+        return $result;
+    }
+
+    private function passwordInput(string $password): string
+    {
+        if (strpbrk($password, "\r\n\0") !== false) {
+            throw new PdfProcessingException('A valid password is required.');
+        }
+
+        return $password."\n";
+    }
+
+    /** @param list<string> $arguments */
+    private function run(array $arguments, ?string $input = null): ProcessResult
     {
         try {
-            return Process::timeout(config('pdf.processing.timeout_seconds'))
-                ->run([config('pdf.qpdf.binary'), ...$arguments]);
+            $process = Process::timeout(config('pdf.processing.timeout_seconds'));
+
+            if ($input !== null) {
+                $process = $process->input($input);
+            }
+
+            return $process->run([config('pdf.qpdf.binary'), ...$arguments]);
         } catch (ProcessTimedOutException) {
             throw new ProcessingTimeoutException;
         } catch (Throwable $exception) {

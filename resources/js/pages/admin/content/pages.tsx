@@ -1,5 +1,5 @@
 import {Form, Link, router} from '@inertiajs/react';
-import {Archive, ExternalLink, Eye, FilePenLine, FileText, Pencil, Search, Send} from 'lucide-react';
+import {Archive, ExternalLink, Eye, FilePenLine, FileText, Pencil, Search, Send} from '@/components/icons';
 import {ActionIcon} from '@/components/admin/action-icon';
 import {AdminPageHeader} from '@/components/admin/admin-page-header';
 import {StatusBadge, type StatusTone} from '@/components/admin/status-badge';

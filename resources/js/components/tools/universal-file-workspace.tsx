@@ -1,5 +1,5 @@
 import {Link, router} from '@inertiajs/react';
-import {AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronUp, FileImage, FilePlus2, FileText, FileType2, LoaderCircle, Trash2, Upload, type LucideIcon} from 'lucide-react';
+import {AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronUp, FileImage, FilePlus2, FileText, FileType2, LoaderCircle, Trash2, Upload, type IconComponent} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {ToolIcon} from '@/components/tools/tool-icon';
 import {track} from '@/lib/analytics';
@@ -10,7 +10,7 @@ import {cn} from '@/lib/utils';
 import {FileDropZone} from './file-drop-zone';
 import {FileToolWorkspace} from './tool-workspace';
 
-type FormatSummary = {document: string; noun: string; Icon: LucideIcon};
+type FormatSummary = {document: string; noun: string; Icon: IconComponent};
 
 const formatSummaries: Record<string, FormatSummary> = {
     pdf: {document: 'PDF document', noun: 'PDF', Icon: FileText},

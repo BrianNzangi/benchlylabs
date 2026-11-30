@@ -1,4 +1,4 @@
-import {Columns2, File, FileText, Heading1, LayoutTemplate, ListChecks, Mail, Receipt} from 'lucide-react';
+import {Columns2, File, FileText, Heading1, LayoutTemplate, ListChecks, Mail, Receipt} from '@/components/icons';
 import {useState} from 'react';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {ToolToolbarButton} from '@/components/tools/tool-toolbar';

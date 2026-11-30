@@ -1,0 +1,62 @@
+<?php
+
+$toolPages = ['compress', 'create', 'delete-pages', 'extract-pages', 'from-jpg', 'from-word', 'merge', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+$readTool = fn (string $slug): string => file_get_contents(resource_path('js/pages/tools/pdf/'.$slug.'.tsx'));
+
+it('renders every tool conversion inline instead of in a modal', function () use ($toolPages, $readTool) {
+    foreach ($toolPages as $slug) {
+        expect($readTool($slug))
+            ->toContain('ToolProgressPanel')
+            ->not->toContain('ToolProgressDialog', 'createPortal', 'showResultAd={false}');
+    }
+});
+
+it('uses the shared homepage drop zone across upload tools', function () use ($readTool) {
+    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+
+    foreach ($singleFile as $slug) {
+        expect($readTool($slug))->toContain('ToolSingleFileStage');
+    }
+
+    foreach (['merge', 'from-jpg'] as $slug) {
+        expect($readTool($slug))
+            ->toContain('FileDropZone')
+            ->toContain('variant="hero"')
+            ->not->toContain('PdfDropzone', 'JpgDropzone');
+    }
+
+    expect(file_exists(resource_path('js/components/tools/pdf/pdf-dropzone.tsx')))->toBeFalse()
+        ->and(file_exists(resource_path('js/components/tools/pdf/jpg-dropzone.tsx')))->toBeFalse();
+});
+
+it('defines the homepage hero presentation once in the shared drop zone', function () {
+    $dropZone = file_get_contents(resource_path('js/components/tools/file-drop-zone.tsx'));
+    $stage = file_get_contents(resource_path('js/components/tools/tool-single-file-stage.tsx'));
+
+    expect($dropZone)
+        ->toContain("variant?: 'hero' | 'default'", 'hero', 'upload-file.png', 'Upload your file', 'drop or paste a file here')
+        ->and($stage)
+        ->toContain('FileDropZone', 'variant="hero"')
+        ->not->toContain('title="Drop your DOCX here"', 'actionLabel="Choose File"');
+});
+
+it('keeps the inline panel free of modal behaviour and page-locking', function () {
+    $panel = file_get_contents(resource_path('js/components/tools/tool-progress-panel.tsx'));
+
+    expect($panel)
+        ->toContain('data-tool-progress', 'aria-live="polite"', 'scrollIntoView', 'ToolResultWorkspace', 'toolId')
+        ->not->toContain('createPortal', 'aria-modal', 'document.body.style.overflow', 'role="dialog"');
+});
+
+it('completes the success state with feedback and share cards', function () {
+    $workspace = file_get_contents(resource_path('js/components/tools/tool-result-workspace.tsx'));
+    $feedback = file_get_contents(resource_path('js/components/tools/tool-feedback-card.tsx'));
+    $share = file_get_contents(resource_path('js/components/tools/tool-share-card.tsx'));
+
+    expect($workspace)
+        ->toContain('ToolFeedbackCard', 'ToolShareCard', 'data-tool-result', 'downloadAllUrl')
+        ->and($feedback)
+        ->toContain('useForm', "'/tool-feedback'", 'rating', 'aria-pressed')
+        ->and($share)
+        ->toContain('facebook.com/sharer', 'twitter.com/intent', 'linkedin.com/sharing');
+});

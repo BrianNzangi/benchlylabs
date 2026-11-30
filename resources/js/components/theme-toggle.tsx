@@ -1,4 +1,4 @@
-import {Moon, Sun} from 'lucide-react';
+import {Moon, Sun} from '@/components/icons';
 import {useState} from 'react';
 
 const storageKey = 'benchly-theme';

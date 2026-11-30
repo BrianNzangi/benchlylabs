@@ -1,4 +1,4 @@
-import {Cloud, Cpu, Eye, Gift, LayoutGrid, MonitorSmartphone, MousePointerClick, Ruler, ShieldCheck} from 'lucide-react';
+import {Cloud, Cpu, Eye, Gift, LayoutGrid, MonitorSmartphone, MousePointerClick, Ruler, ShieldCheck} from '@/components/icons';
 import {SiteContainer} from '@/components/layout/site-container';
 
 const features = [

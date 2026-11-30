@@ -1,6 +1,6 @@
-import type {LucideIcon} from 'lucide-react';
+import type {IconComponent} from '@/components/icons';
 
-export function MetricCard({label, value, note, icon: Icon}: {label: string; value: string; note: string; icon: LucideIcon}) {
+export function MetricCard({label, value, note, icon: Icon}: {label: string; value: string; note: string; icon: IconComponent}) {
     return <article className="rounded-xl border bg-white p-5">
         <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium text-slate-600">{label}</p>

@@ -6,8 +6,8 @@ it('renders the merge workbench with the reference toolbar and floating ad', fun
     expect($source)
         ->toContain('ToolWorkbench', 'MergeFileGrid', 'MergePagesView', 'ToolSegmentedControl', 'PdfPreviewProvider')
         ->toContain('Add files', 'Sort', 'Rotate', 'Pages', 'Files')
-        ->toContain('FloatingInterstitial', 'tool-interstitial', 'showResultAd={false}', 'showHeader={false}', 'privacyTtlMinutes={limits.ttlMinutes}')
-        ->not->toContain('ToolPageShell', 'AdRailLayout', 'AdSlot', 'content-inline', 'PrivacyNotice');
+        ->toContain('FloatingInterstitial', 'tool-interstitial', 'showHeader={false}', 'privacyTtlMinutes={limits.ttlMinutes}')
+        ->not->toContain('showResultAd={false}', 'ToolPageShell', 'AdRailLayout', 'AdSlot', 'content-inline', 'PrivacyNotice');
 });
 
 it('renders expanded merge guidance with limits and frequently asked questions', function () {
@@ -22,17 +22,17 @@ it('renders expanded merge guidance with limits and frequently asked questions',
         ->not->toContain('sm:grid-cols-2', 'lg:grid-cols-2');
 });
 
-it('shows the shared merge progress and success dialog', function () {
+it('shows the shared merge progress and success panel', function () {
     $page = file_get_contents(resource_path('js/pages/tools/pdf/merge.tsx'));
 
     expect($page)
-        ->toContain('ToolProgressDialog', 'Uploading PDFs', 'Merging and verifying', 'Ready to download')
+        ->toContain('ToolProgressPanel', 'Uploading PDFs', 'Merging and verifying', 'Ready to download')
         ->toContain('Download merged PDF', 'progressOpen', 'setProgressOpen(true)', 'onDownload', 'data-merge-upload')
         ->toContain('FileWorkflowActions', 'Merge more PDFs')
         ->not->toContain('MergeProgressDialog', 'data-merge-result', 'FileResult');
 });
 
-it('returns to the upload screen after a successful merge modal close and keeps files on error', function () {
+it('returns to the upload screen after a successful merge reset and keeps files on error', function () {
     $page = file_get_contents(resource_path('js/pages/tools/pdf/merge.tsx'));
 
     expect($page)

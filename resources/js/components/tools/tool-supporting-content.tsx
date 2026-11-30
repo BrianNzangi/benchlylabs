@@ -1,5 +1,5 @@
 import {usePage} from '@inertiajs/react';
-import {ChevronDown} from 'lucide-react';
+import {ChevronDown} from '@/components/icons';
 import type {PropsWithChildren, ReactNode} from 'react';
 
 export function ToolSupportingShell({children}: PropsWithChildren) {

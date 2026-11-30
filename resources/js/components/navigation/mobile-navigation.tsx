@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {ChevronDown} from 'lucide-react';
+import {ChevronDown} from '@/components/icons';
 import {useState} from 'react';
 import {SiteContainer} from '@/components/layout/site-container';
 import {cn} from '@/lib/utils';

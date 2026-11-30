@@ -1,5 +1,5 @@
 import {Form, Link} from '@inertiajs/react';
-import {Search, UserRound} from 'lucide-react';
+import {Search, UserRound} from '@/components/icons';
 import {AdminPageHeader} from '@/components/admin/admin-page-header';
 import {StatusBadge} from '@/components/admin/status-badge';
 import {Button} from '@/components/ui/button';
