@@ -1,0 +1,17 @@
+# Python runtime for the Benchly Labs PDF tools.
+#
+# These versions are pinned together and were resolved and import-tested during
+# the deployment review. Do not bump one package in isolation:
+#
+# - ocrmypdf 17.13.0 is the first release that exposes --pdfa-backend,
+#   --rasterizer pypdfium, --pdf-renderer fpdf2, and the image-mpixel flags used
+#   by App\Services\Pdf\OcrMyPdfProcessor.
+# - pdfplumber 0.11.10 pins pdfminer.six==20260107, which satisfies
+#   ocrmypdf's minimum.
+# - Pillow 12.2.0 satisfies both pdfplumber and ocrmypdf.
+# - pikepdf 10.16.0 is the version the application documents and tests against.
+pikepdf[pdfa]==10.16.0
+Pillow==12.2.0
+pdfplumber==0.11.10
+python-docx==1.2.0
+ocrmypdf==17.13.0
