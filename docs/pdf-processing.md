@@ -7,7 +7,11 @@ Benchly Labs processes PDFs synchronously on application infrastructure. Uploade
 - Install `qpdf` and ensure the application PHP user can execute it.
 - Set `PDF_QPDF_BINARY` to `qpdf` when it is on `PATH`, or to its absolute executable path for the deployment environment.
 - Keep `PDF_PROCESS_TIMEOUT` aligned with the web server and PHP request timeouts.
-- Create PDF requires the pinned Python runtime with `pikepdf` 10.16.0 and `Pillow` installed. Set `PDF_CREATE_PYTHON` to that interpreter; it falls back to `PDF_PAGE_NUMBERS_PYTHON` when unset.
+- Install MuPDF **1.27 or newer** for `PDF_COMPRESSOR_BINARY`. Compression passes `--structure=keep` (1.26+) and `--recompress-images-when=smaller` (1.27+); Debian 13's `mupdf-tools` 1.25.1 and Ubuntu 24.04's 1.23.10 reject these options.
+- Install OCRmyPDF **17.13 or newer** for `PDF_OCR_BINARY`. OCR passes `--pdfa-backend`, `--rasterizer pypdfium`, `--pdf-renderer fpdf2`, `--max-image-mpixels`, `--max-ocr-image-mpixels`, `--tesseract-timeout` and `--optimize`; older releases do not expose all of them.
+- OCR also needs Ghostscript and Tesseract with the configured language data (`tesseract-ocr-eng` for `eng`).
+- The Python tools use the pinned runtime in `requirements.txt` (`pikepdf[pdfa]` 10.16.0, Pillow 12.2.0, pdfplumber 0.11.10, python-docx 1.2.0, ocrmypdf 17.13.0). Set `PDF_PAGE_NUMBERS_PYTHON`, `PDF_WATERMARK_PYTHON`, `PDF_CREATE_PYTHON` and `PDF_TO_WORD_PYTHON` to that interpreter. `PDF_CREATE_PYTHON` falls back to `PDF_PAGE_NUMBERS_PYTHON` when unset.
+- Install `libreoffice-writer` (or the full LibreOffice package) and fonts for `LIBREOFFICE_BINARY`. The converter uses an isolated `-env:UserInstallation` profile per operation.
 
 ## Filesystem
 
