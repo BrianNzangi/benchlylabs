@@ -30,7 +30,9 @@ jobs:
   tests:
     name: Tests and formatting
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Includes the system packages, Python runtime, MuPDF build and the real
+    # PDF integration tests.
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # actions/checkout v4
@@ -52,6 +54,86 @@ jobs:
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      # The PDF tool tests exercise the real binaries rather than mocks. Install
+      # the same system packages the production image uses so qpdf, Poppler,
+      # OCR, image rendering and Word conversion are available to Pest.
+      - name: Install PDF processing system dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            curl \
+            fonts-dejavu-core \
+            fonts-liberation \
+            ghostscript \
+            libssl-dev \
+            libreoffice-writer \
+            poppler-utils \
+            python3-venv \
+            qpdf \
+            tesseract-ocr \
+            tesseract-ocr-eng
+
+      - name: Cache pip downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # actions/cache v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-
+
+      # The Python PDF tools require an interpreter whose environment has the
+      # exact packages from requirements.txt. The application is pointed at
+      # this interpreter through the PDF_*_PYTHON and PDF_OCR_BINARY variables
+      # on the test step below.
+      - name: Install the Python PDF runtime
+        run: |
+          python3 -m venv "$RUNNER_TEMP/benchly-venv"
+          "$RUNNER_TEMP/benchly-venv/bin/python" -m pip install -r requirements.txt
+
+      # Ubuntu 24.04 ships MuPDF 1.23, but the compressor needs the options
+      # added in 1.27 (and the real-MuPDF test pins 1.28.5). Build the pinned
+      # release once and reuse it across runs.
+      - name: Cache the MuPDF build
+        id: mupdf-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # actions/cache v4
+        with:
+          path: ${{ runner.temp }}/mupdf-bin
+          key: mupdf-1.28.5-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build MuPDF 1.28.5
+        if: steps.mupdf-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://casper.mupdf.com/downloads/archive/mupdf-1.28.5-source.tar.gz" -o "$RUNNER_TEMP/mupdf.tar.gz"
+          echo "98a5c10cda20c3992cdf76ff6b2a1149c32bd79cc796d3f703230b1185b7e934  $RUNNER_TEMP/mupdf.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/mupdf-src" "$RUNNER_TEMP/mupdf-bin"
+          tar -xzf "$RUNNER_TEMP/mupdf.tar.gz" -C "$RUNNER_TEMP/mupdf-src" --strip-components=1
+          make -C "$RUNNER_TEMP/mupdf-src" build=release HAVE_X11=no HAVE_GLUT=no tools -j"$(nproc)"
+          install -m 0755 "$RUNNER_TEMP/mupdf-src/build/release/mutool" "$RUNNER_TEMP/mupdf-bin/mutool"
+          "$RUNNER_TEMP/mupdf-bin/mutool" -v
+
+      - name: Verify PDF processing dependencies
+        run: |
+          set -euo pipefail
+          command -v qpdf
+          qpdf --version
+          command -v pdftoppm
+          pdftoppm -v 2>&1 | head -n 1
+          command -v pdfinfo
+          pdfinfo -v 2>&1 | head -n 1
+          command -v tesseract
+          tesseract --version 2>&1 | head -n 2
+          command -v libreoffice
+          libreoffice --version
+          "$RUNNER_TEMP/mupdf-bin/mutool" -v
+          "$RUNNER_TEMP/benchly-venv/bin/ocrmypdf" --version
+          "$RUNNER_TEMP/benchly-venv/bin/python" - <<'PY'
+          import importlib.metadata as metadata
+          for package in ("pikepdf", "Pillow", "pdfplumber", "python-docx", "ocrmypdf"):
+              print(f"{package}=={metadata.version(package)}")
+          PY
 
       - name: Set up pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # pnpm/action-setup v4
@@ -79,6 +161,17 @@ jobs:
         env:
           # .env.example enables the SSR server; CI does not run one.
           INERTIA_SSR_ENABLED: "false"
+          # Point the application at the isolated runtimes prepared above. The
+          # *_PYTHON variables must be absolute file paths because the services
+          # reject anything that is not an existing interpreter file.
+          LIBREOFFICE_BINARY: /usr/bin/libreoffice
+          PDF_COMPRESSOR_BINARY: ${{ runner.temp }}/mupdf-bin/mutool
+          PDF_OCR_BINARY: ${{ runner.temp }}/benchly-venv/bin/ocrmypdf
+          PDF_OCR_TESSERACT_DIRECTORY: /usr/bin
+          PDF_CREATE_PYTHON: ${{ runner.temp }}/benchly-venv/bin/python
+          PDF_PAGE_NUMBERS_PYTHON: ${{ runner.temp }}/benchly-venv/bin/python
+          PDF_TO_WORD_PYTHON: ${{ runner.temp }}/benchly-venv/bin/python
+          PDF_WATERMARK_PYTHON: ${{ runner.temp }}/benchly-venv/bin/python
         run: php artisan test --compact
 
       - name: Check PHP formatting
