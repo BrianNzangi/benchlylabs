@@ -19,6 +19,18 @@ function docxUpload(string $name = 'word-to-pdf-complex.docx'): UploadedFile
     return UploadedFile::fake()->createWithContent($name, file_get_contents(base_path('tests/Fixtures/word-to-pdf-complex.docx')));
 }
 
+function wordToPdfBinary(): string
+{
+    $binary = (string) config('documents.word_to_pdf.binary');
+    $windowsBinary = 'C:\\Program Files\\LibreOffice\\program\\soffice.exe';
+
+    if (PHP_OS_FAMILY === 'Windows' && ! is_file($binary) && is_file($windowsBinary)) {
+        return $windowsBinary;
+    }
+
+    return $binary;
+}
+
 it('renders the operational Word to PDF page', function () {
     $this->get('/pdf/from-word')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/from-word')
@@ -53,7 +65,7 @@ it('requires an unexpired processing capability', function () {
 });
 
 it('converts and securely downloads a real searchable PDF', function () {
-    config(['documents.word_to_pdf.binary' => 'C:\\Program Files\\LibreOffice\\program\\soffice.exe']);
+    config(['documents.word_to_pdf.binary' => wordToPdfBinary()]);
     $manager = app(ToolOperationManager::class);
     $operation = $manager->create();
     $upload = docxUpload();
@@ -75,7 +87,7 @@ it('converts and securely downloads a real searchable PDF', function () {
 
 it('converts concurrently with isolated LibreOffice profiles', function () {
     $root = storage_path('framework/testing/word-to-pdf-concurrent-'.uniqid());
-    $binary = 'C:\\Program Files\\LibreOffice\\program\\soffice.exe';
+    $binary = wordToPdfBinary();
     $source = base_path('tests/Fixtures/word-to-pdf-complex.docx');
     foreach (['first', 'second'] as $name) {
         File::ensureDirectoryExists($root.DIRECTORY_SEPARATOR.$name.DIRECTORY_SEPARATOR.'output');

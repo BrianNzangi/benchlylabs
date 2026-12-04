@@ -389,3 +389,44 @@ the deployment guide.
   scaling would need shared storage, which is outside this ticket.
 - **Local build workaround.** The Kiri host-network builder was a sandbox
   workaround, not repository configuration.
+
+---
+
+## 13. Follow-up — CI PDF dependency installation (2026-12-04)
+
+The first GitHub Actions test run failed 50 tests because the hosted runner had
+none of the external PDF binaries or the pinned Python runtime. The application
+code was not at fault; the `tests` job in `ci.yml` now installs and verifies the
+same toolchain used by the production image.
+
+### Changes
+
+- `.github/workflows/ci.yml`: installs qpdf, Poppler, Ghostscript, LibreOffice
+  Writer, Tesseract, the pinned Python packages from `requirements.txt` and
+  MuPDF 1.28.5 before Pest runs; verifies every binary and package; points the
+  `PDF_*` and `LIBREOFFICE_BINARY` variables at the CI runtimes.
+- MuPDF 1.28.5 is built from the official source tarball with its published
+  SHA-256 and cached under `$RUNNER_TEMP`. Ubuntu 24.04's MuPDF 1.23 package
+  cannot run the compressor options added in 1.27.
+- `tests/Feature/WordToPdfTest.php`: resolves LibreOffice from
+  `documents.word_to_pdf.binary` and keeps the Windows install path only as a
+  local fallback, so the same tests run on Linux CI.
+- `deploy.yml` needed no change: its `validate` job calls the reusable
+  `ci.yml`, so both workflows receive the fix.
+
+### Verification
+
+- `actionlint -shellcheck=shellcheck` (via `rhysd/actionlint:latest`): clean.
+- Symfony YAML parse of `ci.yml`: clean.
+- `vendor/bin/pint --dirty --format agent`: passed.
+- `php artisan test --compact tests/Feature/WordToPdfTest.php`: 9 passed,
+  53 assertions.
+- The full Linux dependency installation could not be replayed in the local
+  sandbox because its Docker network cannot reach the Ubuntu mirrors. The first
+  GitHub Actions run after this commit is the end-to-end check.
+
+### Note
+
+The production image still pins MuPDF 1.28.2 (1.27+ is the runtime
+requirement). CI uses 1.28.5 because `RealMuPdfCompressionTest` asserts that
+version; both releases support the compressor options the application uses.
