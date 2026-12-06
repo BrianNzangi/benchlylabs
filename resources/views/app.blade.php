@@ -3,6 +3,35 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="/brand/benchly-labs-favicon.ico" sizes="any">
+    @php
+        $seo = isset($page['props']['seo']) ? $page['props']['seo'] : [];
+        $openGraph = $seo['openGraph'] ?? [];
+        $seoTitle = $seo['title'] ?? config('app.name');
+        $seoDescription = $seo['description'] ?? 'Merge, split, compress, convert and secure PDF files privately in your browser.';
+        $seoUrl = $openGraph['url'] ?? url()->current();
+        $seoImage = $openGraph['image'] ?? url('/brand/benchly-labs-og.png');
+    @endphp
+    <title>{{ $seoTitle }}</title>
+    <meta name="description" content="{{ $seoDescription }}">
+    @isset($seo['robots'])
+        <meta name="robots" content="{{ $seo['robots'] }}">
+    @endisset
+    @isset($seo['canonical'])
+        <link rel="canonical" href="{{ $seo['canonical'] }}">
+    @endisset
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:title" content="{{ $openGraph['title'] ?? $seoTitle }}">
+    <meta property="og:description" content="{{ $openGraph['description'] ?? $seoDescription }}">
+    <meta property="og:url" content="{{ $seoUrl }}">
+    <meta property="og:image" content="{{ $seoImage }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Benchly Labs - PDF tools that stay in your browser">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $openGraph['title'] ?? $seoTitle }}">
+    <meta name="twitter:description" content="{{ $openGraph['description'] ?? $seoDescription }}">
+    <meta name="twitter:image" content="{{ $seoImage }}">
     <script>
         try {
             if (localStorage.getItem('benchly-theme') === 'dark') {
