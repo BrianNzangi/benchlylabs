@@ -84,12 +84,12 @@ it('renders the create PDF editor with configured limits and discovery data', fu
         ->has('fileActionManifest'));
 });
 
-it('keeps only the top and floating ad surfaces on the create editor', function () {
+it('keeps the top, result and floating ad surfaces on the create editor', function () {
     $source = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
 
     expect($source)
-        ->toContain('FloatingInterstitial', 'tool-interstitial', 'showResultAd={false}')
-        ->not->toContain('AdRailLayout', 'tool-right', 'content-inline', 'AdSlot');
+        ->toContain('FloatingInterstitial', 'tool-interstitial')
+        ->not->toContain('showResultAd={false}', 'AdRailLayout', 'tool-right', 'content-inline', 'AdSlot');
 });
 
 it('provides rulers, snap guides and predefined page layouts', function () {

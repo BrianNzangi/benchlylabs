@@ -1,4 +1,4 @@
-import {Plus} from 'lucide-react';
+import {Plus} from '@/components/icons';
 import {MergeFileCard} from '@/components/tools/pdf/merge-file-card';
 import {formatFileSize} from '@/lib/format-file-size';
 

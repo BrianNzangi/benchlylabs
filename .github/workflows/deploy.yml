@@ -1,0 +1,202 @@
+name: Publish and deploy
+
+# Publishing runs only for pushes to main and for manual runs started from main.
+# Pull requests never reach this workflow.
+#
+# Automatic production deployment is OFF until an operator opts in by setting
+# the repository variable DOKPLOY_DEPLOY_ENABLED to `true` after verifying the
+# Dokploy registry connection, application ID, API token and image
+# configuration. See docs/deployment/github-actions-ghcr-dokploy.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two production publishes/deployments at once, and never cancel one
+# that is already running.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Reuse CI validation
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish image to GHCR
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # actions/checkout v4
+
+      - name: Derive the normalized image name
+        id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "name=ghcr.io/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')/benchlylabs" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # docker/setup-buildx-action v3
+
+      - name: Authenticate to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # docker/login-action v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build and validate before anything is published. The second build below
+      # reuses the same cache, so it only repackages the validated layers.
+      - name: Build the image for validation
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # docker/build-push-action v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: benchlylabs:release-candidate-${{ github.sha }}
+          build-args: |
+            MUPDF_BUILD_JOBS=2
+          cache-from: type=gha,scope=benchlylabs
+          cache-to: type=gha,mode=max,scope=benchlylabs
+
+      - name: Validate the runtime image
+        run: bash .github/scripts/validate-image.sh "benchlylabs:release-candidate-${GITHUB_SHA}"
+
+      - name: Smoke-test the process model
+        run: bash .github/scripts/smoke-image.sh "benchlylabs:release-candidate-${GITHUB_SHA}"
+
+      - name: Publish the immutable and latest tags
+        id: push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # docker/build-push-action v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:latest
+          build-args: |
+            MUPDF_BUILD_JOBS=2
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=benchlylabs
+          cache-to: type=gha,mode=max,scope=benchlylabs
+
+      - name: Record the published image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          {
+            echo "## Published image"
+            echo ""
+            echo "- Reference: \`${IMAGE}:${COMMIT}\`"
+            echo "- Digest: \`${DIGEST}\`"
+            echo "- Commit: \`${COMMIT}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy with Dokploy
+    needs: publish
+    # Deliberate opt-in. The workflow is fully wired but does nothing until the
+    # repository variable is set to `true` by an operator.
+    if: |
+      needs.publish.result == 'success' &&
+      vars.DOKPLOY_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://benchlylabs.com
+    permissions:
+      contents: read
+    steps:
+      - name: Verify deployment configuration
+        env:
+          DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
+          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+        run: |
+          : "${DOKPLOY_API_TOKEN:?The DOKPLOY_API_TOKEN secret is required.}"
+          : "${DOKPLOY_APPLICATION_ID:?The DOKPLOY_APPLICATION_ID secret is required.}"
+          echo "Dokploy credentials are present."
+
+      - name: Point Dokploy at the immutable image tag
+        env:
+          DOKPLOY_API_URL: ${{ vars.DOKPLOY_API_URL || 'https://deploy.benchlylabs.com' }}
+          DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
+          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+          IMAGE: ${{ needs.publish.outputs.image }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          payload="$(jq -nc \
+            --arg applicationId "$DOKPLOY_APPLICATION_ID" \
+            --arg dockerImage "$IMAGE" \
+            '{applicationId: $applicationId, dockerImage: $dockerImage}')"
+
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-connrefused --max-time 60 \
+            -X POST "${DOKPLOY_API_URL%/}/api/application.update" \
+            -H "x-api-key: ${DOKPLOY_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "$payload"
+          echo "Dokploy image tag set to ${IMAGE}"
+
+      - name: Trigger the Dokploy deployment
+        env:
+          DOKPLOY_API_URL: ${{ vars.DOKPLOY_API_URL || 'https://deploy.benchlylabs.com' }}
+          DOKPLOY_API_TOKEN: ${{ secrets.DOKPLOY_API_TOKEN }}
+          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+        run: |
+          set -euo pipefail
+
+          payload="$(jq -nc --arg applicationId "$DOKPLOY_APPLICATION_ID" '{applicationId: $applicationId}')"
+
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-connrefused --max-time 120 \
+            -X POST "${DOKPLOY_API_URL%/}/api/application.deploy" \
+            -H "x-api-key: ${DOKPLOY_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "$payload"
+          echo "Dokploy accepted the deployment request."
+
+      - name: Record the deployment reference
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          {
+            echo "## Dokploy deployment requested"
+            echo ""
+            echo "- Image: \`${IMAGE}:${COMMIT}\`"
+            echo "- Digest: \`${DIGEST}\`"
+            echo "- Commit: \`${COMMIT}\`"
+            echo ""
+            echo "Dokploy pulls and deploys asynchronously. Confirm the running"
+            echo "container uses this image in the Dokploy deployment log."
+          } >> "$GITHUB_STEP_SUMMARY"

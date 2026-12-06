@@ -13,6 +13,11 @@ final class UnlockPdfRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['operation' => ['required', 'uuid'], 'capability' => ['required', 'string', 'size:64', 'regex:/\A[A-Za-z0-9]+\z/'], 'password' => ['required', 'string', 'max:128']];
+        return ['operation' => ['required', 'uuid'], 'capability' => ['required', 'string', 'size:64', 'regex:/\A[A-Za-z0-9]+\z/'], 'password' => ['required', 'string', 'max:128', 'not_regex:/[\x00\r\n]/']];
+    }
+
+    public function messages(): array
+    {
+        return ['password.not_regex' => 'The password may not contain line breaks or null bytes.'];
     }
 }

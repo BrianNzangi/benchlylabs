@@ -53,7 +53,8 @@ it('builds the megamenu from shared navigation with accessible triggers', functi
         ->toContain("FEATURED_TOOL_IDS = ['create-pdf', 'ocr-pdf', 'protect-pdf']")
         ->toContain("NAV_TOOL_IDS = ['create-pdf', 'compress-pdf', 'merge-pdf']")
         ->toContain('MegaMenuFeaturedCard', 'Other PDF tools', 'category.groups', 'All PDF tools')
-        ->toContain('Featured', 'text-lg')
+        ->toContain('Featured tools', 'lg:grid-cols-[280px_minmax(0,1fr)]', 'text-sm')
+        ->not->toContain('max-h-[calc(100vh-7rem)]', 'overflow-y-auto')
         ->not->toContain('AI TOOLS', 'ToolIcon');
 });
 
@@ -62,7 +63,8 @@ it('renders the featured PDF tools with preview art and descriptions', function 
 
     expect($card)
         ->toContain('ToolIcon', 'tool.shortDescription', 'tool.name', 'ArrowRight', 'aria-current')
-        ->toContain("'create-pdf'", "'ocr-pdf'", "'protect-pdf'");
+        ->toContain("'create-pdf'", "'ocr-pdf'", "'protect-pdf'")
+        ->toContain('line-clamp-2', 'size-10');
 });
 
 it('uses brand color utilities instead of raw Tailwind blues in the header navigation', function () {

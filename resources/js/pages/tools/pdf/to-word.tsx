@@ -1,24 +1,23 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Check, Download, FilePlus2, FileType2, Languages, ScanText} from 'lucide-react';
+import {Check, FilePlus2, FileType2, Languages, ScanText} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
-import {ToolField, ToolInlineNotice, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
+import {ToolInlineNotice, ToolSelectField, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {NativeSelect} from '@/components/ui/select';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {formatFileSize} from '@/lib/format-file-size';
+import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, PdfToWordInspection, PdfToWordLimits, PdfToWordResult, Seo, Tool} from '@/types';
 
@@ -59,7 +58,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
             process.setData({operation: value.operation, capability: value.capability, language: value.languages[0]?.code ?? 'eng'});
         }
     }, [flash?.pdfToWordInspection]);
-    useEffect(() => { if (flash?.pdfToWordResult) setResult(flash.pdfToWordResult); }, [flash?.pdfToWordResult]);
+    useEffect(() => { const value = flash?.pdfToWordResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pdfToWordResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
     const choose = (files: File[], format = 'pdf') => {
@@ -75,11 +74,11 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
         if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return setErrors(['Please choose a PDF file.']);
         upload.setData('file', file);
         setSourceFormat(format);
+        inspect(file);
     };
-    const inspect = (event: FormEvent) => {
-        event.preventDefault();
+    const inspect = (file: File) => {
         setErrors([]);
-        upload.post('/pdf/to-word/inspect', {forceFormData: true, preserveScroll: true, onError: collectErrors});
+        upload.transform(data => ({...data, file})); upload.post('/pdf/to-word/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors});
     };
     const convert = (event: FormEvent) => {
         event.preventDefault();
@@ -111,15 +110,17 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
         setProgressOpen(false);
         setStage('idle');
     };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_word'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_word'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const showLanguage = Boolean(inspection?.ocrRequired && inspection.languages.length > 1);
     const languageLabel = inspection?.languages.find(language => language.code === process.data.language)?.label ?? process.data.language.toUpperCase();
     const canSubmit = Boolean(inspection) && !process.processing;
     const submitLabel = process.processing ? 'Building Word document…' : 'Convert to Word';
-    const submitButton = <button type="submit" form="to-word-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button type="submit" form="to-word-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${result.paragraphCount} paragraphs · ${result.tableCount} tables`,
         filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Paragraphs', value: String(result.paragraphCount)}, {label: 'Tables', value: String(result.tableCount)}],
@@ -131,7 +132,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
 
     return <AppLayout showHeader={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/to-word" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
+        <FileWorkflowHandoff route="/pdf/to-word" acceptedFormats={['pdf']} acceptedTargets={['docx']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
         <ToolWorkbench
@@ -178,25 +179,36 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label="Rebuilding editable document"
+                steps={[{title: 'Uploading PDF'}, {title: 'Rebuilding editable document'}, {title: 'Ready to download'}]}
+                stage={stage}
+                progress={upload.progress?.percentage ?? null}
+                summary={progressSummary}
+                result={dialogResult}
+                errors={errors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeDialog}
+                onDownload={download}
+                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Convert another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
+                readyTitle="Your Word document is ready"
+                errorTitle="The document was not converted"
+            />
+            ) : <>
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileResult title="Your editable Word document is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename={result.filename} size={result.fileSize} metrics={[{label: 'Pages', value: String(result.pageCount)}, {label: 'Paragraphs', value: String(result.paragraphCount)}, {label: 'Tables', value: String(result.tableCount)}]} downloadUrl={result.downloadUrl} downloadLabel="Download DOCX" onDownload={() => track('download_started', {tool: 'pdf_to_word'})} actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Convert another PDF" onStartAgain={reset}/>}/></div>
-                    : !inspection ? <form onSubmit={inspect}>
+                {!inspection ? <div>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)} · max ${limits.maxPages} pages`}>
-                            <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting PDF…' : 'Continue'}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form> : <form id="to-word-form" onSubmit={convert}>
+                    </div> : <form id="to-word-form" onSubmit={convert}>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <ToolInlineNotice icon={inspection.ocrRequired ? <ScanText size={20}/> : <FileType2 size={20}/>}>{descriptions[inspection.documentType]}</ToolInlineNotice>
                             {showLanguage && <ToolSettingsSection title="OCR language" description="Keep this in sync with the language in the toolbar.">
-                                <ToolField label="Language" htmlFor="word-ocr-language">
-                                    <NativeSelect id="word-ocr-language" value={process.data.language} onChange={event => process.setData('language', event.target.value)}>
-                                        {inspection.languages.map(language => <option value={language.code} key={language.code}>{language.label}</option>)}
-                                    </NativeSelect>
-                                </ToolField>
+                                <ToolSelectField label="Language" id="word-ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/>
                             </ToolSettingsSection>}
                             <ToolSummaryLine>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} → DOCX{inspection.ocrRequired ? ` · OCR in ${languageLabel}` : ''}</ToolSummaryLine>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
@@ -205,23 +217,8 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
                     </form>}
                 </div>
             </PdfPreviewProvider>
+            </>}
         </ToolWorkbench>
-
-        <ToolProgressDialog
-            open={progressOpen}
-            label="Rebuilding editable document"
-            steps={[{title: 'Uploading PDF'}, {title: 'Rebuilding editable document'}, {title: 'Ready to download'}]}
-            stage={stage}
-            progress={upload.progress?.percentage ?? null}
-            summary={progressSummary}
-            result={dialogResult}
-            errors={errors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
-            onDownload={download}
-            readyTitle="Your Word document is ready"
-            errorTitle="The document was not converted"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

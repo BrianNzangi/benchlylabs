@@ -56,6 +56,7 @@ final readonly class ToolDownload
             [
                 'Content-Type' => $contentType,
                 'X-Content-Type-Options' => 'nosniff',
+                'Referrer-Policy' => 'no-referrer',
                 'Cache-Control' => 'private, no-store',
                 'Pragma' => 'no-cache',
             ],

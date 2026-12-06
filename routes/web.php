@@ -3,18 +3,22 @@
 use App\Http\Controllers\AdClickController;
 use App\Http\Controllers\Admin\AdSettingsController;
 use App\Http\Controllers\Admin\AdvertisementController;
+use App\Http\Controllers\Admin\AiVisibilityController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\OverviewController as AdminOverviewController;
 use App\Http\Controllers\Admin\PlanGrantController;
+use App\Http\Controllers\Admin\ToolFeedbackController as AdminToolFeedbackController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdsTxtController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\LlmsTxtController;
 use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ToolDownloadController;
+use App\Http\Controllers\ToolFeedbackController;
 use App\Http\Controllers\Tools\Pdf\CompressPdfController;
 use App\Http\Controllers\Tools\Pdf\CompressPdfInspectionController;
 use App\Http\Controllers\Tools\Pdf\CreatePdfController;
@@ -51,13 +55,16 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('admin.cache')->group(function (): void {
         Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
         Route::post('/login', [AuthenticatedSessionController::class, 'store'])
-            ->middleware('throttle:admin-login')
+            ->middleware(['throttle:admin-login', 'throttle:admin-login-ip'])
             ->name('login.store');
     });
 
     Route::middleware(['auth', 'admin', 'admin.cache'])->group(function (): void {
         Route::get('/', AdminOverviewController::class)->name('overview');
         Route::get('/analytics', AnalyticsController::class)->name('analytics');
+        Route::get('/ai-visibility', [AiVisibilityController::class, 'index'])->name('ai-visibility.index');
+        Route::post('/ai-visibility', [AiVisibilityController::class, 'store'])->name('ai-visibility.store');
+        Route::delete('/ai-visibility/{check}', [AiVisibilityController::class, 'destroy'])->whereNumber('check')->name('ai-visibility.destroy');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::post('/users/{user}/plan-grants', [PlanGrantController::class, 'store'])
@@ -102,6 +109,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/messages/{message}/replied', [ContactMessageController::class, 'markReplied'])->whereNumber('message')->name('messages.replied');
         Route::post('/messages/{message}/archive', [ContactMessageController::class, 'archive'])->whereNumber('message')->name('messages.archive');
         Route::delete('/messages/{message}', [ContactMessageController::class, 'destroy'])->whereNumber('message')->name('messages.destroy');
+        Route::get('/feedback', [AdminToolFeedbackController::class, 'index'])->name('feedback.index');
+        Route::delete('/feedback/{feedback}', [AdminToolFeedbackController::class, 'destroy'])->whereNumber('feedback')->name('feedback.destroy');
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
         Route::fallback(fn () => abort(404))->name('fallback');
     });
@@ -111,6 +120,7 @@ Route::get('/', [PublicPageController::class, 'home'])->name('home');
 Route::get('/pdf', [PublicPageController::class, 'pdf'])->name('pdf.index');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/tool-feedback', [ToolFeedbackController::class, 'store'])->middleware('throttle:tool-feedback')->name('tool-feedback.store');
 Route::post('/pdf/merge', MergePdfController::class)->middleware('throttle:tools')->name('pdf.merge.store');
 Route::post('/pdf/compress/inspect', CompressPdfInspectionController::class)->middleware('throttle:tools')->name('pdf.compress.inspect');
 Route::post('/pdf/compress/process', CompressPdfController::class)->middleware('throttle:pdf-compress')->name('pdf.compress.process');
@@ -145,8 +155,15 @@ Route::get('/pdf/{slug}', [PublicPageController::class, 'tool'])->where('slug', 
 Route::get('/blog', [PublicContentController::class, 'blog'])->name('blog.index');
 Route::get('/blog/categories/{slug}', [PublicContentController::class, 'category'])->name('blog.category');
 Route::get('/blog/{slug}', [PublicContentController::class, 'article'])->name('blog.show');
+Route::get('/about', [PublicContentController::class, 'about'])->name('about');
+
+$permanentRedirect = fn (string $destination) => fn () => redirect()->to($destination, 301);
+
+Route::get('/pages', $permanentRedirect('/'));
+Route::get('/pages/about', $permanentRedirect('/about'));
 Route::get('/pages/{slug}', [PublicContentController::class, 'page'])->name('pages.show');
 Route::get('/sitemap.xml', [PublicPageController::class, 'sitemap'])->name('sitemap');
+Route::get('/llms.txt', LlmsTxtController::class)->name('llms');
 Route::get('/robots.txt', [PublicPageController::class, 'robots'])->name('robots');
 Route::get('/ads.txt', AdsTxtController::class)->name('ads.txt');
 Route::get('/ads/{ad}/click', AdClickController::class)
@@ -164,8 +181,6 @@ Route::get('/tools/download/{operation}/{token}/{output}', ToolDownloadControlle
     ->where('output', '(?:all|result-[1-9][0-9]*)')
     ->middleware('throttle:tool-download')
     ->name('tools.download.output');
-
-$permanentRedirect = fn (string $destination) => fn () => redirect()->to($destination, 301);
 
 Route::get('/pricing', $permanentRedirect('/'));
 Route::get('/signup', $permanentRedirect('/'));

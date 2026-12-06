@@ -63,7 +63,7 @@ export default function MessagesIndex({admin, messages, filters, counts}: Props)
     return <AdminLayout admin={admin} title="Messages">
         <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h1 className="text-2xl font-bold text-slate-950">Messages</h1>
+                <h1 className="text-2xl font-bold text-brand-heading">Messages</h1>
                 <p className="mt-1 text-sm text-slate-600">{counts.new > 0 ? `${counts.new} unread ${counts.new === 1 ? 'message' : 'messages'}.` : 'No unread messages.'} Replies are sent from your own mail client.</p>
             </div>
         </div>
@@ -97,7 +97,7 @@ export default function MessagesIndex({admin, messages, filters, counts}: Props)
 
                         return <tr key={message.id} className="border-b last:border-0">
                             <td className="px-4 py-3">
-                                <Link href={`/admin/messages/${message.id}`} className="font-semibold text-slate-900 hover:text-brand-ink">{message.name}</Link>
+                                <Link href={`/admin/messages/${message.id}`} className="font-semibold text-brand-strong hover:text-brand-ink">{message.name}</Link>
                                 <p className="mt-0.5 truncate text-xs text-slate-500">{message.email}</p>
                             </td>
                             <td className="max-w-xs px-4 py-3">

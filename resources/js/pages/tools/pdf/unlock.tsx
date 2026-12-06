@@ -1,13 +1,12 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Download, Eye, EyeOff, FilePlus2} from 'lucide-react';
+import {Eye, EyeOff, FilePlus2} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolField, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
@@ -17,6 +16,7 @@ import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {formatFileSize} from '@/lib/format-file-size';
+import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, Seo, SplitInspection, Tool, UnlockResult} from '@/types';
 
@@ -42,7 +42,7 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
             process.setData({operation: flash.unlockInspection.operation, capability: flash.unlockInspection.capability, password: ''});
         }
     }, [flash?.unlockInspection]);
-    useEffect(() => { if (flash?.unlockResult) setResult(flash.unlockResult); }, [flash?.unlockResult]);
+    useEffect(() => { const value = flash?.unlockResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.unlockResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((value): value is string => typeof value === 'string'));
     const choose = (files: File[], format = 'pdf') => {
@@ -57,11 +57,11 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
         if (file.size > limits.maxFileSizeBytes) return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
         upload.setData('file', file);
         setSourceFormat(format);
+        inspect(file);
     };
-    const inspect = (event: FormEvent) => {
-        event.preventDefault();
+    const inspect = (file: File) => {
         setErrors([]);
-        upload.post('/pdf/unlock/inspect', {forceFormData: true, preserveScroll: true, onError: collectErrors});
+        upload.transform(data => ({...data, file})); upload.post('/pdf/unlock/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors});
     };
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -78,13 +78,15 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
         }, onError: collectErrors, onFinish: () => setStage('idle')});
     };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setShow(false); setProgressOpen(false); setStage('idle'); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_unlock'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_unlock'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const canSubmit = Boolean(inspection) && !process.processing && process.data.password.length > 0;
     const submitLabel = process.processing ? 'Unlocking…' : 'Unlock PDF';
-    const submitButton = <button type="submit" form="unlock-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button type="submit" form="unlock-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · protection removed`,
         filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}],
@@ -128,17 +130,32 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label="Removing PDF protection"
+                steps={[{title: 'Uploading PDF'}, {title: 'Removing protection'}, {title: 'Ready to download'}]}
+                stage={stage}
+                progress={upload.progress?.percentage ?? null}
+                summary={progressSummary}
+                result={dialogResult}
+                errors={errors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeDialog}
+                onDownload={download}
+                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Unlock another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
+                readyTitle="Your unlocked PDF is ready"
+                errorTitle="The PDF was not unlocked"
+            />
+            ) : <>
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileResult title="Your unlocked PDF is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename={result.filename} size={result.fileSize} metrics={[{label: 'Pages', value: String(result.pageCount)}]} downloadUrl={result.downloadUrl} downloadLabel="Download unlocked PDF" onDownload={() => track('download_started', {tool: 'pdf_unlock'})} actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Unlock another PDF" onStartAgain={reset}/>}/></div>
-                    : !inspection ? <form onSubmit={inspect}>
+                {!inspection ? <div>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
-                            <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting PDF…' : 'Continue'}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form> : <form id="unlock-form" onSubmit={submit}>
+                    </div> : <form id="unlock-form" onSubmit={submit}>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <ToolSettingsSection title="Password" description="Enter the password that currently protects this PDF.">
                                 <ToolField label="Password" htmlFor="unlock-password">
@@ -155,23 +172,8 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
                     </form>}
                 </div>
             </PdfPreviewProvider>
+            </>}
         </ToolWorkbench>
-
-        <ToolProgressDialog
-            open={progressOpen}
-            label="Removing PDF protection"
-            steps={[{title: 'Uploading PDF'}, {title: 'Removing protection'}, {title: 'Ready to download'}]}
-            stage={stage}
-            progress={upload.progress?.percentage ?? null}
-            summary={progressSummary}
-            result={dialogResult}
-            errors={errors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
-            onDownload={download}
-            readyTitle="Your unlocked PDF is ready"
-            errorTitle="The PDF was not unlocked"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

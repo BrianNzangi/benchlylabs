@@ -336,6 +336,7 @@ final class ToolOperationManager
         $metadata['download_token_hash'] = hash('sha256', $token);
         $metadata['outputs'] = $outputs;
         $this->writeMetadata($operation, $metadata);
+        $this->finishAnalytics($metadata, 'succeeded');
         Storage::disk('tools')->delete($operation->processingMarkerPath());
 
         return $token;

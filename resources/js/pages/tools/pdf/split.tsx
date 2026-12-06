@@ -1,13 +1,12 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Check, FilePlus2, Plus, Scissors, Trash2} from 'lucide-react';
+import {Check, FilePlus2, Plus, Scissors, Trash2} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileMultiResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
@@ -17,6 +16,7 @@ import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
+import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -47,7 +47,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_split'}), []);
     useEffect(() => { if (flash?.splitInspection) { setInspection(flash.splitInspection); process.setData(data => ({...data, operation: flash.splitInspection!.operation, capability: flash.splitInspection!.capability, ranges: [{from: 1, to: flash.splitInspection!.pageCount}]})); } }, [flash?.splitInspection]);
-    useEffect(() => { if (flash?.splitResult) setResult(flash.splitResult); }, [flash?.splitResult]);
+    useEffect(() => { const value = flash?.splitResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.splitResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
     const choose = (files: File[], format = 'pdf') => {
@@ -63,11 +63,13 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
         if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return setErrors(['Please choose a PDF file.']);
         upload.setData('file', file);
         setSourceFormat(format);
+        inspect(file);
     };
-    const inspect = (event: FormEvent) => { event.preventDefault(); setErrors([]); upload.post('/pdf/split/inspect', {forceFormData: true, preserveScroll: true, onError: collectErrors}); };
+    const inspect = (file: File) => { setErrors([]); upload.transform(data => ({...data, file})); upload.post('/pdf/split/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const split = (event: FormEvent) => { event.preventDefault(); setErrors([]); setProgressOpen(true); setStage('processing'); process.post('/pdf/split/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {splitResult?: SplitResult}).splitResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_split', output_count: String(value.files.length)}); } }, onError: value => { collectErrors(value); track('tool_failed', {tool: 'pdf_split'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_split'}); const url = result?.downloadAllUrl ?? result?.files[0]?.downloadUrl; if (url) { const link = document.createElement('a'); link.href = url; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_split'}); const url = result?.downloadAllUrl ?? result?.files[0]?.downloadUrl; if (url) { const link = document.createElement('a'); link.href = url; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const mode = process.data.mode;
@@ -77,13 +79,18 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
     const outputCount = !inspection ? 0 : mode === 'extract' ? extractedCount : mode === 'ranges' ? validRanges.length : inspection.pageCount;
     const canSubmit = Boolean(inspection) && !process.processing && outputCount > 0 && !(mode === 'every' && tooMany);
     const submitLabel = process.processing ? 'Splitting…' : mode === 'extract' ? 'Extract pages' : mode === 'every' ? 'Split every page' : 'Split PDF';
-    const submitButton = <button type="submit" form="split-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button type="submit" form="split-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
-        filename: result.files.length === 1 ? result.files[0].filename : `${result.files.length} PDF files`,
-        size: result.totalSize,
+        title: `Your ${result.files.length === 1 ? 'PDF is' : 'files are'} ready`,
+        summary: `${result.files.length} PDF${result.files.length === 1 ? '' : 's'} · ${formatFileSize(result.totalSize)}`,
+        filename: result.files.length === 1 ? result.files[0].filename : null,
+        size: result.files.length === 1 ? result.files[0].fileSize : result.totalSize,
         metrics: [{label: 'Files', value: String(result.files.length)}],
+        files: result.files.map(file => ({id: file.id, filename: file.filename, fileSize: file.fileSize, meta: `${file.pageCount} page${file.pageCount === 1 ? '' : 's'}`, downloadUrl: file.downloadUrl})),
         downloadUrl: result.downloadAllUrl ?? result.files[0]?.downloadUrl,
         downloadLabel: result.files.length === 1 ? 'Download PDF' : 'Download all',
+        downloadAllUrl: result.downloadAllUrl,
+        downloadAllLabel: result.files.length === 1 ? 'Download PDF' : 'Download all',
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${outputCount} ${outputCount === 1 ? 'output' : 'outputs'}` : 'Preparing your PDF';
@@ -134,17 +141,32 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label="Splitting PDF"
+                steps={[{title: 'Uploading PDF'}, {title: 'Splitting pages'}, {title: 'Ready to download'}]}
+                stage={stage}
+                progress={upload.progress?.percentage ?? null}
+                summary={progressSummary}
+                result={dialogResult}
+                errors={errors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeDialog}
+                onDownload={download}
+                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Split another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
+                readyTitle={`Your ${result?.files.length === 1 ? 'PDF is' : 'files are'} ready`}
+                errorTitle="The PDF was not split"
+            />
+            ) : <>
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileMultiResult title={`Your ${result.files.length === 1 ? 'PDF is' : 'files are'} ready`} summary={`${result.files.length} PDF${result.files.length === 1 ? '' : 's'} · ${formatFileSize(result.totalSize)}`} files={result.files.map(file => ({id: file.id, filename: file.filename, fileSize: file.fileSize, meta: `${file.pageCount} page${file.pageCount === 1 ? '' : 's'}`, downloadUrl: file.downloadUrl}))} downloadAllUrl={result.downloadAllUrl} downloadAllLabel={result.files.length === 1 ? 'Download PDF' : 'Download all'} onDownloadAll={() => track('download_started', {tool: 'pdf_split'})} note={`Files expire at ${new Date(result.expiresAt).toLocaleString()}.`} actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Split another PDF" onStartAgain={reset}/>}/></div>
-                    : !inspection ? <form onSubmit={inspect}>
+                {!inspection ? <div>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)} · max ${limits.maxOutputs} outputs`}>
-                            <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting PDF…' : 'Continue'}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form> : <form id="split-form" onSubmit={split}>
+                    </div> : <form id="split-form" onSubmit={split}>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <ToolSettingsSection title="How should this PDF be split?" description="Choose one page selection method.">
                                 <ToolOptionCards label="Split mode" name="split-mode" value={mode} onChange={value => process.setData('mode', value as Mode)} options={modes} disabled={process.processing}/>
@@ -170,23 +192,8 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
                     </form>}
                 </div>
             </PdfPreviewProvider>
+            </>}
         </ToolWorkbench>
-
-        <ToolProgressDialog
-            open={progressOpen}
-            label="Splitting PDF"
-            steps={[{title: 'Uploading PDF'}, {title: 'Splitting pages'}, {title: 'Ready to download'}]}
-            stage={stage}
-            progress={upload.progress?.percentage ?? null}
-            summary={progressSummary}
-            result={dialogResult}
-            errors={errors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
-            onDownload={download}
-            readyTitle="Your split PDF is ready"
-            errorTitle="The PDF was not split"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

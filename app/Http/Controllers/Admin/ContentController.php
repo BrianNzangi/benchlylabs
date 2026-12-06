@@ -4,12 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\ContentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ArticleIndexRequest;
+use App\Http\Requests\Admin\PageIndexRequest;
 use App\Models\Article;
 use App\Models\ContentCategory;
 use App\Models\Page;
 use App\Services\Content\ContentRenderer;
+use App\Support\Seo\SeoData;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -49,24 +55,168 @@ final class ContentController extends Controller
     {
         $article->body_html = $renderer->render($article->body);
 
-        return Inertia::render('content/article', ['article' => $article, 'preview' => true]);
+        return Inertia::render('content/article', [
+            'article' => $article,
+            'preview' => true,
+            'seo' => (new SeoData(
+                title: $article->seo_title ?: $article->title,
+                description: $article->seo_description ?: ($article->excerpt ?: 'Preview of an unpublished article.'),
+                canonical: url('/blog/'.$article->slug),
+                robots: 'noindex, nofollow, noarchive',
+            ))->toArray(),
+        ]);
     }
 
     public function previewPage(Page $page, ContentRenderer $renderer)
     {
         $page->body_html = $renderer->render($page->body);
 
-        return Inertia::render('content/page', ['page' => $page, 'preview' => true]);
+        return Inertia::render('content/page', [
+            'page' => $page,
+            'preview' => true,
+            'seo' => (new SeoData(
+                title: $page->seo_title ?: $page->title,
+                description: $page->seo_description ?: ($page->excerpt ?: 'Preview of an unpublished page.'),
+                canonical: url('/pages/'.$page->slug),
+                robots: 'noindex, nofollow, noarchive',
+            ))->toArray(),
+        ]);
     }
 
-    public function articles(Request $request)
+    public function articles(ArticleIndexRequest $request)
     {
-        return Inertia::render('admin/content/articles', ['admin' => $request->user(), 'articles' => Article::with(['author', 'category'])->latest()->paginate(20)]);
+        $validated = $request->validated();
+        $search = (string) ($validated['search'] ?? '');
+        $category = (string) ($validated['category'] ?? 'all');
+        $status = (string) ($validated['status'] ?? 'all');
+        $sort = (string) ($validated['sort'] ?? 'updated');
+        $perPage = (int) ($validated['per_page'] ?? 20);
+
+        $query = Article::query()
+            ->with('category')
+            ->when($search !== '', fn (Builder $query): Builder => $query->where(
+                fn (Builder $query): Builder => $query
+                    ->whereLike('title', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('slug', "%{$search}%", caseSensitive: false),
+            ))
+            ->when($category !== 'all', fn (Builder $query): Builder => $query->where('category_id', (int) $category))
+            ->when($status !== 'all', fn (Builder $query): Builder => $query->where('status', $status));
+
+        $query = match ($sort) {
+            'oldest' => $query->orderBy('updated_at')->orderBy('id'),
+            'title' => $query->orderBy('title')->orderBy('id'),
+            default => $query->orderByDesc('updated_at')->orderByDesc('id'),
+        };
+
+        $articles = $query->paginate($perPage)
+            ->withQueryString()
+            ->through(fn (Article $article): array => $this->articleRow($article));
+
+        return Inertia::render('admin/content/articles', [
+            'admin' => $request->user(),
+            'articles' => $articles,
+            'categories' => ContentCategory::query()->orderBy('name')->get(['id', 'name']),
+            'filters' => compact('search', 'category', 'status', 'sort', 'perPage'),
+            'statuses' => array_map(
+                fn (ContentStatus $status): array => ['value' => $status->value, 'label' => Str::headline($status->value)],
+                ContentStatus::cases(),
+            ),
+        ]);
     }
 
-    public function pages(Request $request)
+    /** @return array<string, mixed> */
+    private function articleRow(Article $article): array
     {
-        return Inertia::render('admin/content/pages', ['admin' => $request->user(), 'pages' => Page::latest()->paginate(20)]);
+        return [
+            'id' => $article->getKey(),
+            'title' => $article->title,
+            'slug' => $article->slug,
+            'status' => $article->status->value,
+            'status_label' => Str::headline($article->status->value),
+            'category' => $article->category ? [
+                'id' => $article->category->getKey(),
+                'name' => $article->category->name,
+                'slug' => $article->category->slug,
+            ] : null,
+            'featured_image_url' => $article->featured_image_url,
+            'published_at' => $article->published_at?->toIso8601String(),
+            'published_at_human' => $this->publishedLabel($article),
+            'updated_at' => $article->updated_at?->toIso8601String(),
+            'updated_at_human' => $this->humanDate($article->updated_at),
+            'public_url' => route('blog.show', $article->slug),
+        ];
+    }
+
+    private function publishedLabel(Article|Page $content): string
+    {
+        if ($content->status === ContentStatus::Scheduled && $content->scheduled_at) {
+            return 'Scheduled for '.$this->humanDate($content->scheduled_at);
+        }
+
+        return $content->published_at ? $this->humanDate($content->published_at) : 'Not published';
+    }
+
+    private function humanDate(?CarbonInterface $date): string
+    {
+        if (! $date) {
+            return '—';
+        }
+
+        return $date->format('M j, Y');
+    }
+
+    public function pages(PageIndexRequest $request)
+    {
+        $validated = $request->validated();
+        $search = (string) ($validated['search'] ?? '');
+        $status = (string) ($validated['status'] ?? 'all');
+        $sort = (string) ($validated['sort'] ?? 'updated');
+        $perPage = (int) ($validated['per_page'] ?? 20);
+
+        $query = Page::query()
+            ->when($search !== '', fn (Builder $query): Builder => $query->where(
+                fn (Builder $query): Builder => $query
+                    ->whereLike('title', "%{$search}%", caseSensitive: false)
+                    ->orWhereLike('slug', "%{$search}%", caseSensitive: false),
+            ))
+            ->when($status !== 'all', fn (Builder $query): Builder => $query->where('status', $status));
+
+        $query = match ($sort) {
+            'oldest' => $query->orderBy('updated_at')->orderBy('id'),
+            'title' => $query->orderBy('title')->orderBy('id'),
+            default => $query->orderByDesc('updated_at')->orderByDesc('id'),
+        };
+
+        $pages = $query->paginate($perPage)
+            ->withQueryString()
+            ->through(fn (Page $page): array => $this->pageRow($page));
+
+        return Inertia::render('admin/content/pages', [
+            'admin' => $request->user(),
+            'pages' => $pages,
+            'filters' => compact('search', 'status', 'sort', 'perPage'),
+            'statuses' => array_map(
+                fn (ContentStatus $status): array => ['value' => $status->value, 'label' => Str::headline($status->value)],
+                ContentStatus::cases(),
+            ),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function pageRow(Page $page): array
+    {
+        return [
+            'id' => $page->getKey(),
+            'title' => $page->title,
+            'slug' => $page->slug,
+            'status' => $page->status->value,
+            'status_label' => Str::headline($page->status->value),
+            'published_at' => $page->published_at?->toIso8601String(),
+            'published_at_human' => $this->publishedLabel($page),
+            'updated_at' => $page->updated_at?->toIso8601String(),
+            'updated_at_human' => $this->humanDate($page->updated_at),
+            'public_url' => route('pages.show', $page->slug),
+        ];
     }
 
     public function categories(Request $request)
@@ -83,7 +233,12 @@ final class ContentController extends Controller
 
     public function updateArticle(Request $request, Article $article)
     {
+        $previousImage = $article->featured_image;
         $article->update($this->articleData($request, $article));
+
+        if ($previousImage !== null && $previousImage !== $article->featured_image) {
+            Storage::disk('articles')->delete($previousImage);
+        }
 
         return back()->with('status', 'Article updated.');
     }
@@ -141,9 +296,29 @@ final class ContentController extends Controller
     /** @return array<string, mixed> */
     private function articleData(Request $request, ?Article $article = null): array
     {
-        return $this->contentData($request, 'articles', $article?->getKey(), $article?->published_at, [
+        $data = $this->contentData($request, 'articles', $article?->getKey(), $article?->published_at, [
             'category_id' => ['nullable', 'exists:content_categories,id'],
+            'featured' => ['nullable', 'boolean'],
+            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_featured_image' => ['nullable', 'boolean'],
         ]);
+
+        if (array_key_exists('featured', $data)) {
+            $data['featured'] = (bool) $data['featured'];
+        }
+
+        $removeImage = (bool) ($data['remove_featured_image'] ?? false);
+        unset($data['featured_image'], $data['remove_featured_image']);
+
+        if ($removeImage) {
+            $data['featured_image'] = null;
+        }
+
+        if ($request->hasFile('featured_image')) {
+            $data['featured_image'] = $request->file('featured_image')->store('covers', 'articles');
+        }
+
+        return $data;
     }
 
     /** @return array<string, mixed> */

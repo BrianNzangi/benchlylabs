@@ -19,8 +19,8 @@
     @isset($seo['canonical'])
         <link rel="canonical" href="{{ $seo['canonical'] }}">
     @endisset
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:type" content="{{ $openGraph['type'] ?? 'website' }}">
+    <meta property="og:site_name" content="{{ $openGraph['siteName'] ?? config('app.name') }}">
     <meta property="og:title" content="{{ $openGraph['title'] ?? $seoTitle }}">
     <meta property="og:description" content="{{ $openGraph['description'] ?? $seoDescription }}">
     <meta property="og:url" content="{{ $seoUrl }}">

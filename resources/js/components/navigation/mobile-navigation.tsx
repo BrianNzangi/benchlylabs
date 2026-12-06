@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {ChevronDown} from 'lucide-react';
+import {ChevronDown} from '@/components/icons';
 import {useState} from 'react';
 import {SiteContainer} from '@/components/layout/site-container';
 import {cn} from '@/lib/utils';
@@ -36,6 +36,7 @@ export function MobileNavigation({categories, currentPath, onNavigate}: {categor
                 </div>;
             })}
 
+            <Link href="/pages/choose-the-right-pdf-tool" onClick={onNavigate} aria-current={currentPath === '/pages/choose-the-right-pdf-tool' ? 'page' : undefined} className="flex min-h-11 items-center rounded px-3 py-2.5 font-semibold text-slate-700 transition-colors hover:text-brand-secondary">PDF tool guide</Link>
             <Link href="/blog" onClick={onNavigate} aria-current={currentPath.startsWith('/blog') ? 'page' : undefined} className="flex min-h-11 items-center rounded px-3 py-2.5 font-semibold text-slate-700 transition-colors hover:text-brand-secondary">Blog</Link>
         </SiteContainer>
     </nav>;

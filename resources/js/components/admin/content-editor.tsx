@@ -1,6 +1,6 @@
 import {Link, useForm, usePage} from '@inertiajs/react';
-import {ExternalLink} from 'lucide-react';
-import {useEffect, useMemo, useState} from 'react';
+import {ExternalLink} from '@/components/icons';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {MarkdownEditor} from '@/components/admin/markdown-editor';
 import {Button} from '@/components/ui/button';
 import {Field} from '@/components/ui/field';
@@ -27,6 +27,9 @@ export type ContentRecord = {
     scheduled_at: string | null;
     updated_at: string | null;
     category_id?: number | null;
+    featured?: boolean;
+    featured_image?: string | null;
+    featured_image_url?: string | null;
 };
 
 type ContentStatusValue = 'draft' | 'published' | 'scheduled' | 'archived';
@@ -42,6 +45,9 @@ type ContentFormData = {
     category_id: string;
     status: ContentStatusValue;
     scheduled_at: string;
+    featured: boolean;
+    featured_image: File | null;
+    remove_featured_image: boolean;
 };
 
 type Props = {
@@ -87,7 +93,19 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
         category_id: record?.category_id != null ? String(record.category_id) : 'none',
         status: (record?.status as ContentStatusValue | undefined) ?? 'draft',
         scheduled_at: toLocalInput(record?.scheduled_at ?? null),
+        featured: record?.featured ?? false,
+        featured_image: null,
+        remove_featured_image: false,
     });
+
+    const imageInput = useRef<HTMLInputElement>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+    useEffect(() => () => {
+        if (imagePreview) {
+            URL.revokeObjectURL(imagePreview);
+        }
+    }, [imagePreview]);
 
     const config = useMemo(() => kind === 'article'
         ? {label: 'Article', plural: 'Articles', base: '/admin/content/articles', publicPath: '/blog'}
@@ -115,6 +133,32 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
         });
     };
 
+    const updateImage = (file: File | null) => {
+        if (imagePreview) {
+            URL.revokeObjectURL(imagePreview);
+        }
+
+        setImagePreview(file ? URL.createObjectURL(file) : null);
+        form.setData({...form.data, featured_image: file, remove_featured_image: false});
+    };
+
+    const toggleRemoveImage = (checked: boolean) => {
+        if (checked && imagePreview) {
+            URL.revokeObjectURL(imagePreview);
+            setImagePreview(null);
+        }
+
+        if (checked && imageInput.current) {
+            imageInput.current.value = '';
+        }
+
+        form.setData({
+            ...form.data,
+            remove_featured_image: checked,
+            featured_image: checked ? null : form.data.featured_image,
+        });
+    };
+
     const submit = (statusOverride?: ContentStatusValue) => {
         const nextStatus = statusOverride ?? form.data.status;
         form.transform(data => ({
@@ -128,7 +172,17 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
             category_id: data.category_id === 'none' ? null : data.category_id,
         }));
 
-        const options = {preserveScroll: true, onFinish: () => form.transform(data => data)};
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset('featured_image', 'remove_featured_image');
+                setImagePreview(null);
+                if (imageInput.current) {
+                    imageInput.current.value = '';
+                }
+            },
+            onFinish: () => form.transform(data => data),
+        };
 
         if (mode === 'create') {
             form.post(config.base, options);
@@ -142,6 +196,7 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
     const publishing = form.data.status === 'scheduled';
     const publishedAt = formatDate(record?.published_at);
     const updatedAt = formatDate(record?.updated_at);
+    const currentImage = imagePreview ?? (!form.data.remove_featured_image ? record?.featured_image_url : null);
     const saveLabel = mode === 'create' ? 'Save' : 'Save changes';
 
     return <AdminLayout admin={admin} title={`${mode === 'create' ? 'Create' : 'Edit'} ${config.label}`}>
@@ -149,7 +204,7 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
 
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h1 className="text-2xl font-bold text-slate-950">{mode === 'create' ? `Create ${config.label.toLowerCase()}` : `Edit ${config.label.toLowerCase()}`}</h1>
+                <h1 className="text-2xl font-bold text-brand-heading">{mode === 'create' ? `Create ${config.label.toLowerCase()}` : `Edit ${config.label.toLowerCase()}`}</h1>
                 <p className="mt-1 text-sm text-slate-600">{mode === 'create' ? `Write a new ${config.label.toLowerCase()}, then save it as a draft or publish it.` : `Update content, search metadata, and publishing settings.`}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -165,7 +220,7 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
         <form id="content-form" onSubmit={event => { event.preventDefault(); submit(); }} className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="space-y-6">
                 <section aria-labelledby="content-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="content-heading" className="text-lg font-bold text-slate-950">Content</h2>
+                    <h2 id="content-heading" className="text-lg font-bold text-brand-heading">Content</h2>
                     <div className="mt-4 grid gap-5">
                         <Field label="Title" htmlFor="content-title" error={form.errors.title}><Input id="content-title" value={form.data.title} onChange={event => updateTitle(event.target.value)} required maxLength={180} placeholder="A clear, descriptive title"/></Field>
                         <Field label="Slug" htmlFor="content-slug" error={form.errors.slug} hint={`Public URL: ${config.publicPath}/${form.data.slug || 'your-slug'}`}><Input id="content-slug" value={form.data.slug} onChange={event => { setSlugTouched(true); form.setData('slug', event.target.value); }} required maxLength={180} placeholder="your-slug"/></Field>
@@ -175,7 +230,7 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
                 </section>
 
                 <section aria-labelledby="seo-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="seo-heading" className="text-lg font-bold text-slate-950">Search appearance</h2>
+                    <h2 id="seo-heading" className="text-lg font-bold text-brand-heading">Search appearance</h2>
                     <div className="mt-4 grid gap-5">
                         <Field label="SEO title" htmlFor="content-seo-title" error={form.errors.seo_title} hint={`${form.data.seo_title.length}/180 · Falls back to the title.`}><Input id="content-seo-title" value={form.data.seo_title} onChange={event => form.setData('seo_title', event.target.value)} maxLength={180} placeholder="Title shown in search results"/></Field>
                         <Field label="SEO description" htmlFor="content-seo-description" error={form.errors.seo_description} hint={`${form.data.seo_description.length}/320 · Falls back to the excerpt.`}><Textarea id="content-seo-description" value={form.data.seo_description} onChange={event => form.setData('seo_description', event.target.value)} rows={3} maxLength={320} placeholder="Description shown in search results"/></Field>
@@ -191,9 +246,16 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
 
             <aside className="space-y-6 xl:sticky xl:top-20 xl:self-start">
                 <section aria-labelledby="publishing-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="publishing-heading" className="text-lg font-bold text-slate-950">Publishing</h2>
+                    <h2 id="publishing-heading" className="text-lg font-bold text-brand-heading">Publishing</h2>
                     <div className="mt-4 grid gap-4">
                         <SelectField id="content-status" label="Status" value={form.data.status} onValueChange={value => form.setData('status', value as ContentStatusValue)} options={statuses} error={form.errors.status}/>
+                        {kind === 'article' && <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                            <input type="checkbox" checked={form.data.featured} onChange={event => form.setData('featured', event.target.checked)} className="mt-0.5 size-4 rounded border-slate-300 accent-brand-secondary"/>
+                            <span className="text-sm">
+                                <span className="block font-semibold text-slate-700">Feature on blog</span>
+                                <span className="block text-xs leading-5 text-slate-500">Featured articles appear in the Featured guides row at the top of /blog.</span>
+                            </span>
+                        </label>}
                         {publishing && <Field label="Publish at" htmlFor="content-scheduled-at" error={form.errors.scheduled_at} hint="Uses your local time."><Input id="content-scheduled-at" type="datetime-local" value={form.data.scheduled_at} onChange={event => form.setData('scheduled_at', event.target.value)} required/></Field>}
                         <p className="text-xs text-slate-500">{publishedAt ? `Published ${publishedAt}` : publishing ? 'Scheduled content stays private until the publish time.' : 'Drafts are only visible to administrators.'}</p>
                         {updatedAt && <p className="text-xs text-slate-500">Last updated {updatedAt}</p>}
@@ -205,9 +267,17 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
                 </section>
 
                 <section aria-labelledby="details-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="details-heading" className="text-lg font-bold text-slate-950">Details</h2>
+                    <h2 id="details-heading" className="text-lg font-bold text-brand-heading">Details</h2>
                     <div className="mt-4 grid gap-4">
                         {kind === 'article' && <SelectField id="content-category" label="Category" value={form.data.category_id} onValueChange={value => form.setData('category_id', value)} options={[{value: 'none', label: 'No category'}, ...categories.map(category => ({value: String(category.id), label: category.name}))]} error={form.errors.category_id}/>}
+                        {kind === 'article' && <div className="grid gap-3 border-t pt-4">
+                            <p className="text-sm font-semibold text-slate-700">Featured image</p>
+                            {currentImage ? <img src={currentImage} alt="" className="aspect-video w-full rounded-lg border object-cover"/> : <div className="grid aspect-video place-items-center rounded-lg border border-dashed bg-slate-50 px-3 text-center text-xs text-slate-500">No image yet</div>}
+                            <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => updateImage(event.target.files?.[0] ?? null)} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-ink hover:file:bg-brand-secondary/10"/>
+                            <p className="text-xs leading-5 text-slate-500">JPEG, PNG or WebP. Recommended 1200 × 675. Max 4 MB.</p>
+                            {form.errors.featured_image && <p role="alert" className="text-sm font-medium text-rose-700">{form.errors.featured_image}</p>}
+                            {record?.featured_image_url && <label className="flex items-center gap-2 text-xs font-medium text-slate-600"><input type="checkbox" checked={form.data.remove_featured_image} onChange={event => toggleRemoveImage(event.target.checked)} className="size-4 rounded border-slate-300 accent-brand-secondary"/> Remove current image</label>}
+                        </div>}
                         <Field label="Canonical URL" htmlFor="content-canonical-url" error={form.errors.canonical_url} hint="Optional. Leave blank to use the default URL."><Input id="content-canonical-url" type="url" value={form.data.canonical_url} onChange={event => form.setData('canonical_url', event.target.value)} maxLength={2048} placeholder="https://example.com/original"/></Field>
                     </div>
                 </section>

@@ -8,10 +8,10 @@ export function ToolCard({tool, label}: {tool: DiscoveryTool; label?: string}) {
     return <Link
         href={tool.route}
         aria-label={`Open ${tool.name}`}
-        className="group flex flex-col rounded-xl border bg-white p-5"
+        className="group flex flex-col rounded-xl border bg-white p-3"
     >
         <div className="flex items-center gap-3">
-            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-(--accent) text-(--primary)">
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-secondary/20 text-brand-secondary">
                 <ToolIcon icon={tool.icon} size={24}/>
             </span>
             <div className="min-w-0">

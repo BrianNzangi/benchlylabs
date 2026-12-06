@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin-login', fn (Request $request) => Limit::perMinute(5)->by(
             Str::transliterate(Str::lower($request->string('email')->toString())).'|'.$request->ip(),
         ));
+        RateLimiter::for('admin-login-ip', fn (Request $request) => Limit::perMinute(20)->by((string) $request->ip()));
         RateLimiter::for('admin-plan-mutations', fn (Request $request) => Limit::perMinute(10)->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip()));
         RateLimiter::for('tools', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.operations_per_minute'))->by($request->ip()));
         RateLimiter::for('tool-download', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.downloads_per_minute'))->by($request->ip()));
@@ -65,5 +68,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('pdf-watermark', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.pdf_watermark_per_minute'))->by($request->ip()));
         RateLimiter::for('pdf-create-document', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.pdf_document_creates_per_minute'))->by($request->ip()));
         RateLimiter::for('ad-clicks', fn (Request $request) => Limit::perMinute((int) config('advertising.click_rate_limit'))->by($request->ip()));
+        RateLimiter::for('tool-feedback', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        Inertia::handleExceptionsUsing(function (ExceptionResponse $response): ?ExceptionResponse {
+            $request = $response->request;
+
+            if (! $request->isMethod('GET') || $request->expectsJson() || $request->is('admin/*', 'api/*')) {
+                return null;
+            }
+
+            return in_array($response->statusCode(), [403, 404, 500, 503], true)
+                ? $response->render('error', ['status' => $response->statusCode()])
+                : null;
+        });
     }
 }

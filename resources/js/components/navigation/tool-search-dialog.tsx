@@ -1,5 +1,5 @@
 import {Link} from '@inertiajs/react';
-import {Search, X} from 'lucide-react';
+import {Search, X} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {ToolIcon} from '@/components/tools/tool-icon';
 import type {NavTool} from '@/types';
@@ -68,7 +68,7 @@ export function ToolSearchDialog({tools, open, onClose}: Props) {
                     <Link href={tool.route} onClick={onClose} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
                         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--accent)] text-[var(--primary)]"><ToolIcon icon={tool.icon} size={18}/></span>
                         <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-slate-900 transition-colors group-hover:text-brand-secondary">{tool.name}</span>
+                            <span className="block text-sm font-semibold text-brand-strong transition-colors group-hover:text-brand-secondary">{tool.name}</span>
                             <span className="block truncate text-xs text-slate-500">{tool.shortDescription}</span>
                         </span>
                     </Link>

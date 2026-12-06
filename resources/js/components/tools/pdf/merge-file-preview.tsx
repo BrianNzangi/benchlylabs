@@ -1,4 +1,4 @@
-import {FileText} from 'lucide-react';
+import {FileText} from '@/components/icons';
 import {useEffect, useRef, useState} from 'react';
 import {usePdfPreview} from '@/components/tools/pdf/pdf-preview-provider';
 import {renderPdfPage} from '@/lib/pdf-preview';

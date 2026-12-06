@@ -1,4 +1,4 @@
-import {ChevronLeft, ChevronRight, GripVertical, ImagePlus, X} from 'lucide-react';
+import {ChevronLeft, ChevronRight, GripVertical, ImagePlus, X} from '@/components/icons';
 import {useState} from 'react';
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
@@ -67,7 +67,7 @@ function JpgImageCard({item, index, total, disabled, onMove, onRemove}: {item: J
                 onMove(from, index);
             }
         }}
-        className={cn('group flex w-40 flex-col rounded-xl border bg-white p-2.5 shadow-sm transition sm:w-44', dragging && 'opacity-60 ring-2 ring-brand-secondary')}
+        className={cn('group flex w-40 flex-col rounded-xl border bg-white p-2.5 transition sm:w-44', dragging && 'opacity-60 ring-2 ring-brand-secondary')}
     >
         <div className="flex items-center justify-between gap-1">
             <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-white">

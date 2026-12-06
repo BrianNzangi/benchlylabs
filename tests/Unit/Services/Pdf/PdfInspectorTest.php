@@ -17,6 +17,14 @@ it('accepts a content-verified PDF and returns structural inspection', function 
         ->and($inspection->pageCount)->toBe(1);
 });
 
+it('accepts a content-valid PDF that qpdf can only read with warnings', function () {
+    $inspection = app(PdfInspector::class)->inspect(base_path('tests/Fixtures/valid.pdf'));
+
+    expect($inspection->valid)->toBeTrue()
+        ->and($inspection->encrypted)->toBeFalse()
+        ->and($inspection->pageCount)->toBe(1);
+});
+
 it('rejects plain text renamed with a PDF extension before invoking qpdf', function () {
     $processor = mock(PdfProcessor::class);
     $processor->shouldNotReceive('inspect');

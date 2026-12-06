@@ -1,0 +1,256 @@
+# Benchly Labs full-stack definition for Dokploy.
+#
+# Primary production path: GitHub Actions publishes a private image to GHCR and
+# Dokploy deploys it through its Docker image provider. The Laravel scheduler
+# runs as a Dokploy scheduled task in that container. See
+# docs/deployment/github-actions-ghcr-dokploy.md.
+#
+# This Compose file is the reproducible full-stack definition and the fallback
+# path. In fallback mode Dokploy deploys this file as a Docker Compose service,
+# the `web` service builds the image locally, and `scheduler` runs
+# `schedule:work` in its own container. PostgreSQL and Redis are separate
+# Dokploy database resources on the shared `dokploy-network` overlay; they are
+# intentionally NOT defined here so Dokploy can manage their volumes,
+# credentials and PostgreSQL backups.
+#
+# Deploy order:
+#   1. Create the PostgreSQL and Redis database resources.
+#   2. Create this Compose service with Isolated Deployments OFF, and attach
+#      `dokploy-network` to both services in Advanced -> Networks.
+#   3. Fill the required ${...:?} variables in the service's Environment tab.
+#   4. Deploy, then run migrations manually in the `web` container.
+#
+# Capacity on the 4 GB / 1 vCPU VPS. The caps below are part of one budget:
+#   OS + Docker ~450 MB, Dokploy ~900 MB, web 1400 MB, PostgreSQL 384 MB,
+#   Redis 96 MB = ~3230 MB, leaving ~850 MB for page cache, PDF spikes and
+#   builds. If the scheduler runs as its own container (fallback mode) add
+#   160 MB. Do not raise these caps without measuring `docker stats`.
+
+x-app-logging: &app-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-environment: &app-environment
+  # --- Laravel -------------------------------------------------------------
+  APP_NAME: ${APP_NAME:-Benchly Labs}
+  APP_ENV: production
+  APP_KEY: ${APP_KEY:?}
+  APP_DEBUG: "false"
+  APP_URL: ${APP_URL:-https://benchlylabs.com}
+  APP_LOCALE: en
+  APP_FALLBACK_LOCALE: en
+  APP_FAKER_LOCALE: en_US
+  APP_MAINTENANCE_DRIVER: file
+  BCRYPT_ROUNDS: "12"
+
+  LOG_CHANNEL: stack
+  LOG_STACK: daily
+  LOG_LEVEL: ${LOG_LEVEL:-warning}
+  LOG_SECURITY_LEVEL: ${LOG_SECURITY_LEVEL:-warning}
+  LOG_DAILY_DAYS: "14"
+  LOG_SECURITY_DAYS: "30"
+
+  # --- PostgreSQL (Dokploy database resource) ------------------------------
+  DB_CONNECTION: pgsql
+  DB_HOST: ${DB_HOST:?}
+  DB_PORT: ${DB_PORT:-5432}
+  DB_DATABASE: ${DB_DATABASE:?}
+  DB_USERNAME: ${DB_USERNAME:?}
+  DB_PASSWORD: ${DB_PASSWORD:?}
+  DB_SSLMODE: ${DB_SSLMODE:-prefer}
+
+  # --- Redis (Dokploy database resource) -----------------------------------
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: ${REDIS_HOST:?}
+  REDIS_PORT: ${REDIS_PORT:-6379}
+  REDIS_USERNAME: ${REDIS_USERNAME:-default}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+  REDIS_DB: "0"
+  REDIS_CACHE_DB: "1"
+
+  SESSION_DRIVER: redis
+  SESSION_LIFETIME: "120"
+  SESSION_ENCRYPT: "false"
+  SESSION_SECURE_COOKIE: "true"
+  SESSION_HTTP_ONLY: "true"
+  SESSION_SAME_SITE: lax
+  CACHE_STORE: redis
+
+  # The application has no queued jobs. Do not add a queue worker.
+  QUEUE_CONNECTION: sync
+  FILESYSTEM_DISK: local
+  BROADCAST_CONNECTION: log
+
+  # --- Mail (Plunk) --------------------------------------------------------
+  MAIL_MAILER: plunk
+  PLUNK_API_KEY: ${PLUNK_API_KEY:?}
+  PLUNK_API_URL: ${PLUNK_API_URL:-https://next-api.useplunk.com}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@benchlylabs.com}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Benchly Labs}
+  CONTACT_NOTIFICATION_ADDRESS: ${CONTACT_NOTIFICATION_ADDRESS:-privacy@benchlylabs.com}
+  CONTACT_FALLBACK_ADDRESS: ${CONTACT_FALLBACK_ADDRESS:-privacy@benchlylabs.com}
+  CONTACT_RETENTION_DAYS: "365"
+  CONTACT_RATE_LIMIT: "3"
+  CONTACT_RATE_WINDOW_MINUTES: "15"
+  CONTACT_MIN_SECONDS: "3"
+
+  # --- Proxy / host security ----------------------------------------------
+  TRUSTED_HOSTS: ${TRUSTED_HOSTS:-benchlylabs.com,www.benchlylabs.com}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:?}
+  SECURITY_HSTS_ENABLED: "true"
+  SECURITY_HSTS_MAX_AGE: "300"
+  SECURITY_HSTS_INCLUDE_SUBDOMAINS: "false"
+  SECURITY_HSTS_PRELOAD: "false"
+  SECURITY_CSP_REPORT_ONLY: "true"
+
+  # --- Temporary tool storage ---------------------------------------------
+  TOOLS_MAX_UPLOAD_SIZE_MB: "50"
+  TOOLS_MAX_OPERATION_SIZE_MB: "80"
+  TOOLS_MAX_FILES: "20"
+  TOOLS_TEMPORARY_FILE_TTL: "15"
+  TOOLS_RATE_LIMIT: "30"
+  TOOL_DOWNLOAD_RATE_LIMIT: "60"
+
+  # --- PDF binaries and limits --------------------------------------------
+  PDF_QPDF_BINARY: /usr/bin/qpdf
+  PDF_PROCESS_TIMEOUT: "30"
+  PDF_SPLIT_MAX_OUTPUTS: "50"
+
+  PDF_RENDERER: poppler
+  PDF_RENDERER_BINARY: /usr/bin/pdftoppm
+  PDF_INFO_BINARY: /usr/bin/pdfinfo
+  PDF_RENDER_TIMEOUT: "60"
+  PDF_RENDER_MAX_PAGES: "20"
+  PDF_RENDER_RATE_LIMIT: "5"
+
+  PDF_COMPRESSOR: mupdf
+  PDF_COMPRESSOR_BINARY: /usr/local/bin/mutool
+  PDF_COMPRESS_TIMEOUT: "80"
+  PDF_COMPRESS_MAX_PAGES: "25"
+  PDF_COMPRESS_RATE_LIMIT: "5"
+
+  PDF_OCR_ENGINE: ocrmypdf
+  PDF_OCR_BINARY: /opt/benchly/venv/bin/ocrmypdf
+  PDF_OCR_TESSERACT_DIRECTORY: /usr/bin
+  PDF_OCR_TIMEOUT: "80"
+  PDF_OCR_TESSERACT_TIMEOUT: "60"
+  PDF_OCR_MAX_PAGES: "10"
+  PDF_OCR_RATE_LIMIT: "2"
+
+  PDF_TO_WORD_PYTHON: /opt/benchly/venv/bin/python
+  PDF_TO_WORD_TIMEOUT: "80"
+  PDF_TO_WORD_MAX_PAGES: "10"
+  PDF_TO_WORD_MAX_OUTPUT_SIZE_MB: "50"
+  PDF_TO_WORD_MAX_UNCOMPRESSED_SIZE_MB: "150"
+  PDF_TO_WORD_RATE_LIMIT: "2"
+
+  LIBREOFFICE_BINARY: /usr/bin/libreoffice
+  WORD_TO_PDF_TIMEOUT: "80"
+  WORD_TO_PDF_MAX_OUTPUT_SIZE_MB: "50"
+  WORD_TO_PDF_RATE_LIMIT: "2"
+  DOCX_MAX_EXPANDED_SIZE_MB: "100"
+  DOCX_MAX_MEDIA_TOTAL_SIZE_MB: "50"
+
+  PDF_PAGE_NUMBERS_PYTHON: /opt/benchly/venv/bin/python
+  PDF_PAGE_NUMBERS_TIMEOUT: "60"
+  PDF_PAGE_NUMBERS_RATE_LIMIT: "5"
+
+  PDF_WATERMARK_PYTHON: /opt/benchly/venv/bin/python
+  PDF_WATERMARK_TIMEOUT: "60"
+  PDF_WATERMARK_RATE_LIMIT: "5"
+
+  PDF_CREATE_PYTHON: /opt/benchly/venv/bin/python
+  PDF_CREATE_TIMEOUT: "60"
+  PDF_CREATE_MAX_PAGES: "20"
+  PDF_CREATE_MAX_IMAGES: "8"
+  PDF_CREATE_MAX_IMAGE_SIZE_MB: "8"
+  PDF_CREATE_RATE_LIMIT: "5"
+
+  JPG_TO_PDF_MAX_IMAGES: "50"
+  JPG_TO_PDF_RATE_LIMIT: "10"
+
+  # --- Ads / SEO / analytics ----------------------------------------------
+  ADS_ENABLED: ${ADS_ENABLED:-false}
+  ADS_PROVIDER: ${ADS_PROVIDER:-}
+  ADS_PUBLISHER_ID: ${ADS_PUBLISHER_ID:-}
+  ADS_CONSENT_REQUIRED: ${ADS_CONSENT_REQUIRED:-true}
+  ADS_TEST_MODE: "false"
+  ADS_ALLOWED_HOSTS: ${ADS_ALLOWED_HOSTS:-awin1.com}
+  ADS_CACHE_TTL: "300"
+  ADS_CLICK_RATE_LIMIT: "60"
+  SEO_ALLOW_AI_TRAINING: "true"
+  ANALYTICS_RETENTION_DAYS: "400"
+
+  # The application does not run an Inertia SSR server in production.
+  INERTIA_SSR_ENABLED: "false"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: benchlylabs-app:runtime
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    environment: *app-environment
+    expose:
+      - "8080"
+    networks:
+      - dokploy-network
+    volumes:
+      - tools_data:/var/www/html/storage/app/private/tools
+      - logs_data:/var/www/html/storage/logs
+      - uploads_data:/var/www/html/public/uploads
+    # 2 web workers x 256 MB + 1 PDF worker x 384 MB = 896 MB of PHP heap. The
+    # remaining ~500 MB covers Nginx, both FPM masters and PDF subprocess spikes.
+    mem_limit: 1400m
+    cpus: "1.0"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -H 'Host: benchlylabs.com' http://127.0.0.1:8080/up >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    logging: *app-logging
+
+  # Fallback scheduler process, used only when deploying this Compose file. The
+  # primary production path (Docker image provider) runs the same Laravel
+  # scheduler as a Dokploy scheduled task, so this container does not exist in
+  # that mode. The scheduler owns the cleanup tasks and the scheduled content
+  # publisher. It shares the temporary tools volume so tools:cleanup can remove
+  # expired operations created by the web container.
+  scheduler:
+    image: benchlylabs-app:runtime
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    environment: *app-environment
+    # Keep the long-running scheduler unprivileged so it does not create
+    # root-owned daily log files in the shared logs volume.
+    command: ["runuser", "-u", "www-data", "--", "php", "artisan", "schedule:work"]
+    networks:
+      - dokploy-network
+    volumes:
+      - tools_data:/var/www/html/storage/app/private/tools
+      - logs_data:/var/www/html/storage/logs
+    mem_limit: 160m
+    cpus: "0.25"
+    logging: *app-logging
+
+volumes:
+  tools_data:
+  logs_data:
+  uploads_data:
+
+networks:
+  # Created by the Dokploy installer; shared with the database resources and
+  # with dokploy-traefik, which routes the domain to the `web` service.
+  dokploy-network:
+    external: true

@@ -1,4 +1,4 @@
-import {Cloud, Cpu, Eye, Gift, LayoutGrid, MonitorSmartphone, MousePointerClick, Ruler, ShieldCheck} from 'lucide-react';
+import {Cloud, Cpu, Eye, Gift, LayoutGrid, MonitorSmartphone, MousePointerClick, Ruler, ShieldCheck} from '@/components/icons';
 import {SiteContainer} from '@/components/layout/site-container';
 
 const features = [
@@ -15,15 +15,15 @@ const features = [
 
 export function SiteFeatures() {
     return <section aria-labelledby="site-features" className="bg-(--background)">
-        <SiteContainer className="py-10 lg:py-12">
+        <SiteContainer className="py-6 lg:py-8">
             <div className="mx-auto max-w-2xl text-center">
-                <h2 id="site-features" className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Simple PDF tools, thoughtfully built.</h2>
-                <span aria-hidden="true" className="mx-auto my-4 block h-1 w-12 rounded-full bg-(--brand-accent)"/>
+                <h2 id="site-features" className="mt-2 text-2xl font-bold tracking-tight text-brand-heading sm:text-3xl">Simple PDF tools, thoughtfully built.</h2>
+                <span aria-hidden="true" className="mx-auto my-4 block h-1 w-12 rounded-full bg-brand-accent"/>
             </div>
             <ul className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                 {features.map(({icon: Icon, title, description}) => <li key={title} className="text-left">
                     <span className="grid size-11 place-items-center rounded-xl bg-brand-secondary/10 text-brand-secondary ring-1 ring-brand-secondary/20"><Icon aria-hidden="true" size={22}/></span>
-                    <h3 className="mt-2 text-lg font-semibold text-slate-900">{title}</h3>
+                    <h3 className="mt-2 text-lg font-semibold text-brand-heading">{title}</h3>
                     <p className="mt-2 max-w-sm text-md leading-6 text-slate-600">{description}</p>
                 </li>)}
             </ul>

@@ -23,10 +23,10 @@ it('preserves accurate router privacy and advertisement separation', function ()
     $homepage = file_get_contents(resource_path('js/pages/home.tsx'));
 
     expect($workspace)
-        ->toContain('Files stay in your browser until you choose a tool.', 'detectSupportedFile', 'setFileHandoff')
+        ->toContain('detectSupportedFile', 'setFileHandoff')
         ->not->toContain('localStorage', 'sessionStorage', 'indexedDB')
-        ->and($benefits)->toContain('Drop a file', 'Choose an action', 'Download the result')
-        ->and($homepage)->not->toContain('placement="homepage-inline"');
+        ->and($benefits)->toContain('Drop a file', 'Choose an action', 'Download the result', 'in your browser')
+        ->and($homepage)->not->toContain('placement="homepage-inline"', 'Browse all PDF tools', 'Files stay in your browser');
 });
 
 it('exposes tool search from the header without embedding search in the homepage', function () {

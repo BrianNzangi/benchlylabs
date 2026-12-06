@@ -1,5 +1,5 @@
 import {Link, useForm} from '@inertiajs/react';
-import {CheckCircle2, Clock3, Mail, ShieldCheck, X} from 'lucide-react';
+import {CheckCircle2, Clock3, Mail, ShieldCheck, X} from '@/components/icons';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {SiteContainer} from '@/components/layout/site-container';
 import {SeoHead} from '@/components/seo-head';
@@ -94,13 +94,13 @@ export default function Contact({seo, subjects}: {seo: Seo; subjects: string[]})
         <section className="bg-(--background)">
             <SiteContainer className="py-10 sm:py-14">
                 <div className="mx-auto max-w-2xl text-center">
-                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Contact us</h1>
+                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-brand-heading sm:text-4xl">Contact us</h1>
                     <p className="mt-3 text-base leading-7 text-slate-600">Questions about a tool, feedback on the site, or a privacy request? Send a message and it will reach our inbox.</p>
                 </div>
 
                 <div className="mx-auto mt-8 grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <section aria-labelledby="contact-form-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                        <h2 id="contact-form-heading" className="text-lg font-bold text-slate-950">Send a message</h2>
+                        <h2 id="contact-form-heading" className="text-lg font-bold text-brand-heading">Send a message</h2>
                         <p className="mt-1 text-sm text-slate-600">Fields marked with an asterisk are required.</p>
 
                         {generalError && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">{generalError}</p>}
@@ -142,15 +142,15 @@ export default function Contact({seo, subjects}: {seo: Seo; subjects: string[]})
 
                     <aside className="grid gap-4 self-start">
                         <section aria-labelledby="contact-response-heading" className="rounded-xl border bg-white p-5">
-                            <h2 id="contact-response-heading" className="flex items-center gap-2 font-semibold text-slate-950"><Clock3 aria-hidden="true" size={18}/>Response time</h2>
+                            <h2 id="contact-response-heading" className="flex items-center gap-2 font-semibold text-brand-heading"><Clock3 aria-hidden="true" size={18}/>Response time</h2>
                             <p className="mt-2 text-sm leading-6 text-slate-600">We usually reply within two business days. Messages are reviewed in the order they arrive.</p>
                         </section>
                         <section aria-labelledby="contact-privacy-heading" className="rounded-xl border bg-white p-5">
-                            <h2 id="contact-privacy-heading" className="flex items-center gap-2 font-semibold text-slate-950"><ShieldCheck aria-hidden="true" size={18}/>Privacy and legal</h2>
+                            <h2 id="contact-privacy-heading" className="flex items-center gap-2 font-semibold text-brand-heading"><ShieldCheck aria-hidden="true" size={18}/>Privacy and legal</h2>
                             <p className="mt-2 text-sm leading-6 text-slate-600">For how messages are stored and how long they are kept, read our <Link href="/pages/privacy-policy" className="font-semibold text-[var(--link)] underline underline-offset-2">privacy policy</Link> and <Link href="/pages/terms-of-use" className="font-semibold text-[var(--link)] underline underline-offset-2">terms of use</Link>.</p>
                         </section>
                         <section aria-labelledby="contact-attachments-heading" className="rounded-xl border bg-white p-5">
-                            <h2 id="contact-attachments-heading" className="flex items-center gap-2 font-semibold text-slate-950"><Mail aria-hidden="true" size={18}/>No attachments</h2>
+                            <h2 id="contact-attachments-heading" className="flex items-center gap-2 font-semibold text-brand-heading"><Mail aria-hidden="true" size={18}/>No attachments</h2>
                             <p className="mt-2 text-sm leading-6 text-slate-600">The contact form cannot accept files. Describe the issue instead, and we will tell you if a file is needed.</p>
                         </section>
                     </aside>
@@ -165,7 +165,7 @@ export default function Contact({seo, subjects}: {seo: Seo; subjects: string[]})
 
                 <div className="px-6 pt-7 text-center">
                     <span className="mx-auto grid size-12 place-items-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"><CheckCircle2 aria-hidden="true" size={24}/></span>
-                    <h2 id="contact-success-title" className="mt-4 text-lg font-semibold tracking-tight text-slate-950">Message received</h2>
+                    <h2 id="contact-success-title" className="mt-4 text-lg font-semibold tracking-tight text-brand-heading">Message received</h2>
                     <p id="contact-success-message" role="status" aria-live="polite" className="mx-auto mt-2 max-w-xs text-sm leading-6 text-slate-600">{successMessage}</p>
                 </div>
 

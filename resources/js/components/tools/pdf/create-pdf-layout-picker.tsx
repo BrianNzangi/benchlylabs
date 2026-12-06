@@ -1,4 +1,4 @@
-import {Columns2, File, FileText, Heading1, LayoutTemplate, ListChecks, Mail, Receipt} from 'lucide-react';
+import {Columns2, File, FileText, Heading1, LayoutTemplate, ListChecks, Mail, Receipt} from '@/components/icons';
 import {useState} from 'react';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {ToolToolbarButton} from '@/components/tools/tool-toolbar';
@@ -43,7 +43,7 @@ export function CreatePdfLayoutPicker({onApply}: {onApply: (layout: PdfLayoutId)
                     >
                         <Icon aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-brand-secondary"/>
                         <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-slate-900">{layout.name}</span>
+                            <span className="block text-sm font-semibold text-brand-strong">{layout.name}</span>
                             <span className="block text-xs leading-5 text-slate-500">{layout.description}</span>
                         </span>
                     </button>;

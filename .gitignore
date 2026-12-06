@@ -14,6 +14,8 @@
 /.zed
 /auth.json
 /node_modules
+/bootstrap/ssr
+/public/uploads/articles
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
@@ -37,3 +39,4 @@ Thumbs.db
 /opencode.json
 /boost.json
 /storage/inertia-devtools
+/VPS-DEPLOYMENT.md

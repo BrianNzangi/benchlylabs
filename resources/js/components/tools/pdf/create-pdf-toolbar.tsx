@@ -1,4 +1,4 @@
-import {Calendar, Check, Circle, Clock, Highlighter, ImagePlus, Magnet, Maximize2, Minus, MoreHorizontal, MousePointer2, Pin, PinOff, Redo2, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut} from 'lucide-react';
+import {Calendar, Check, Circle, Clock, Highlighter, ImagePlus, Magnet, Maximize2, Minus, MoreHorizontal, MousePointer2, Pin, PinOff, Redo2, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut} from '@/components/icons';
 import {useState, type ReactNode} from 'react';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {ToolToolbarButton} from '@/components/tools/tool-toolbar';
@@ -118,7 +118,7 @@ export function CreatePdfToolbar({canUndo, canRedo, hasSelection, zoom, elementC
 
     const moreMenu = <Popover open={moreOpen} onOpenChange={setMoreOpen}>
         <PopoverTrigger asChild>
-            <ToolToolbarButton icon={<MoreHorizontal aria-hidden="true" size={17}/>} aria-label="More tools" aria-expanded={moreOpen} className={moreOpen ? 'bg-(--surface) text-brand-ink shadow-sm' : ''}>
+            <ToolToolbarButton icon={<MoreHorizontal aria-hidden="true" size={17}/>} aria-label="More tools" aria-expanded={moreOpen} className={moreOpen ? 'bg-(--surface) text-brand-ink' : ''}>
                 <span className="hidden sm:inline">More</span>
                 {moreCount > 0 && <span className="hidden rounded-full bg-slate-200 px-1.5 text-[10px] font-bold tabular-nums text-slate-600 sm:inline">{moreCount}</span>}
             </ToolToolbarButton>
@@ -191,7 +191,7 @@ export function CreatePdfToolbar({canUndo, canRedo, hasSelection, zoom, elementC
     </Popover>;
 
     return <div data-toolbar="create-pdf" className="flex w-full min-w-0 items-center gap-1.5">
-        <ToolToolbarButton icon={<MousePointer2 aria-hidden="true" size={16}/>} aria-label="Select" aria-pressed="true" className="bg-(--surface) text-brand-ink shadow-sm">
+        <ToolToolbarButton icon={<MousePointer2 aria-hidden="true" size={16}/>} aria-label="Select" aria-pressed="true" className="bg-(--surface) text-brand-ink">
             <span className="hidden sm:inline">Select</span>
         </ToolToolbarButton>
         <ToolToolbarButton icon={<Type aria-hidden="true" size={16}/>} aria-label="Text" title="Text" onClick={() => invokeInsert(insertToolsById.text)}>

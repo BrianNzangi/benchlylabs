@@ -8,6 +8,7 @@ use App\Services\Pdf\Exceptions\PdfProcessingException;
 use App\Services\Pdf\Exceptions\ProcessingTimeoutException;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
+use Throwable;
 
 final class OcrMyPdfProcessor implements PdfOcrProcessor
 {
@@ -19,7 +20,12 @@ final class OcrMyPdfProcessor implements PdfOcrProcessor
         } catch (ProcessTimedOutException) {
             @unlink($output);
             throw new ProcessingTimeoutException;
-        }if ($result->failed() || ! is_file($output) || filesize($output) < 1) {
+        } catch (Throwable $exception) {
+            @unlink($output);
+            throw new PdfBinaryUnavailableException(previous: $exception);
+        }
+
+        if ($result->failed() || ! is_file($output) || filesize($output) < 1) {
             @unlink($output);
             throw new PdfProcessingException('OCR could not be completed for this PDF.');
         }

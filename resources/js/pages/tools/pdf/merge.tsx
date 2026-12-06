@@ -1,17 +1,17 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {ArrowDownUp, ChevronDown, Download, LayoutGrid, Layers, Plus, RotateCw, Trash2} from 'lucide-react';
+import {ArrowDownUp, ChevronDown, LayoutGrid, Layers, Plus, RotateCw, Trash2} from '@/components/icons';
+import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
+import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {MergeFileGrid} from '@/components/tools/pdf/merge-file-grid';
 import {MergePagesView} from '@/components/tools/pdf/merge-pages-view';
-import {MergeProgressDialog} from '@/components/tools/pdf/merge-progress-dialog';
 import {MergeSupportingContent} from '@/components/tools/pdf/merge-supporting-content';
-import {PdfDropzone} from '@/components/tools/pdf/pdf-dropzone';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolGrid} from '@/components/tools/tool-grid';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolSegmentedControl, ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
@@ -33,6 +33,7 @@ const sortOptions = [
 
 type SortValue = typeof sortOptions[number]['value'];
 type View = 'files' | 'pages';
+const toolId = 'merge-pdf';
 
 export default function Merge({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
     const form = useForm<{files: File[]}>({files: []});
@@ -52,7 +53,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const interstitialVisible = !result && files.length > 0 && stage === 'idle' && !form.processing;
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_merge'}), []);
-    useEffect(() => { if (flash?.mergeResult) setResult(flash.mergeResult); }, [flash?.mergeResult]);
+    useEffect(() => { const value = flash?.mergeResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.mergeResult]);
     useEffect(() => { if (files.length === 0 && view === 'pages') setView('files'); }, [files.length, view]);
 
     const clearFeedback = () => { setClientError(''); setServerErrors([]); form.clearErrors(); };
@@ -144,13 +145,21 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             link.click();
             link.remove();
         }
-
-        reset();
     };
     const openPicker = () => fileInput.current?.click();
 
+    const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(result.fileSize)}`,
+        filename: result.filename,
+        size: result.fileSize,
+        metrics: [{label: 'Pages', value: String(result.pageCount)}],
+        downloadUrl: result.downloadUrl,
+        downloadLabel: 'Download merged PDF',
+        expiresAt: result.expiresAt,
+    } : null;
+
     const submitLabel = stage === 'merging' ? 'Merging PDFs…' : stage === 'uploading' ? 'Uploading PDFs…' : 'Merge PDFs';
-    const submitButton = <button type="submit" form="merge-form" disabled={!canMerge} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button type="submit" form="merge-form" disabled={!canMerge} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
 
     return <AppLayout showHeader={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/merge" acceptedFormats={['pdf']} toolId="merge-pdf" onClaim={file => addFiles([file])}/>
@@ -168,7 +177,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                 ]}/>
                 <ToolToolbarDivider/>
                 <div className="inline-flex h-9 shrink-0 items-center overflow-hidden rounded-lg border bg-white">
-                    <button type="button" onClick={openPicker} disabled={form.processing} className="inline-flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-slate-900 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40">Add files</button>
+                    <button type="button" onClick={openPicker} disabled={form.processing} className="inline-flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-brand-strong transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40">Add files</button>
                     <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
                         <PopoverTrigger asChild>
                             <button type="button" aria-label="More file options" className="grid h-full w-8 place-items-center border-l text-slate-500 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:opacity-40" disabled={form.processing}><ChevronDown aria-hidden="true" size={15}/></button>
@@ -199,8 +208,25 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label="Merging PDFs"
+                steps={[{title: 'Uploading PDFs'}, {title: 'Merging and verifying'}, {title: 'Ready to download'}]}
+                stage={stage === 'merging' ? 'processing' : stage}
+                progress={form.progress?.percentage ?? null}
+                summary={`${files.length} ${files.length === 1 ? 'PDF' : 'PDFs'} · ${formatFileSize(total)}`}
+                result={dialogResult}
+                errors={serverErrors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeProgress}
+                onDownload={downloadMerged}
+                actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Merge more PDFs" onStartAgain={reset}/>}
+                readyTitle="Your merged PDF is ready"
+                errorTitle="The PDFs were not merged"
+            />
+            ) : <>
             <PdfPreviewProvider>
                 <div
                     className="mx-auto max-w-5xl"
@@ -211,10 +237,9 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                         addFiles(Array.from(event.dataTransfer.files));
                     }}
                 >
-                {result ? <div data-merge-result tabIndex={-1} className="outline-none"><FileResult title="Your merged PDF is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename={result.filename} size={result.fileSize} metrics={[{label: 'Pages', value: String(result.pageCount)}]} downloadUrl={result.downloadUrl} downloadLabel="Download merged PDF" onDownload={() => track('download_started', {tool: 'pdf_merge'})} note={`This private download expires at ${new Date(result.expiresAt).toLocaleString()}.`} actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId="merge-pdf" startAgainLabel="Merge more PDFs" onStartAgain={reset}/>}/></div>
-                    : <form id="merge-form" onSubmit={submit}>
+                <form id="merge-form" onSubmit={submit}>
                         {files.length === 0 ? <div data-merge-upload tabIndex={-1} className="mx-auto max-w-2xl outline-none">
-                            <PdfDropzone onFiles={addFiles} disabled={form.processing} variant="white"/>
+                            <FileDropZone variant="hero" onFiles={addFiles} accept="application/pdf,.pdf" multiple disabled={form.processing} aria-label="Upload PDF files"/>
                             <p className="mt-3 text-center text-xs text-slate-500">PDF only · up to {limits.maxFiles} files · {formatFileSize(limits.maxFileSizeBytes)} each</p>
                         </div> : view === 'pages' ? <MergePagesView files={files}/> : <>
                             <p className="text-center text-sm text-slate-600">Press and move your files to rearrange them in the order you need.</p>
@@ -225,29 +250,18 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                         </>}
 
                         {(clientError || serverErrors.length > 0) && <div aria-live="assertive" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><p className="font-semibold">The PDFs were not merged.</p>{clientError && <p className="mt-1">{clientError}</p>}{serverErrors.length > 0 && <ul className="mt-1 list-disc space-y-1 pl-5">{serverErrors.map(message => <li key={message}>{message}</li>)}</ul>}</div>}
-                        {stage === 'uploading' && form.progress && <div className="mt-4" aria-live="polite"><div className="mb-1 flex justify-between text-sm"><span>Uploading…</span><span>{form.progress.percentage}%</span></div><progress className="h-2 w-full" max="100" value={form.progress.percentage}/></div>}
+                        {stage === 'uploading' && form.progress && <Progress value={form.progress.percentage ?? 0} className="mt-4 w-full"><ProgressLabel>Upload progress</ProgressLabel><ProgressValue/></Progress>}
                         {form.processing && stage === 'merging' && <p role="status" aria-live="polite" className="mt-4 text-center text-sm font-semibold text-slate-600">Merging your PDFs…</p>}
 
                         <div className="mt-6 flex flex-col items-center gap-3">
                             <button type="submit" form="merge-form" disabled={!canMerge} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </div>
-                    </form>}
+                    </form>
                 <p aria-live="polite" className="sr-only">{announcement}</p>
                 </div>
             </PdfPreviewProvider>
+            </>}
         </ToolWorkbench>
-        <MergeProgressDialog
-            open={progressOpen}
-            stage={stage}
-            progress={form.progress?.percentage ?? null}
-            fileCount={files.length}
-            totalSize={total}
-            result={result}
-            errors={serverErrors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={closeProgress}
-            onDownload={downloadMerged}
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

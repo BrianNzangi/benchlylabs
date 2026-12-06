@@ -31,7 +31,7 @@ export function ToolWorkbench({title, description, ads, actions, toolbar, privac
                             <img src="/brand/benchly-labs-logo-light.png" alt="Benchly Labs" className="hidden h-6 w-auto dark:block sm:h-7"/>
                         </Link>
                         <div className="min-w-0 text-center">
-                            <h1 className="truncate text-sm font-semibold text-slate-900 sm:text-base">{title}</h1>
+                            <h1 className="truncate text-sm font-semibold text-brand-heading sm:text-base">{title}</h1>
                             <p className="sr-only">{description}</p>
                         </div>
                         <div className="justify-self-end">{actions}</div>

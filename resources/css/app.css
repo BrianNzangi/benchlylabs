@@ -11,6 +11,8 @@
 /* Brand utilities resolve against the runtime variables so dark mode can retint them. */
 @theme inline {
     --color-brand-primary: var(--brand-primary);
+    --color-brand-heading: var(--brand-heading);
+    --color-brand-strong: var(--brand-strong);
     --color-brand-secondary: var(--brand-secondary);
     --color-brand-secondary-light: var(--brand-secondary-light);
     --color-brand-accent: var(--brand-accent);
@@ -20,6 +22,8 @@
 
 :root {
     --brand-primary: #0F1015;
+    --brand-heading: var(--brand-primary);
+    --brand-strong: var(--brand-primary);
     --brand-secondary: #3B82F6;
     --brand-accent: #F59E0B;
 
@@ -30,13 +34,14 @@
 
     --background: #F8FAFC;
     --surface: #FFFFFF;
+    --surface-muted: #F8FAFC;
     --card: #FFFFFF;
     --border: #E2E8F0;
 
     --foreground: #334155;
     --muted: #64748B;
     --muted-foreground: #64748B;
-    --heading: #172554;
+    --heading: var(--brand-heading);
     --link: var(--brand-ink);
 
     --primary: var(--brand-secondary);
@@ -58,13 +63,15 @@
 
     --background: #0F1015;
     --surface: #27282C;
+    --surface-muted: #1E293B;
     --card: #1E293B;
     --border: #334155;
 
     --foreground: #F8FAFC;
     --muted: #CBD5E1;
     --muted-foreground: #CBD5E1;
-    --heading: #F8FAFC;
+    --brand-heading: var(--dark-foreground);
+    --brand-strong: var(--dark-foreground);
     --link: #93C5FD;
 
     --primary: #60A5FA;
@@ -114,8 +121,10 @@
     --color-red-800: #FECACA;
 }
 
-* {
-    border-color: var(--border);
+@layer base {
+    * {
+        border-color: var(--border);
+    }
 }
 
 html {
@@ -257,4 +266,114 @@ input {
     border-left: 3px solid var(--border);
     padding-left: 1rem;
     color: var(--muted);
+}
+
+.prose .align-start {
+    text-align: start;
+}
+
+.prose .align-center {
+    text-align: center;
+}
+
+.prose .align-end {
+    text-align: end;
+}
+
+.prose .align-justify {
+    text-align: justify;
+}
+
+.prose table {
+    margin-top: 1rem;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9375rem;
+    line-height: 1.6;
+}
+
+.prose th,
+.prose td {
+    border: 1px solid var(--border);
+    padding: .5rem .75rem;
+    text-align: left;
+    vertical-align: top;
+    color: var(--muted);
+}
+
+.prose th {
+    background: var(--background);
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.prose th[align='center'],
+.prose td[align='center'] {
+    text-align: center;
+}
+
+.prose th[align='right'],
+.prose td[align='right'] {
+    text-align: right;
+}
+
+.prose :not(pre) > code {
+    border-radius: .25rem;
+    background: var(--background);
+    padding: .125rem .35rem;
+    font-size: .875em;
+    color: var(--heading);
+}
+
+.prose pre {
+    margin-top: 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    background: var(--background);
+    padding: 1rem;
+}
+
+.prose pre code {
+    background: transparent;
+    padding: 0;
+    font-size: .875rem;
+    color: var(--foreground);
+}
+
+.prose img {
+    margin-top: 1rem;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+}
+
+.prose del {
+    color: var(--muted);
+}
+
+.prose .task-list-item,
+.prose li:has(> input[type='checkbox']) {
+    list-style: none;
+}
+
+.prose ul:has(> .task-list-item),
+.prose ul:has(> li > input[type='checkbox']) {
+    padding-left: .25rem;
+}
+
+.prose .task-list-item input[type='checkbox'],
+.prose li > input[type='checkbox'] {
+    margin-right: .5rem;
+    accent-color: var(--brand-secondary);
+}
+
+@media (max-width: 640px) {
+    .prose table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
 }

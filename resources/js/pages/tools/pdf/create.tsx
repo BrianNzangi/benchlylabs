@@ -1,10 +1,12 @@
-import {FormEvent, useEffect, useRef, useState} from 'react';
+import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Download, PencilLine, RotateCcw, X} from 'lucide-react';
+import {Download, PencilLine, RotateCcw, X} from '@/components/icons';
+import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {ToolGrid} from '@/components/tools/tool-grid';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
+import {ToolFaq} from '@/components/tools/tool-supporting-content';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {CreatePdfCanvas} from '@/components/tools/pdf/create-pdf-canvas';
 import {CreatePdfInspector} from '@/components/tools/pdf/create-pdf-inspector';
@@ -253,7 +255,16 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     };
 
     const submitLabel = stage === 'processing' ? 'Creating PDF…' : stage === 'uploading' ? 'Uploading…' : 'Download PDF';
-    const actionButton = <button type="submit" form="create-pdf-form" disabled={form.processing} aria-label={submitLabel} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-brand-secondary px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"><Download aria-hidden="true" size={15}/><span className="hidden sm:inline">{submitLabel}</span></button>;
+    const dialogResult: ToolProgressResult | null = result ? {
+        filename: result.filename,
+        size: result.fileSize,
+        metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Elements', value: String(result.elementCount)}, {label: 'Images', value: String(result.imageCount)}],
+        downloadUrl: result.downloadUrl,
+        downloadLabel: 'Download PDF',
+        expiresAt: result.expiresAt,
+    } : null;
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'create-pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
+    const actionButton = <button type="submit" form="create-pdf-form" disabled={form.processing} aria-label={submitLabel} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-brand-secondary px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"><Download aria-hidden="true" size={15}/><span className="hidden sm:inline">{submitLabel}</span></button>;
 
     return <AppLayout showHeader={false}><SeoHead seo={seo}/>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void addImages(files); }}/>
@@ -284,22 +295,42 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                         <p className="mt-2 text-sm leading-6 text-slate-600">The document and images are uploaded only when you download. Nothing is uploaded while you edit.</p>
                     </section>
                 </div>
+                <ToolFaq faqs={[
+                    {question: 'Is there a page limit?', answer: `Yes. A document can contain up to ${limits.maxPages} pages in one export.`},
+                    {question: 'Can I add images to a page?', answer: 'Yes. Add a JPG or PNG image to any page, then drag and resize it. Images are checked before the PDF is created.'},
+                    {question: 'Is my document uploaded while I edit?', answer: 'No. Editing happens in your browser. The document and images are uploaded only when you choose to create the PDF.'},
+                    {question: 'When are my files deleted?', answer: `Uploaded images and the generated PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
+                    {question: 'Can I move an element to another page?', answer: 'Yes. Select the element and move it to another page. You can also copy it and paste it onto a different page.'},
+                ]}/>
             </>}
             related={relatedTools.length > 0 ? <>
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
             toolbarScroll={false}
         >
-            {result
-                ? <FileResult title="Your PDF is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename={result.filename} size={result.fileSize} metrics={[{label: 'Pages', value: String(result.pageCount)}, {label: 'Elements', value: String(result.elementCount)}, {label: 'Images', value: String(result.imageCount)}]} downloadUrl={result.downloadUrl} downloadLabel="Download PDF" onDownload={() => track('download_started', {tool: 'create-pdf'})} note={`This private download expires at ${new Date(result.expiresAt).toLocaleString()}.`} actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId="create-pdf" startAgainLabel="Create another PDF" onStartAgain={reset}/>}/>
-                : <form id="create-pdf-form" onSubmit={submit}>
+            {result ? <ToolProgressPanel
+                toolId="create-pdf"
+                open={Boolean(result)}
+                label="Creating PDF"
+                steps={[]}
+                showSteps={false}
+                stage="idle"
+                progress={null}
+                summary={result ? `${result.pageCount} pages · ${formatFileSize(result.fileSize)}` : 'Preparing your PDF'}
+                result={dialogResult}
+                errors={[]}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={reset}
+                onDownload={download}
+                actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId="create-pdf" layout="stacked" startAgainLabel="Create another PDF" onStartAgain={reset}/>}
+                readyTitle="Your PDF is ready"
+            /> : <form id="create-pdf-form" onSubmit={submit} data-tool-upload tabIndex={-1} className="outline-none">
                         <div className="rounded-xl border bg-white px-4 py-3">
                             <div className="flex items-center gap-2">
                                 <PencilLine aria-hidden="true" size={16} className="shrink-0 text-brand-secondary"/>
                                 <label htmlFor="document-name" className="sr-only">Document name</label>
-                                <input id="document-name" value={editor.document.name} maxLength={limits.maxNameLength} onChange={event => editor.setName(event.target.value)} className="min-w-0 flex-1 border-0 border-b border-transparent bg-transparent px-0 py-1 text-lg font-bold text-slate-900 outline-none focus:border-brand-secondary"/>
+                                <input id="document-name" value={editor.document.name} maxLength={limits.maxNameLength} onChange={event => editor.setName(event.target.value)} className="min-w-0 flex-1 border-0 border-b border-transparent bg-transparent px-0 py-1 text-lg font-bold text-brand-strong outline-none focus:border-brand-secondary"/>
                                 <span className="hidden shrink-0 text-xs font-medium text-slate-500 sm:inline">{editor.document.pages.length} {editor.document.pages.length === 1 ? 'page' : 'pages'} · {elementCount} {elementCount === 1 ? 'element' : 'elements'}</span>
                             </div>
                             {editor.draftRestored && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -320,7 +351,7 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                         </div>
 
                         {errors.length > 0 && <div role="alert" aria-live="assertive" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><p className="font-semibold">The PDF was not created.</p><ul className="mt-1 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                        {stage === 'uploading' && form.progress && <div className="mt-4" aria-live="polite"><div className="mb-1 flex justify-between text-sm"><span>Uploading your document…</span><span>{form.progress.percentage}%</span></div><progress className="h-2 w-full" max="100" value={form.progress.percentage}/></div>}
+                        {stage === 'uploading' && form.progress && <Progress value={form.progress.percentage ?? 0} className="mt-4 w-full"><ProgressLabel>Upload progress</ProgressLabel><ProgressValue/></Progress>}
                         {stage === 'processing' && <p role="status" aria-live="polite" className="mt-4 text-center text-sm font-semibold text-slate-600">Creating your PDF…</p>}
 
                         <div className="mt-6 flex flex-col items-center gap-3">

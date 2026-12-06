@@ -69,6 +69,21 @@ it('records only allowlisted operation facts and updates lifecycle once', functi
         ->and(Schema::getColumnListing('analytics_events'))->not->toContain('filename', 'payload', 'ip_address', 'operation_uuid', 'error_message', 'capability');
 });
 
+it('records operation facts and completes analytics for multi-output operations', function () {
+    Storage::fake('tools');
+    $manager = app(ToolOperationManager::class);
+    $operation = $manager->create('compress-pdf', processingStarted: true);
+    $manager->completeOutputs($operation, [
+        'result-1' => ['path' => 'compressed.pdf', 'name' => 'compressed.pdf', 'type' => 'application/pdf', 'size' => 100, 'pageCount' => 1],
+    ]);
+
+    $event = AnalyticsEvent::query()->sole();
+    expect($event->tool_key)->toBe('compress-pdf')
+        ->and($event->outcome)->toBe('succeeded')
+        ->and($event->completed_at)->not->toBeNull()
+        ->and($event->duration_ms)->toBeGreaterThanOrEqual(0);
+});
+
 it('cleans events strictly older than retention', function () {
     $this->travelTo('2026-10-08 12:00:00 UTC');
     AnalyticsEvent::factory()->create(['started_at' => now()->subDays(401)]);

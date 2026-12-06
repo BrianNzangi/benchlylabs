@@ -1,25 +1,24 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {useForm} from '@inertiajs/react';
-import {Check, Download, FilePlus2, ListOrdered} from 'lucide-react';
+import {Check, FilePlus2, ListOrdered} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileResult} from '@/components/tools/file-result';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
-import {ToolProgressDialog, type ToolProgressResult} from '@/components/tools/tool-progress-dialog';
-import {ToolField, ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
+import {ToolField, ToolOptionCards, ToolSelectField, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSegmentedControl, ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {NativeSelect} from '@/components/ui/select';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {formatFileSize} from '@/lib/format-file-size';
+import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, PageNumbersInspection, PageNumbersLimits, PageNumbersResult, Seo, Tool} from '@/types';
@@ -58,7 +57,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
 
     useEffect(() => track('tool_viewed', {tool: 'pdf-page-numbers'}), []);
     useEffect(() => { if (flash?.pageNumbersInspection) { setInspection(flash.pageNumbersInspection); process.setData(data => ({...data, operation: flash.pageNumbersInspection!.operation, capability: flash.pageNumbersInspection!.capability})); } }, [flash?.pageNumbersInspection]);
-    useEffect(() => { if (flash?.pageNumbersResult) setResult(flash.pageNumbersResult); }, [flash?.pageNumbersResult]);
+    useEffect(() => { const value = flash?.pageNumbersResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pageNumbersResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((value): value is string => typeof value === 'string'));
     const choose = (files: File[], format = 'pdf') => {
@@ -74,17 +73,20 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
         if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return setErrors(['Please choose a PDF file.']);
         upload.setData('file', file);
         setSourceFormat(format);
+        inspect(file);
     };
-    const inspect = (event: FormEvent) => { event.preventDefault(); setErrors([]); track('tool_started', {tool: 'pdf-page-numbers'}); upload.post('/pdf/page-numbers/inspect', {forceFormData: true, preserveScroll: true, onError: collectErrors}); };
+    const inspect = (file: File) => { setErrors([]); track('tool_started', {tool: 'pdf-page-numbers'}); upload.transform(data => ({...data, file})); upload.post('/pdf/page-numbers/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const submit = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (process.data.scope === 'selected' && !selectedPages.length) return setErrors(['Enter page numbers or ranges such as 1, 3-5, 8.']); if (process.data.starting_number < 1 || process.data.starting_number > 999999) return setErrors(['Enter a valid starting page number.']); setProgressOpen(true); setStage('processing'); process.post('/pdf/page-numbers/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {pageNumbersResult?: PageNumbersResult}).pageNumbersResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf-page-numbers', page_count: String(value.pageCount), numbered_page_count: String(value.numberedPageCount), position: value.position, format: value.format, duration: String(value.durationMilliseconds)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf-page-numbers'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf-page-numbers'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf-page-numbers'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const canSubmit = Boolean(inspection) && !process.processing && numberedCount > 0;
     const submitLabel = process.processing ? 'Adding numbers…' : 'Add Page Numbers';
-    const submitButton = <button type="submit" form="page-numbers-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button type="submit" form="page-numbers-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
+        summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${result.numberedPageCount} numbered`,
         filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Numbered', value: String(result.numberedPageCount)}, {label: 'Starts at', value: String(result.startingNumber)}],
@@ -143,17 +145,32 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                 <h2 className="text-2xl font-bold">Related tools</h2>
                 <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
             </> : undefined}
-            showResultAd={false}
         >
+            {progressOpen ? (<ToolProgressPanel
+                toolId={toolId}
+                open={progressOpen}
+                label="Adding page numbers"
+                steps={[{title: 'Uploading PDF'}, {title: 'Adding numbers'}, {title: 'Ready to download'}]}
+                stage={stage}
+                progress={upload.progress?.percentage ?? null}
+                summary={progressSummary}
+                result={dialogResult}
+                errors={errors}
+                ttlMinutes={limits.ttlMinutes}
+                onClose={closeDialog}
+                onDownload={download}
+                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Number another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
+                readyTitle="Your numbered PDF is ready"
+                errorTitle="Page numbers were not added"
+            />
+            ) : <>
             <PdfPreviewProvider>
                 <div className="mx-auto max-w-5xl">
-                {result ? <div data-tool-result tabIndex={-1} className="outline-none"><FileResult title="Your numbered PDF is ready" icon={<Download className="mx-auto text-emerald-600" size={44}/>} filename={result.filename} size={result.fileSize} metrics={[{label: 'Pages', value: String(result.pageCount)}, {label: 'Numbered', value: String(result.numberedPageCount)}, {label: 'Starts at', value: String(result.startingNumber)}]} downloadUrl={result.downloadUrl} downloadLabel="Download PDF" onDownload={() => track('download_started', {tool: 'pdf-page-numbers'})} actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} startAgainLabel="Number another PDF" onStartAgain={reset}/>}/></div>
-                    : !inspection ? <form onSubmit={inspect}>
+                {!inspection ? <div>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
-                            <button type="submit" disabled={!upload.data.file || upload.processing} className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40">{upload.processing ? 'Inspecting PDF…' : 'Continue'}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form> : <form id="page-numbers-form" onSubmit={submit}>
+                    </div> : <form id="page-numbers-form" onSubmit={submit}>
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
                                 <div className="space-y-4">
@@ -175,18 +192,14 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                                         <ToolField label="Start numbering at" htmlFor="starting-number">
                                             <input id="starting-number" type="number" min="1" max="999999" value={process.data.starting_number} onChange={event => process.setData('starting_number', Number(event.target.value))} className="w-full rounded-lg border px-4 py-3"/>
                                         </ToolField>
-                                        <ToolField label="Font size" htmlFor="font-size">
-                                            <NativeSelect id="font-size" value={process.data.font_size} onChange={event => process.setData('font_size', Number(event.target.value))}>
-                                                {limits.fontSizes.map(size => <option value={size} key={size}>{size} pt</option>)}
-                                            </NativeSelect>
-                                        </ToolField>
+                                        <ToolSelectField label="Font size" id="font-size" value={String(process.data.font_size)} onValueChange={value => process.setData('font_size', Number(value))} options={limits.fontSizes.map(size => ({value: String(size), label: `${size} pt`}))}/>
                                     </div>
                                     <ToolSummaryLine>{numberedCount} {numberedCount === 1 ? 'page' : 'pages'} will be numbered, starting at {process.data.starting_number}.</ToolSummaryLine>
                                     <p className="text-sm text-slate-500">Choose a position that doesn&apos;t overlap important document content.</p>
                                 </div>
                                 <aside>
                                     <p className="font-semibold">Approximate preview</p>
-                                    <div className="relative mt-2 overflow-hidden rounded-lg border bg-white shadow-inner">
+                                    <div className="relative mt-2 overflow-hidden rounded-lg border bg-white">
                                         <ToolFilePreview file={upload.data.file} format={sourceFormat}/>
                                         <div className={`pointer-events-none absolute inset-0 flex p-4 ${position.area}`}>
                                             <span className="whitespace-nowrap font-semibold text-slate-800" style={{fontSize: `${Math.max(9, process.data.font_size * 1.2)}px`}}>{previewText}</span>
@@ -201,23 +214,8 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                     </form>}
                 </div>
             </PdfPreviewProvider>
+            </>}
         </ToolWorkbench>
-
-        <ToolProgressDialog
-            open={progressOpen}
-            label="Adding page numbers"
-            steps={[{title: 'Uploading PDF'}, {title: 'Adding numbers'}, {title: 'Ready to download'}]}
-            stage={stage}
-            progress={upload.progress?.percentage ?? null}
-            summary={progressSummary}
-            result={dialogResult}
-            errors={errors}
-            ttlMinutes={limits.ttlMinutes}
-            onClose={() => setProgressOpen(false)}
-            onDownload={download}
-            readyTitle="Your numbered PDF is ready"
-            errorTitle="Page numbers were not added"
-        />
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;
 }

@@ -1,4 +1,4 @@
-import {FileText} from 'lucide-react';
+import {FileText} from '@/components/icons';
 import {useCallback, useEffect, useRef, useState, type CSSProperties} from 'react';
 import {useOptionalPdfPreview} from '@/components/tools/pdf/pdf-preview-provider';
 import {cn} from '@/lib/utils';
@@ -10,6 +10,8 @@ type Props = {
     rotation?: number;
     className?: string;
     alt?: string;
+    /** Page number to render. Defaults to the first page. */
+    page?: number;
 };
 
 /**
@@ -17,7 +19,7 @@ type Props = {
  * other non-PDF inputs fall back to a document icon instead of attempting a
  * PDF.js render.
  */
-export function ToolFilePreview({file, format, rotation = 0, className, alt}: Props) {
+export function ToolFilePreview({file, format, rotation = 0, className, alt, page = 1}: Props) {
     const preview = useOptionalPdfPreview();
     const frame = useRef<HTMLDivElement>(null);
     const localDocument = useRef<{file: File; promise: Promise<OpenPdfDocument>} | null>(null);
@@ -55,7 +57,7 @@ export function ToolFilePreview({file, format, rotation = 0, className, alt}: Pr
         setSource(null);
         setFailed(false);
         setVisible(false);
-    }, [file]);
+    }, [file, page]);
 
     useEffect(() => {
         const element = frame.current;
@@ -74,7 +76,7 @@ export function ToolFilePreview({file, format, rotation = 0, className, alt}: Pr
         observer.observe(element);
 
         return () => observer.disconnect();
-    }, [file, isPdf]);
+    }, [file, isPdf, page]);
 
     useEffect(() => {
         if (!visible || !file || !isPdf) {
@@ -84,18 +86,18 @@ export function ToolFilePreview({file, format, rotation = 0, className, alt}: Pr
         let cancelled = false;
         const documentPromise = preview ? preview.getDocument(file) : openLocally(file);
         documentPromise
-            .then(document => renderPdfPage(document.pdf, 1, 320))
+            .then(document => renderPdfPage(document.pdf, page, 320))
             .then(thumbnail => { if (!cancelled) setSource(thumbnail); })
             .catch(() => { if (!cancelled) setFailed(true); });
 
         return () => { cancelled = true; };
-    }, [visible, file, preview, openLocally, isPdf]);
+    }, [visible, file, preview, openLocally, isPdf, page]);
 
     const style: CSSProperties | undefined = rotation === 0 ? undefined : {transform: `rotate(${rotation}deg)`};
 
     return <div ref={frame} data-tool-file-preview className={cn('grid aspect-[3/4] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white', className)}>
         {source
-            ? <img src={source} alt={alt ?? `First page of ${file?.name ?? 'file'}`} loading="lazy" style={style} className="h-full w-full object-contain transition-transform"/>
+            ? <img src={source} alt={alt ?? `Page ${page} of ${file?.name ?? 'file'}`} loading="lazy" style={style} className="h-full w-full object-contain transition-transform"/>
             : failed || !isPdf
                 ? <span className="grid place-items-center gap-1 px-2 text-center text-slate-400"><FileText aria-hidden="true" size={28}/><span className="text-[10px] font-semibold uppercase tracking-wide">{file ? format?.toUpperCase() ?? 'File' : 'No file'}</span>{!isPdf && file && <span className="text-[10px]">No preview</span>}</span>
                 : <span className="size-6 animate-pulse rounded bg-slate-200"/>}

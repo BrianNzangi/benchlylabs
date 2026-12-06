@@ -1,5 +1,5 @@
 import {Head, Link} from '@inertiajs/react';
-import {ExternalLink, Menu, X} from 'lucide-react';
+import {ExternalLink, Menu, X} from '@/components/icons';
 import {useEffect, useRef, useState, type PropsWithChildren} from 'react';
 import {AdminAccountMenu} from '@/components/admin/admin-account-menu';
 import {AdminNavigation} from '@/components/admin/admin-navigation';
@@ -18,7 +18,7 @@ function AdminSidebar({admin, onNavigate}: {admin: AdminIdentity; onNavigate?: (
             <AdminNavigation onNavigate={onNavigate}/>
         </div>
         <div className="border-t p-4">
-            <Link href="/" className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+            <Link href="/" className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
                 <ExternalLink aria-hidden="true" size={18}/>
                 View public site
             </Link>
@@ -49,7 +49,7 @@ export function AdminLayout({admin, title, children}: PropsWithChildren<{admin: 
         return () => document.removeEventListener('keydown', closeOnEscape);
     }, [navigationOpen]);
 
-    return <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    return <div className="min-h-screen bg-(--background) lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Head title={`${title} · Benchly Admin`}>
             <meta name="robots" content="noindex, nofollow, noarchive"/>
         </Head>

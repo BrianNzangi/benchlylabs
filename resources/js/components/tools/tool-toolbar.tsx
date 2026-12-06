@@ -35,7 +35,7 @@ export function ToolSegmentedControl({label, value, options, onChange}: {label: 
         {options.map(option => {
             const active = option.value === value;
 
-            return <button key={option.value} type="button" aria-pressed={active} disabled={option.disabled} onClick={() => onChange(option.value)} className={cn('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40', active ? 'bg-(--background) text-slate-900 shadow-sm' : 'text-slate-500 hover:text-brand-secondary')}>
+            return <button key={option.value} type="button" aria-pressed={active} disabled={option.disabled} onClick={() => onChange(option.value)} className={cn('inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40', active ? 'bg-(--background) text-brand-strong' : 'text-slate-500 hover:text-brand-secondary')}>
                 {option.icon}
                 {option.label}
             </button>;
