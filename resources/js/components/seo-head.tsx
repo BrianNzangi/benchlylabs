@@ -15,14 +15,14 @@ export function SeoHead({seo}: {seo: Seo}) {
             <meta property="og:image" content={seo.image}/>
             <meta property="og:image:width" content="1200"/>
             <meta property="og:image:height" content="630"/>
-            <meta property="og:image:alt" content="Benchly Labs - PDF tools that stay in your browser"/>
+            <meta property="og:image:alt" content={seo.openGraph.imageAlt ?? 'Benchly Labs - PDF tools that stay in your browser'}/>
             <meta name="twitter:image" content={seo.image}/>
         </>}
         {seo.publishedAt && <meta property="article:published_time" content={seo.publishedAt}/>}
         {seo.modifiedAt && <meta property="article:modified_time" content={seo.modifiedAt}/>}
         <meta name="twitter:card" content={seo.image ? 'summary_large_image' : 'summary'}/>
-        <meta name="twitter:title" content={seo.title}/>
-        <meta name="twitter:description" content={seo.description}/>
+        <meta name="twitter:title" content={seo.openGraph.title}/>
+        <meta name="twitter:description" content={seo.openGraph.description}/>
         {seo.jsonLd.map((data, index) => <script
             key={index}
             type="application/ld+json"

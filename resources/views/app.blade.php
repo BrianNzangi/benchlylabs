@@ -10,6 +10,7 @@
         $seoDescription = $seo['description'] ?? 'Merge, split, compress, convert and secure PDF files privately in your browser.';
         $seoUrl = $openGraph['url'] ?? url()->current();
         $seoImage = $openGraph['image'] ?? url('/brand/benchly-labs-og.png');
+        $seoImageAlt = $openGraph['imageAlt'] ?? 'Benchly Labs - PDF tools that stay in your browser';
     @endphp
     <title>{{ $seoTitle }}</title>
     <meta name="description" content="{{ $seoDescription }}">
@@ -27,7 +28,7 @@
     <meta property="og:image" content="{{ $seoImage }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Benchly Labs - PDF tools that stay in your browser">
+    <meta property="og:image:alt" content="{{ $seoImageAlt }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $openGraph['title'] ?? $seoTitle }}">
     <meta name="twitter:description" content="{{ $openGraph['description'] ?? $seoDescription }}">

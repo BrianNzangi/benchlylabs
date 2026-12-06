@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\ContentCategory;
 use App\Models\Page;
 use App\Services\Advertising\AdvertisementResolver;
+use App\Services\Seo\OpenGraphSettings;
 use App\Support\Seo\SeoData;
 use App\Support\Seo\StructuredData;
 use App\Support\Tools\FileActionResolver;
@@ -22,6 +23,7 @@ final class PublicPageController extends Controller
         private readonly ToolRegistry $tools,
         private readonly FileActionResolver $fileActions,
         private readonly AdvertisementResolver $advertisements,
+        private readonly OpenGraphSettings $openGraph,
     ) {}
 
     public function home(): InertiaResponse
@@ -35,6 +37,7 @@ final class PublicPageController extends Controller
                 'Merge, split, compress, convert, edit and secure PDF files online. Drop a PDF, JPG or Word file to see every tool that can handle it.',
                 '/',
                 jsonLd: [StructuredData::webPage('Free PDF Tools', 'Free browser-based PDF tools for everyday document work.', url('/'))],
+                openGraphKey: OpenGraphSettings::HOMEPAGE_KEY,
             ),
         ]);
     }
@@ -67,6 +70,7 @@ final class PublicPageController extends Controller
                         ['name' => $tool->name, 'url' => $canonical],
                     ]),
                 ],
+                openGraphKey: 'tool:'.$tool->id,
             ),
             'ads' => $this->advertisements->payload(),
         ];
@@ -277,9 +281,25 @@ final class PublicPageController extends Controller
         return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
-    private function seo(string $title, string $description, string $path, string $robots = 'index, follow', array $jsonLd = []): array
+    private function seo(string $title, string $description, string $path, string $robots = 'index, follow', array $jsonLd = [], ?string $openGraphKey = null): array
     {
-        return (new SeoData($title, $description, url($path), $robots, jsonLd: $jsonLd))->toArray();
+        $override = match (true) {
+            $openGraphKey === OpenGraphSettings::HOMEPAGE_KEY => $this->openGraph->homepage(),
+            is_string($openGraphKey) && str_starts_with($openGraphKey, 'tool:') => $this->openGraph->forTool(substr($openGraphKey, 5)),
+            default => null,
+        };
+
+        return (new SeoData(
+            $title,
+            $description,
+            url($path),
+            $robots,
+            image: $override['image'] ?? $this->openGraph->defaultImage(),
+            imageAlt: $override['imageAlt'] ?? null,
+            openGraphTitle: $override['title'] ?? null,
+            openGraphDescription: $override['description'] ?? null,
+            jsonLd: $jsonLd,
+        ))->toArray();
     }
 
     private function categoryPage(ToolCategory $category): InertiaResponse

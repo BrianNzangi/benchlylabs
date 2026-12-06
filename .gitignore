@@ -16,6 +16,7 @@
 /node_modules
 /bootstrap/ssr
 /public/uploads/articles
+/public/uploads/opengraph
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot

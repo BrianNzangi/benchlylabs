@@ -17,11 +17,14 @@ final readonly class SeoData
         public ?string $publishedAt = null,
         public ?string $modifiedAt = null,
         public array $jsonLd = [],
+        public ?string $imageAlt = null,
+        public ?string $openGraphTitle = null,
+        public ?string $openGraphDescription = null,
     ) {}
 
     public function toArray(): array
     {
-        $image = $this->image ?? url('/brand/benchly-labs-og.png');
+        $image = $this->image ?? url((string) config('seo.open_graph.fallback_image', '/brand/benchly-labs-og.png'));
 
         return [
             'title' => $this->title,
@@ -30,14 +33,16 @@ final readonly class SeoData
             'robots' => $this->robots,
             'type' => $this->type,
             'image' => $image,
+            'imageAlt' => $this->imageAlt,
             'publishedAt' => $this->publishedAt,
             'modifiedAt' => $this->modifiedAt,
             'openGraph' => [
-                'title' => $this->title,
-                'description' => $this->description,
+                'title' => $this->openGraphTitle ?? $this->title,
+                'description' => $this->openGraphDescription ?? $this->description,
                 'url' => $this->canonical,
                 'type' => $this->type === 'article' ? 'article' : 'website',
                 'image' => $image,
+                'imageAlt' => $this->imageAlt,
                 'siteName' => 'Benchly Labs',
             ],
             'jsonLd' => array_merge([StructuredData::organization(), StructuredData::website()], $this->jsonLd),

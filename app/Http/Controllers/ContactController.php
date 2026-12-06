@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreContactMessageRequest;
 use App\Mail\ContactMessageReceived;
 use App\Models\ContactMessage;
+use App\Services\Seo\OpenGraphSettings;
 use App\Support\Seo\SeoData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,8 @@ final class ContactController extends Controller
 {
     private const SUCCESS_MESSAGE = 'Thanks — your message has been sent. We usually reply within two business days.';
 
+    public function __construct(private readonly OpenGraphSettings $openGraph) {}
+
     public function show(): Response
     {
         return Inertia::render('contact', [
@@ -26,6 +29,7 @@ final class ContactController extends Controller
                 'Contact Benchly Labs | Benchly Labs',
                 'Contact Benchly Labs about privacy, advertising, bugs, feedback, or general questions about our free PDF tools.',
                 url('/contact'),
+                image: $this->openGraph->defaultImage(),
             ))->toArray(),
             'subjects' => array_values((array) config('contact.subjects')),
         ]);

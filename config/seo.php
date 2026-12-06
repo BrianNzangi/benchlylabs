@@ -35,4 +35,20 @@ return [
         'meta-externalagent',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Open Graph Images
+    |--------------------------------------------------------------------------
+    |
+    | Images uploaded in /admin/opengraph use this disk. The default local
+    | disk serves public/uploads/opengraph. Set OG_IMAGE_DISK=s3 to store
+    | them on Cloudflare R2 or another S3-compatible bucket.
+    |
+    */
+
+    'open_graph' => [
+        'disk' => env('OG_IMAGE_DISK', 'open_graph'),
+        'fallback_image' => env('OG_FALLBACK_IMAGE', '/brand/benchly-labs-og.png'),
+    ],
+
 ];

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\ContentController;
+use App\Http\Controllers\Admin\OpenGraphController;
 use App\Http\Controllers\Admin\OverviewController as AdminOverviewController;
 use App\Http\Controllers\Admin\PlanGrantController;
 use App\Http\Controllers\Admin\ToolFeedbackController as AdminToolFeedbackController;
@@ -98,6 +99,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/ads', [AdvertisementController::class, 'store'])->name('ads.store');
         Route::get('/ads/settings', [AdSettingsController::class, 'edit'])->name('ads.settings.edit');
         Route::put('/ads/settings', [AdSettingsController::class, 'update'])->name('ads.settings.update');
+        Route::get('/opengraph', [OpenGraphController::class, 'edit'])->name('opengraph.edit');
+        Route::put('/opengraph', [OpenGraphController::class, 'updateHomepage'])->name('opengraph.update');
+        Route::put('/opengraph/tools/{tool}', [OpenGraphController::class, 'updateTool'])->where('tool', '[a-z0-9-]+')->name('opengraph.tools.update');
+        Route::delete('/opengraph/tools/{tool}', [OpenGraphController::class, 'destroyTool'])->where('tool', '[a-z0-9-]+')->name('opengraph.tools.destroy');
         Route::get('/ads/{ad}/edit', [AdvertisementController::class, 'edit'])->name('ads.edit');
         Route::put('/ads/{ad}', [AdvertisementController::class, 'update'])->name('ads.update');
         Route::post('/ads/{ad}/toggle', [AdvertisementController::class, 'toggle'])->name('ads.toggle');

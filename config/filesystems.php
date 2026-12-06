@@ -71,6 +71,14 @@ return [
             'throw' => true,
         ],
 
+        'open_graph' => [
+            'driver' => 'local',
+            'root' => public_path('uploads/opengraph'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads/opengraph',
+            'visibility' => 'public',
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

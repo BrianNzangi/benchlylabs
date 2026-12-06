@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\ContentCategory;
 use App\Models\Page;
 use App\Services\Content\ContentRenderer;
+use App\Services\Seo\OpenGraphSettings;
 use App\Support\Seo\SeoData;
 use App\Support\Seo\StructuredData;
 use Illuminate\Support\Str;
@@ -14,7 +15,10 @@ use Inertia\Response;
 
 final class PublicContentController extends Controller
 {
-    public function __construct(private readonly ContentRenderer $renderer) {}
+    public function __construct(
+        private readonly ContentRenderer $renderer,
+        private readonly OpenGraphSettings $openGraph,
+    ) {}
 
     public function blog(): Response
     {
@@ -191,7 +195,7 @@ final class PublicContentController extends Controller
             canonical: $canonical,
             robots: $robots,
             type: $type,
-            image: $image,
+            image: $image ?? $this->openGraph->defaultImage(),
             publishedAt: $publishedAt,
             modifiedAt: $modifiedAt,
             jsonLd: $jsonLd,
