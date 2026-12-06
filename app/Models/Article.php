@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class Article extends Model
 {
@@ -34,7 +35,7 @@ class Article extends Model
                 return $this->featured_image;
             }
 
-            return asset('uploads/articles/'.$this->featured_image);
+            return Storage::disk('articles')->url($this->featured_image);
         });
     }
 

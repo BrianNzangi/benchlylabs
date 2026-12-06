@@ -19,7 +19,8 @@ it('adds baseline security headers to public responses', function () {
     expect($response->headers->get('Content-Security-Policy-Report-Only'))
         ->toBeString()
         ->toContain("default-src 'self'")
-        ->toContain("frame-ancestors 'none'");
+        ->toContain("frame-ancestors 'none'")
+        ->toContain('https://www.googletagmanager.com');
 });
 
 it('adds baseline security headers to administrator responses', function () {
