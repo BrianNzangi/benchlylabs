@@ -293,22 +293,22 @@ export function ToolResultWorkspace({
             </footer>
         </section>}
 
-        <section aria-label="Use the PDF in another app" className="rounded-xl border bg-white p-5 sm:p-6">
-            <h2 className="text-base font-bold text-brand-heading">Continue to...</h2>
-            <div className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+        <section aria-label="Use the PDF in another app" className="rounded-xl border bg-white p-4">
+            <h2 className="text-sm font-bold text-brand-heading">Continue to...</h2>
+            <div className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                 {relatedTools.slice(0, 5).map((related, index) => {
                     const tone = suggestionTones[index % suggestionTones.length];
 
-                    return <Link key={related.id} href={related.route} className="group flex min-w-0 items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-brand-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl', tone.surface, tone.icon)}><ToolIcon icon={related.icon} size={19}/></span>
+                    return <Link key={related.id} href={related.route} className="group flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-brand-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                        <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg', tone.surface, tone.icon)}><ToolIcon icon={related.icon} size={16}/></span>
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 group-hover:text-brand-ink">{related.name}</span>
-                        <ArrowRight aria-hidden="true" size={15} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
+                        <ArrowRight aria-hidden="true" size={14} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
                     </Link>;
                 })}
-                <Link href={allAppsRoute} className="group flex min-w-0 items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-brand-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-secondary"><LayoutGrid aria-hidden="true" size={19}/></span>
+                <Link href={allAppsRoute} className="group flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-brand-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-secondary"><LayoutGrid aria-hidden="true" size={16}/></span>
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 group-hover:text-brand-ink">All apps</span>
-                    <ArrowRight aria-hidden="true" size={15} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
+                    <ArrowRight aria-hidden="true" size={14} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
                 </Link>
             </div>
         </section>
