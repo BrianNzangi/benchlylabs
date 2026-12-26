@@ -4,17 +4,16 @@ import {FilePlus2, FileOutput, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {claimFileHandoff, type FileActionManifest} from '@/lib/file-router';
@@ -34,6 +33,12 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:from-word',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'word_to_pdf'}), []);
     useEffect(() => { if (flash?.wordToPdfInspection) { setInspection(flash.wordToPdfInspection); process.setData({operation: flash.wordToPdfInspection.operation, capability: flash.wordToPdfInspection.capability}); } }, [flash?.wordToPdfInspection]);
@@ -142,24 +147,6 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
             formId="from-word-form"
             onSubmit={convert}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How Word to PDF works" steps={['Upload a .docx document.', 'Wait while the package is screened for unsafe content.', 'Convert with LibreOffice.', 'Download the rendered PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Page count is measured after rendering, so it appears with the result rather than before conversion.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="Secure DOCX handling" items={['Packages are checked for ZIP abuse, macros, ActiveX and embedded objects.', 'Unsafe XML and network or local-file relationships are rejected.', 'Common text, images, tables, lists, links, headers and footers are preserved.', 'Missing server fonts may be substituted and can shift the layout.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'DOCX only'}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Engine', value: 'LibreOffice'}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Contracts', 'Reports', 'Letters', 'CVs', 'Shareable drafts']}/>
-                <ToolFaq faqs={[
-                    {question: 'Are macros supported?', answer: 'No. Macro-enabled packages and active content are rejected before conversion.'},
-                    {question: 'What happens to embedded objects?', answer: 'Unsafe embedded objects are rejected. Supported images and normal document content are converted.'},
-                    {question: 'Why is the page count only shown after conversion?', answer: 'The PDF page count depends on how LibreOffice lays out the document, so it is measured from the rendered output.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

@@ -57,7 +57,8 @@ it('completes the success state with feedback and share cards', function () {
         ->toContain('ToolShareCard', 'data-tool-result', 'downloadAllUrl')
         ->not->toContain('ToolFeedbackCard')
         ->and($feedback)
-        ->toContain('useForm', "'/tool-feedback'", 'rating', 'aria-pressed', 'fixed bottom-5 right-5', 'Give feedback', 'Hide this button', 'createPortal', 'Thanks for the feedback.')
+        ->toContain('useForm', "'/tool-feedback'", 'rating', 'aria-pressed', 'fixed bottom-5 right-5', 'Give feedback', 'createPortal', 'Thanks for the feedback.')
+        ->not->toContain('Hide this button', 'Help us improve', 'Every note helps us make Benchly Labs')
         ->and($share)
         ->toContain('facebook.com/sharer', 'twitter.com/intent', 'linkedin.com/sharing');
 });

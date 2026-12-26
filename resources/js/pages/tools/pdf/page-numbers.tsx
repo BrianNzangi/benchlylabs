@@ -6,17 +6,16 @@ import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolField, ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
@@ -53,6 +52,12 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
     const fileInput = useRef<HTMLInputElement>(null);
     const selectedPages = useMemo(() => inspection && process.data.scope === 'selected' ? parsePageRange(process.data.selection, inspection.pageCount) : [], [inspection, process.data.scope, process.data.selection]);
     const numberedCount = inspection ? (process.data.scope === 'all' ? inspection.pageCount : selectedPages.length) : 0;
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:page-numbers',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf-page-numbers'}), []);
     useEffect(() => { if (flash?.pageNumbersInspection) { setInspection(flash.pageNumbersInspection); process.setData(data => ({...data, operation: flash.pageNumbersInspection!.operation, capability: flash.pageNumbersInspection!.capability})); } }, [flash?.pageNumbersInspection]);
@@ -170,24 +175,6 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
             formId="page-numbers-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to add page numbers to a PDF" steps={['Upload your PDF.', 'Choose which pages to number.', 'Select the format and position.', 'Choose the starting number and font size.', 'Add the numbers and download your PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Numbers are added as selectable vector text. Existing text, images, links, page sizes and rotations are preserved.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="Positions and formats" items={['Six positions place the number in a page corner or edge centre.', 'Plain numbers, “Page 1”, “1 of N” and “Page 1 of N” are supported.', 'For “of N” formats, N is the number of selected pages.', 'The preview follows your position, format and font size.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Font sizes', value: limits.fontSizes.map(size => `${size} pt`).join(', ')}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Reports', 'Contracts', 'Manuscripts', 'Printed handouts', 'Court filings']}/>
-                <ToolFaq faqs={[
-                    {question: 'Are the numbers selectable text?', answer: 'Yes. Numbers are added as native vector text, not baked into a screenshot.'},
-                    {question: 'What if the PDF already has numbers?', answer: 'The tool adds another number layer. Choose a different position or start from a PDF without existing numbers for a clean result.'},
-                    {question: 'How do mixed page sizes work?', answer: 'Each page keeps its own size and orientation. The number is placed relative to that page.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the numbered PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

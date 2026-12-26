@@ -7,16 +7,15 @@ import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {JpgImageGrid, type JpgGridItem} from '@/components/tools/pdf/jpg-image-grid';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
+import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, JpgToPdfInspection, JpgToPdfLimits, JpgToPdfResult, Seo, Tool} from '@/types';
@@ -25,6 +24,7 @@ type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits:
 type PageSize = 'fit' | 'a4' | 'letter';
 type Orientation = 'auto' | 'portrait' | 'landscape';
 type SortValue = 'name-asc' | 'name-desc' | 'size-asc' | 'size-desc';
+type JpgProcess = {operation: string; capability: string; order: string[]; page_size: PageSize; orientation: Orientation};
 const toolId = 'jpg-to-pdf';
 const sortOptions: {value: SortValue; label: string}[] = [
     {value: 'name-asc', label: 'Name (A–Z)'},
@@ -35,7 +35,7 @@ const sortOptions: {value: SortValue; label: string}[] = [
 
 export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
     const upload = useForm<{files: File[]}>({files: []});
-    const process = useForm<{operation: string; capability: string; order: string[]; page_size: PageSize; orientation: Orientation}>({operation: '', capability: '', order: [], page_size: 'fit', orientation: 'auto'});
+    const process = useForm<JpgProcess>({operation: '', capability: '', order: [], page_size: 'fit', orientation: 'auto'});
     const [inspection, setInspection] = useState<JpgToPdfInspection | null>(flash?.jpgToPdfInspection ?? null);
     const [result, setResult] = useState<JpgToPdfResult | null>(flash?.jpgToPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -48,6 +48,21 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const total = inspection?.totalSize ?? files.reduce((sum, file) => sum + file.size, 0);
     const [previews, setPreviews] = useState<Record<string, string>>({});
     const previewKey = (file: File) => `${file.name}-${file.size}-${file.lastModified}`;
+
+    useToolPersistence<{files: File[]; process: JpgProcess; inspection: JpgToPdfInspection | null; result: JpgToPdfResult | null; sortMode: SortValue | ''}>({
+        storageKey: 'tool:from-jpg',
+        ttlMinutes: limits.ttlMinutes,
+        expiresAt: inspection?.expiresAt ?? result?.expiresAt ?? null,
+        snapshot: files.length > 0 || inspection || result ? {files, process: process.data, inspection, result, sortMode} : null,
+        restore: snapshot => {
+            upload.setData('files', snapshot.files);
+            process.setData(snapshot.process);
+            setInspection(snapshot.inspection);
+            setResult(snapshot.result);
+            setSortMode(snapshot.sortMode);
+            setProgressOpen(Boolean(snapshot.result));
+        },
+    });
 
     useEffect(() => {
         const next: Record<string, string> = {};
@@ -210,24 +225,6 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             formId="from-jpg-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to combine images into a PDF" steps={['Add one or more JPG images.', 'Drag the cards or use Sort to set the page order.', 'Choose the page size and orientation after inspection.', 'Create the PDF and download it.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Press and move your images to set the page order. The first card becomes the first page.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="Order and page size" items={['Every image becomes one page in the PDF.', 'Fit to image keeps the original proportions without adding margins.', 'A4 and Letter place the image on a standard page; orientation controls the page shape.', 'JPEG data is passed through, so images are not recompressed.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'JPG or JPEG'}, {label: 'Images', value: `Up to ${limits.maxImages}`}, {label: 'Per image', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Combined', value: `Up to ${formatFileSize(limits.maxOperationSizeBytes)}`}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Scanned receipts', 'Photo packs', 'Paperwork photos', 'Portfolio pages', 'Application documents']}/>
-                <ToolFaq faqs={[
-                    {question: 'Can I use PNG images?', answer: 'This tool accepts JPG and JPEG only. Convert PNG files to JPG before adding them.'},
-                    {question: 'What happens with mixed image sizes?', answer: 'Each page is created from its own image. Fit to image preserves the original proportions; A4 and Letter standardise the page size.'},
-                    {question: 'Is EXIF rotation applied?', answer: 'Image dimensions are read from the file. Photos that rely on EXIF orientation may need to be rotated in your gallery before conversion.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded images and the PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

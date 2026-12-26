@@ -5,17 +5,16 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
@@ -44,6 +43,12 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
     const selected = useMemo(() => inspection && process.data.scope === 'selected' ? parsePageRange(process.data.selection, inspection.pageCount) : [], [inspection, process.data.scope, process.data.selection]);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:rotate',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_rotate'}), []);
     useEffect(() => { if (flash?.rotateInspection) { setInspection(flash.rotateInspection); process.setData(data => ({...data, operation: flash.rotateInspection!.operation, capability: flash.rotateInspection!.capability})); } }, [flash?.rotateInspection]);
@@ -153,24 +158,6 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
             formId="rotate-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to rotate a PDF" steps={['Upload your PDF.', 'Choose to rotate all pages or selected pages.', 'Pick a rotation direction.', 'Rotate the pages and download your PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Rotating changes the page orientation only. Text, images and links stay intact.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="All pages or selected pages" items={['All pages applies the same rotation to every page in the document.', 'Selected pages rotates only the pages you list, such as 1, 3-5.', 'Use 180° when a page was scanned upside down.', 'The preview shows the chosen rotation without changing the source file.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Rotations', value: '90° left, 90° right, 180°'}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Upside-down scans', 'Landscape tables', 'Phone photos in PDFs', 'Presentation handouts', 'Print-ready pages']}/>
-                <ToolFaq faqs={[
-                    {question: 'Does rotation reduce quality?', answer: 'No. The page orientation changes without rasterizing the content, so text and images keep their original quality.'},
-                    {question: 'Can I rotate a page twice?', answer: 'Yes. Each rotation applies to the current orientation, so two 90° rotations produce a 180° result. Start from the original if you want a clean pass.'},
-                    {question: 'What about mixed page sizes?', answer: 'Every page keeps its own size and orientation. Rotating one page does not resize the others.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the rotated PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

@@ -50,8 +50,21 @@ it('moves feedback into a floating workspace widget with a modal form', function
     $widget = file_get_contents(resource_path('js/components/tools/tool-feedback-widget.tsx'));
 
     expect($widget)
-        ->toContain('ToolFeedbackWidget', 'useForm', "'/tool-feedback'", 'Give feedback', 'Hide this button', 'Send feedback', 'aria-modal="true"', 'fixed bottom-5 right-5')
-        ->toContain('setOpen(true)', 'setSubmitted(true)', 'setHidden(true)', 'aria-pressed');
+        ->toContain('ToolFeedbackWidget', 'useForm', "'/tool-feedback'", 'Give feedback', 'Send feedback', 'aria-modal="true"', 'fixed bottom-5 right-5')
+        ->toContain('setOpen(true)', 'setSubmitted(true)', 'aria-pressed')
+        ->not->toContain('Hide this button', 'Help us improve', 'Every note helps us make Benchly Labs');
+});
+
+it('renders only related tools below the workspace and no supporting content sections', function () {
+    foreach (glob(resource_path('js/pages/tools/pdf/*.tsx')) as $page) {
+        $source = file_get_contents($page);
+
+        expect($source)
+            ->not->toContain('supporting=', 'ToolSupportingShell', 'MergeSupportingContent', 'ToolHowTo', 'ToolFaq', 'tool-supporting-content');
+    }
+
+    expect(file_exists(resource_path('js/components/tools/tool-supporting-content.tsx')))->toBeFalse()
+        ->and(file_exists(resource_path('js/components/tools/pdf/merge-supporting-content.tsx')))->toBeFalse();
 });
 
 it('builds a single-file stage from the drop zone, provider preview and inspection summary', function () {
@@ -101,13 +114,10 @@ it('uses shadcn select primitives for tool selects', function () {
         ->not->toContain('NativeSelect');
 });
 
-it('ships supporting content blocks that use native disclosure elements', function () {
-    $source = file_get_contents(resource_path('js/components/tools/tool-supporting-content.tsx'));
-
-    expect($source)
-        ->toContain('ToolHowTo', 'ToolWhatItDoes', 'ToolLimits', 'ToolUses', 'ToolFaq')
-        ->toContain('<details', '<summary', 'Frequently asked questions')
-        ->toContain('mx-auto max-w-3xl space-y-5');
+it('removes supporting content blocks from tool workspaces', function () {
+    expect(file_exists(resource_path('js/components/tools/tool-supporting-content.tsx')))->toBeFalse()
+        ->and(file_get_contents(resource_path('js/components/tools/tool-workbench.tsx')))
+        ->not->toContain('supporting', 'ToolSupportingShell', 'ToolFaq');
 });
 
 it('uses the shared inline panel for merge and create', function () {

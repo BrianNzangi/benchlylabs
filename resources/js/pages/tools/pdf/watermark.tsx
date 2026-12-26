@@ -6,17 +6,16 @@ import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {cn} from '@/lib/utils';
@@ -53,6 +52,11 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
     const selectedPageSet = useMemo(() => new Set(selectedPages), [selectedPages]);
     const previewFontSize = Math.max(10, process.data.font_size * 0.25);
 
+    useSingleFileToolPersistence({
+        storageKey: 'tool:watermark',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf-watermark'}), []);
     useEffect(() => { if (flash?.watermarkInspection) { setInspection(flash.watermarkInspection); process.setData(data => ({...data, operation: flash.watermarkInspection!.operation, capability: flash.watermarkInspection!.capability})); } }, [flash?.watermarkInspection]);
@@ -182,24 +186,6 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             formId="watermark-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to watermark a PDF" steps={['Upload your PDF.', 'Enter your watermark text.', 'Choose the pages and position.', 'Adjust rotation, size and opacity.', 'Add the watermark and download your PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">The watermark is placed above the existing content. Preview the opacity before sharing a confidential draft.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="Native text, not an image" items={['The watermark is added as selectable native PDF text.', 'Existing text, images, vectors, links, page sizes and rotations are preserved.', 'Rotation helps diagonal watermarks stay readable across a page.', 'Lower opacity keeps document content legible underneath.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Max text', value: `${limits.maxTextLength} characters`}, {label: 'Character set', value: 'Printable ASCII'}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Confidential drafts', 'Internal review copies', 'Client proofs', 'Training material', 'Archive labels']}/>
-                <ToolFaq faqs={[
-                    {question: 'Can I add more than one watermark?', answer: 'Yes, but one pass adds one text watermark. Run the tool on the output again if you need a second watermark.'},
-                    {question: 'Will the watermark hurt readability?', answer: 'Use lower opacity and a corner position to keep the document readable. Center diagonal watermarks are stronger.'},
-                    {question: 'Is the watermark an image?', answer: 'No. It is added as native PDF text, so it stays sharp at any zoom level and remains selectable.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the watermarked PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

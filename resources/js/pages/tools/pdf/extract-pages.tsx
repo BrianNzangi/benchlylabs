@@ -5,11 +5,9 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
@@ -19,6 +17,7 @@ import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, ExtractPagesResult, Seo, SplitInspection, Tool} from '@/types';
 
@@ -36,6 +35,12 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, file
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
     const selected = useMemo(() => inspection ? parsePageRange(process.data.selection, inspection.pageCount) : [], [inspection, process.data.selection]);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:extract-pages',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_extract_pages'}), []);
     useEffect(() => { if (flash?.extractPagesInspection) { setInspection(flash.extractPagesInspection); process.setData({operation: flash.extractPagesInspection.operation, capability: flash.extractPagesInspection.capability, selection: ''}); } }, [flash?.extractPagesInspection]);
@@ -134,24 +139,6 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, file
             formId="extract-pages-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How extracting pages works" steps={['Upload your PDF.', 'Enter the pages to extract (for example 1, 3-5).', 'Review the selected page count.', 'Extract the pages and download a new PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Only the pages you list are kept in the new PDF.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="What extraction does" items={['Copies the selected pages into a new PDF, in the order they appear in the source.', 'Leaves the original document untouched.', 'Supports single pages and ranges such as 1,3-5,8.', 'Preserves the original text, images and page sizes.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Range syntax', value: '1,3-5,8'}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Pulling out chapters', 'Saving a single page', 'Building handouts', 'Extracting signed pages', 'Splitting by topic']}/>
-                <ToolFaq faqs={[
-                    {question: 'Is the page order preserved?', answer: 'Yes. Selected pages keep their original order inside the source document.'},
-                    {question: 'Does extraction reduce quality?', answer: 'No. Pages are copied without rasterizing, so text and images keep their original quality.'},
-                    {question: 'Can I extract from an encrypted PDF?', answer: 'Unlock the PDF first with Unlock PDF. Protected files are rejected before extraction.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the extracted PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

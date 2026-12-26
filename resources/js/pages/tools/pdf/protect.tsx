@@ -5,17 +5,16 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolField, ToolInlineNotice, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -36,6 +35,13 @@ export default function Protect({tool, relatedTools, seo, ads, limits, fileActio
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:protect',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+        sanitizeProcess: data => ({...data, password: '', password_confirmation: ''}),
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_protect'}), []);
     useEffect(() => {
@@ -182,25 +188,6 @@ export default function Protect({tool, relatedTools, seo, ads, limits, fileActio
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             privacyNote="Passwords are used only for processing and are never stored or logged."
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How PDF protection works" steps={['Upload your PDF.', 'Choose a password of at least 8 characters.', 'Confirm the same password.', 'Protect the PDF with AES-256 encryption.', 'Download the protected PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Keep the password somewhere safe. It cannot be recovered from the protected file.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="What AES-256 protection does" items={['Requires the password to open the protected PDF.', 'Encrypts the document with AES-256, a strong industry-standard algorithm.', 'Leaves the original file on your device untouched.', 'Never stores or logs the password on the server.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Encryption', value: 'AES-256'}, {label: 'Password', value: '8+ characters'}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Confidential reports', 'Client documents', 'HR files', 'Financial records', 'Private drafts']}/>
-                <ToolFaq faqs={[
-                    {question: 'What happens if I lose the password?', answer: 'The password cannot be recovered from the encrypted file. Keep a copy in a password manager before sharing the PDF.'},
-                    {question: 'Can I remove the protection later?', answer: 'Yes. Use Unlock PDF with the same password to create an unprotected copy.'},
-                    {question: 'Are document permissions changed?', answer: 'The protected file requires the password to open. Editing and printing permissions follow the encryption profile applied by the tool.'},
-                    {question: 'Can I protect an already encrypted PDF?', answer: 'Unlock the PDF first. Protected or encrypted inputs are rejected before the encryption step.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the protected PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

@@ -5,17 +5,16 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -35,6 +34,13 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:unlock',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+        sanitizeProcess: data => ({...data, password: ''}),
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_unlock'}), []);
     useEffect(() => {
@@ -157,24 +163,6 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             privacyNote="Passwords are used only for processing and are never stored or logged."
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How unlocking works" steps={['Upload the protected PDF.', 'Enter the password you already know.', 'Remove the protection.', 'Download the unlocked PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Use this tool only for documents you own or are authorised to open.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="What unlocking does" items={['Creates a copy without the open password.', 'Keeps the pages, text, images and links unchanged.', 'Leaves the protected original on your device untouched.', 'Never stores or logs the password used for processing.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Password', value: 'The current password'}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Your own archived PDFs', 'Documents from your employer', 'Old invoices', 'Personal scans', 'Backup copies']}/>
-                <ToolFaq faqs={[
-                    {question: 'What if I forgot the password?', answer: 'This tool cannot guess or recover a password. Ask the document owner for the correct password before unlocking.'},
-                    {question: 'Does unlocking change document permissions?', answer: 'The unlocked copy opens without the password. Any owner-level permissions applied by the original document are not recreated.'},
-                    {question: 'Is the PDF still protected after unlocking?', answer: 'No. The output is a new unprotected PDF. Protect it again with Protect PDF if you need a password later.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the unlocked PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

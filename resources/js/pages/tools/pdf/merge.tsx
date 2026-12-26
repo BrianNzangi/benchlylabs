@@ -9,9 +9,7 @@ import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {MergeFileGrid} from '@/components/tools/pdf/merge-file-grid';
 import {MergePagesView} from '@/components/tools/pdf/merge-pages-view';
-import {MergeSupportingContent} from '@/components/tools/pdf/merge-supporting-content';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolSegmentedControl} from '@/components/tools/tool-toolbar';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
@@ -20,6 +18,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
+import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, MergeLimits, MergeResult, Seo, Tool} from '@/types';
@@ -52,6 +51,20 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const total = files.reduce((sum, file) => sum + file.size, 0);
     const canMerge = files.length >= limits.minFiles && !form.processing;
     const interstitialVisible = !result && files.length > 0 && stage === 'idle' && !form.processing;
+
+    useToolPersistence<{files: File[]; view: View; sortMode: SortValue | ''; result: MergeResult | null}>({
+        storageKey: 'tool:merge',
+        ttlMinutes: limits.ttlMinutes,
+        expiresAt: result?.expiresAt ?? null,
+        snapshot: files.length > 0 || result ? {files, view, sortMode, result} : null,
+        restore: snapshot => {
+            form.setData('files', snapshot.files);
+            setView(snapshot.view);
+            setSortMode(snapshot.sortMode);
+            setResult(snapshot.result);
+            setProgressOpen(Boolean(snapshot.result));
+        },
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_merge'}), []);
     useEffect(() => { const value = flash?.mergeResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.mergeResult]);
@@ -227,11 +240,6 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             formId="merge-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<MergeSupportingContent limits={limits}/>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

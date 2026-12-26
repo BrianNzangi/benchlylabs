@@ -21,18 +21,14 @@ type Props = PropsWithChildren<{
     onSubmit?: FormEventHandler<HTMLFormElement>;
     privacyTtlMinutes: number;
     privacyNote?: ReactNode;
-    related?: ReactNode;
-    supporting?: ReactNode;
     showResultAd?: boolean;
     toolbarScroll?: boolean;
 }>;
 
-export function ToolWorkbench({title, description, ads, actions, toolbar, sidebar, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, related, supporting, showResultAd = true, toolbarScroll = true, children}: Props) {
+export function ToolWorkbench({title, description, ads, actions, toolbar, sidebar, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, showResultAd = true, toolbarScroll = true, children}: Props) {
     const trailing = <>
         {showResultAd && <div className="mt-8"><AdSlot placement="tool-result" config={ads}/></div>}
         <div className="mt-5"><PrivacyNotice ttlMinutes={privacyTtlMinutes} note={privacyNote}/></div>
-        {supporting && <section className="mt-10">{supporting}</section>}
-        {related && <section className="mt-10">{related}</section>}
     </>;
 
     return <>
@@ -64,12 +60,10 @@ export function ToolWorkbench({title, description, ads, actions, toolbar, sideba
             {sidebar ? <form id={formId} onSubmit={onSubmit} className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
                 {sidebar}
                 <div className="min-w-0 bg-(--background)">
-                    <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
+                    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
                         {workspaceHeader}
                         {children}
-                        {showResultAd && <div className="mt-8"><AdSlot placement="tool-result" config={ads}/></div>}
-                        {supporting && <section className="mt-10">{supporting}</section>}
-                        {related && <section className="mt-10">{related}</section>}
+                        {showResultAd && <div className="sticky bottom-0 z-10 mt-auto bg-(--background) pb-2 pt-8"><AdSlot placement="tool-result" config={ads}/></div>}
                     </div>
                 </div>
             </form> : <>

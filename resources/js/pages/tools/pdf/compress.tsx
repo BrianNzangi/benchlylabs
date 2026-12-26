@@ -4,12 +4,10 @@ import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
@@ -17,6 +15,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {claimFileHandoff, type FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, CompressPdfLimits, CompressPdfResult, Seo, SplitInspection, Tool} from '@/types';
 
@@ -43,6 +42,12 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
     const [retrying, setRetrying] = useState(false);
     const fileInput = useRef<HTMLInputElement>(null);
     const level = levels.find(item => item.value === process.data.compression_level) ?? levels[0];
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:compress',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'compress_pdf'}), []);
     useEffect(() => { const value = flash?.compressPdfInspection; if (value) { setInspection(value); process.setData({operation: value.operation, capability: value.capability, compression_level: 'balanced'}); } }, [flash?.compressPdfInspection]);
@@ -182,24 +187,6 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
             formId="compress-form"
             onSubmit={compress}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to compress a PDF" steps={['Upload your PDF.', 'Choose a compression level.', 'Select Compress PDF.', 'Compare the file sizes.', 'Download the smaller PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Compression keeps the text readable and lowers the size of embedded images. Review the result before sharing it.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="What compression changes" items={['Balanced keeps good quality while shrinking images and redundant data.', 'Strong reduces image quality further for a smaller file.', 'Maximum applies the most aggressive practical image compression.', 'The original file on your device is never modified; you receive a new PDF.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Max pages', value: limits.maxPages}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Email attachments', 'Portal uploads', 'Application forms', 'Archive storage', 'Faster sharing']}/>
-                <ToolFaq faqs={[
-                    {question: 'Will compressing reduce quality?', answer: 'Balanced keeps good quality. Strong and Maximum reduce image quality more aggressively to create a smaller file. Text remains selectable.'},
-                    {question: 'Can I compress the same PDF twice?', answer: 'Yes, but each pass can reduce quality further. Start from the original file when you want to try another level.'},
-                    {question: 'Can I compress an encrypted PDF?', answer: 'Encrypted PDFs must be unlocked first with Unlock PDF. Password-protected files are rejected before compression.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the compressed PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

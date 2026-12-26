@@ -10,16 +10,13 @@ it('renders the merge workbench with the reference toolbar and floating ad', fun
         ->not->toContain('showResultAd={false}', 'ToolPageShell', 'AdRailLayout', 'AdSlot', 'content-inline', 'PrivacyNotice');
 });
 
-it('renders expanded merge guidance with limits and frequently asked questions', function () {
-    $source = file_get_contents(resource_path('js/components/tools/pdf/merge-supporting-content.tsx'));
+it('omits supporting guidance below the merge workspace', function () {
+    $source = file_get_contents(resource_path('js/pages/tools/pdf/merge.tsx'));
 
     expect($source)
-        ->toContain('How to merge PDFs', 'What the merge does', 'Before you merge', 'Common uses', 'ToolFaq')
-        ->toContain("question: 'Can I choose the order of the PDFs?'")
-        ->toContain('limits.maxFiles', 'limits.maxFileSizeBytes', 'limits.maxOperationSizeBytes')
-        ->toContain('/pdf/unlock', '/pdf/rotate', '/pdf/extract-pages', '/pdf/delete-pages')
-        ->toContain('mx-auto max-w-3xl space-y-5')
-        ->not->toContain('sm:grid-cols-2', 'lg:grid-cols-2');
+        ->toContain('ToolWorkbench', 'relatedTools')
+        ->not->toContain('MergeSupportingContent', 'How to merge PDFs', 'supporting=')
+        ->and(file_exists(resource_path('js/components/tools/pdf/merge-supporting-content.tsx')))->toBeFalse();
 });
 
 it('shows the shared merge progress and success panel', function () {
@@ -86,6 +83,41 @@ it('moves standard pdf tool controls into the sidebar and removes the top toolba
         expect($source)
             ->toContain('ToolSidebar', 'sidebar={sidebar}', 'formId="', 'onSubmit=', 'ToolWorkspaceHeader', 'workspaceHeader={workspaceHeader}', 'New task', 'settingsDisabled=')
             ->not->toContain('sidebar={progressOpen ? undefined : sidebar}', 'formId={progressOpen ? undefined :', 'actions={progressOpen', 'toolbar=', 'ToolToolbar', 'ToolSettingsSection');
+    }
+});
+
+it('persists uploaded tool files and state in IndexedDB across refreshes', function () {
+    $persistence = file_get_contents(resource_path('js/lib/tool-persistence.ts'));
+    $multiFile = ['from-jpg', 'merge'];
+    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+
+    expect($persistence)
+        ->toContain("const databaseName = 'benchly-tools'", 'indexedDB.open', 'useToolPersistence', 'useSingleFileToolPersistence', 'expiresAt', 'ttlMinutes', 'removeRecord');
+
+    foreach ($multiFile as $slug) {
+        expect(file_get_contents(resource_path('js/pages/tools/pdf/'.$slug.'.tsx')))
+            ->toContain('useToolPersistence', "storageKey: 'tool:".$slug."'");
+    }
+
+    foreach ($singleFile as $slug) {
+        expect(file_get_contents(resource_path('js/pages/tools/pdf/'.$slug.'.tsx')))
+            ->toContain('useSingleFileToolPersistence', "storageKey: 'tool:".$slug."'");
+    }
+
+    expect(file_get_contents(resource_path('js/pages/tools/pdf/protect.tsx')))->toContain("password: ''", "password_confirmation: ''")
+        ->and(file_get_contents(resource_path('js/pages/tools/pdf/unlock.tsx')))->toContain("password: ''");
+});
+
+it('omits related tools and supporting content and keeps the bottom ad at page end', function () {
+    $workbench = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
+
+    expect($workbench)
+        ->not->toContain('related?: ReactNode', '{related &&', 'supporting?: ReactNode', '{supporting &&')
+        ->toContain('placement="tool-result"', 'min-h-[calc(100vh-3rem)]', 'sticky bottom-0', 'mt-auto');
+
+    foreach (glob(resource_path('js/pages/tools/pdf/*.tsx')) as $page) {
+        expect(file_get_contents($page))
+            ->not->toContain('Related tools', 'relatedTools.length', 'supporting=', 'ToolSupportingShell');
     }
 });
 

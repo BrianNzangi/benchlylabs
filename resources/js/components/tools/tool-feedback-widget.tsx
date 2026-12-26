@@ -19,7 +19,6 @@ export function ToolFeedbackWidget({toolId}: {toolId: string}) {
     const [open, setOpen] = useState(false);
     const [expanded, setExpanded] = useState(false);
     const [pillDismissed, setPillDismissed] = useState(false);
-    const [hidden, setHidden] = useState(false);
     const [submitted, setSubmitted] = useState(false);
 
     useEffect(() => {
@@ -58,16 +57,6 @@ export function ToolFeedbackWidget({toolId}: {toolId: string}) {
         });
     };
 
-    const hide = () => {
-        setHidden(true);
-        setOpen(false);
-        setExpanded(false);
-    };
-
-    if (hidden) {
-        return null;
-    }
-
     if (submitted) {
         return <div className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-lg">
             <CheckCircle2 aria-hidden="true" size={17}/>Thanks for the feedback.
@@ -77,12 +66,8 @@ export function ToolFeedbackWidget({toolId}: {toolId: string}) {
     const modal = open && typeof document !== 'undefined' ? createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-labelledby="tool-feedback-title" className="relative grid w-full max-w-3xl overflow-hidden rounded-2xl border bg-white shadow-2xl md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]" onClick={event => event.stopPropagation()}>
-                <div className="relative hidden flex-col justify-between overflow-hidden bg-brand-soft p-6 md:flex">
+                <div className="relative hidden flex-col justify-center overflow-hidden bg-brand-soft p-6 md:flex">
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-50 [background-image:radial-gradient(circle,var(--brand-secondary-light)_1px,transparent_1px)] [background-size:18px_18px]"/>
-                    <div className="relative flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500 shadow-sm">Help us improve</span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-secondary px-3 py-1.5 text-[11px] font-semibold text-white"><Star aria-hidden="true" size={12} className="fill-current"/>Feedback</span>
-                    </div>
                     <div className="relative mx-auto w-full max-w-[224px] rounded-xl border bg-white p-4 shadow-sm">
                         <div className="flex items-center gap-2">
                             <span className="size-6 rounded-md bg-brand-secondary"/>
@@ -97,7 +82,6 @@ export function ToolFeedbackWidget({toolId}: {toolId: string}) {
                         </div>
                         <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-primary px-3 py-1.5 text-[11px] font-semibold text-white"><Message01 aria-hidden="true" size={14}/>Tell us what matters</div>
                     </div>
-                    <p className="relative text-xs leading-5 text-slate-600">Every note helps us make Benchly Labs faster, clearer and easier to use.</p>
                 </div>
 
                 <div className="relative p-5 sm:p-7">
@@ -149,8 +133,7 @@ export function ToolFeedbackWidget({toolId}: {toolId: string}) {
                     {form.errors.rating && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{form.errors.rating}</p>}
                     {form.errors.tool && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{form.errors.tool}</p>}
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <button type="button" onClick={hide} className="text-xs font-medium text-slate-500 underline-offset-2 transition-colors hover:text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Hide this button</button>
+                    <div className="mt-4 flex justify-end">
                         <Button type="button" onClick={submit} disabled={!form.data.rating || form.processing} className="shrink-0">
                             <Send aria-hidden="true" size={15}/>{form.processing ? 'Sending…' : 'Send feedback'}
                         </Button>

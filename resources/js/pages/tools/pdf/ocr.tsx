@@ -5,11 +5,9 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
@@ -18,6 +16,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, OcrPdfInspection, OcrPdfLimits, OcrPdfResult, Seo, Tool} from '@/types';
 
@@ -40,6 +39,12 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:ocr',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'ocr_pdf'}), []);
     useEffect(() => {
@@ -166,24 +171,6 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
             formId="ocr-form"
             onSubmit={run}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to make a scanned PDF searchable" steps={['Upload your PDF.', 'Review how much of the document needs OCR.', 'Choose the OCR language when more than one is available.', 'Run OCR and download the searchable PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">OCR adds a text layer above the original page image, so the document looks the same and becomes searchable.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="What OCR changes" items={['Adds selectable, searchable text to scanned pages.', 'Leaves pages that already contain text intact.', 'Keeps the original page appearance and images.', 'Creates a new PDF; the uploaded file is untouched.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Max pages', value: limits.maxPages}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Scanned contracts', 'Archived paperwork', 'Searchable reports', 'Recipe collections', 'Old books']}/>
-                <ToolFaq faqs={[
-                    {question: 'What if the PDF already has text?', answer: 'Existing text stays intact. OCR focuses on pages that still need a text layer and can improve scanned areas.'},
-                    {question: 'How accurate is OCR on a poor scan?', answer: 'Accuracy depends on resolution, contrast and page skew. Clean, straight scans at a reasonable resolution produce the best results.'},
-                    {question: 'Is there a page limit?', answer: `Yes. OCR processes up to ${limits.maxPages} pages per document in one run.`},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the searchable PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

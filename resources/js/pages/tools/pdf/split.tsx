@@ -5,11 +5,9 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
@@ -19,6 +17,7 @@ import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, Seo, SplitInspection, SplitLimits, SplitResult, Tool} from '@/types';
 
@@ -43,6 +42,12 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:split',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_split'}), []);
     useEffect(() => { if (flash?.splitInspection) { setInspection(flash.splitInspection); process.setData(data => ({...data, operation: flash.splitInspection!.operation, capability: flash.splitInspection!.capability, ranges: [{from: 1, to: flash.splitInspection!.pageCount}]})); } }, [flash?.splitInspection]);
@@ -162,24 +167,6 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
             formId="split-form"
             onSubmit={split}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to split a PDF" steps={['Upload your PDF.', 'Choose to extract pages, split by ranges, or split every page.', 'Configure the split.', 'Split the PDF and download the results.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Every output is a new PDF. Your original file on your device is never modified.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="Extract, ranges or every page" items={['Extract pages keeps the pages you list together in one new PDF.', 'Split by ranges creates one PDF per range, in the order you add them.', 'Every page creates a separate PDF for each page in the document.', 'All pages keep their original size, orientation and content.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Max outputs', value: limits.maxOutputs}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Chapter splitting', 'Separating scans', 'Sharing single pages', 'Turning in assignments', 'Splitting reports']}/>
-                <ToolFaq faqs={[
-                    {question: 'Does splitting keep the page order?', answer: 'Yes. Pages keep their original order inside each output, and ranges are processed in the order you add them.'},
-                    {question: 'Will I get a ZIP file?', answer: 'Single-page results download as a PDF. When more than one PDF is created, Download all packages them together.'},
-                    {question: 'Can I split an encrypted PDF?', answer: 'Encrypted PDFs must be unlocked first with Unlock PDF. The split request is rejected for protected files.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and every output PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

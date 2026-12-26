@@ -4,9 +4,7 @@ import {Download, PencilLine, RotateCcw, X} from '@/components/icons';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolFaq} from '@/components/tools/tool-supporting-content';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {CreatePdfCanvas} from '@/components/tools/pdf/create-pdf-canvas';
 import {CreatePdfInspector} from '@/components/tools/pdf/create-pdf-inspector';
@@ -280,34 +278,6 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
             </div>}
             toolbar={result ? undefined : <CreatePdfToolbar canUndo={editor.canUndo} canRedo={editor.canRedo} hasSelection={Boolean(selectedElement)} zoom={editor.zoom} elementCount={elementCount} snapEnabled={snapEnabled} onAddElement={addElement} onAddImage={() => imageInput.current?.click()} onUndo={editor.undo} onRedo={editor.redo} onZoomIn={editor.zoomIn} onZoomOut={editor.zoomOut} onFit={editor.fitZoom} onDelete={() => { if (selection) editor.removeElement(selection.pageIndex, selection.elementId); }} onApplyLayout={layout => editor.applyLayout(layout, activePage)} onToggleSnap={() => setSnapEnabled(value => !value)}/>}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<>
-                <div className="grid gap-5 sm:grid-cols-2">
-                    <section className="rounded-lg bg-brand-soft p-5">
-                        <h2 className="font-semibold">How to create a PDF</h2>
-                        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-slate-600">
-                            <li>Start with a blank page or add more pages.</li>
-                            <li>Add text, shapes, images, highlights or a checkmark.</li>
-                            <li>Drag and resize elements to lay out the document.</li>
-                            <li>Download your finished PDF.</li>
-                        </ol>
-                    </section>
-                    <section className="rounded-lg bg-emerald-50 p-5">
-                        <h2 className="font-semibold">Private by design</h2>
-                        <p className="mt-2 text-sm leading-6 text-slate-600">The document and images are uploaded only when you download. Nothing is uploaded while you edit.</p>
-                    </section>
-                </div>
-                <ToolFaq faqs={[
-                    {question: 'Is there a page limit?', answer: `Yes. A document can contain up to ${limits.maxPages} pages in one export.`},
-                    {question: 'Can I add images to a page?', answer: 'Yes. Add a JPG or PNG image to any page, then drag and resize it. Images are checked before the PDF is created.'},
-                    {question: 'Is my document uploaded while I edit?', answer: 'No. Editing happens in your browser. The document and images are uploaded only when you choose to create the PDF.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded images and the generated PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                    {question: 'Can I move an element to another page?', answer: 'Yes. Select the element and move it to another page. You can also copy it and paste it onto a different page.'},
-                ]}/>
-            </>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
             toolbarScroll={false}
         >
             {result ? <ToolProgressPanel

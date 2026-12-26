@@ -81,6 +81,13 @@ New `resources/js/components/tools/tool-workspace-header.tsx`:
 - Re-ran affected tests (21 passed, 396 assertions), Pint and the production build.
 - Tool app bar reduced from 64px to 48px, logo aligned to the left edge, theme switcher moved to the far right after header actions, and sidebar/workspace sticky offsets updated from 64px to 48px. Headless check confirmed sidebar sticks at `top: 48` after scrolling.
 
+## Follow-up: supporting content removed
+
+- Removed How-to, What-it-does, limits, uses and FAQ supporting sections from all 16 PDF tool pages, including Create PDF and Merge PDF.
+- Removed `ToolSupportingShell`, `ToolHowTo`, `ToolWhatItDoes`, `ToolLimits`, `ToolUses`, `ToolFaq` and `MergeSupportingContent` components.
+- Removed the `supporting` prop from `ToolWorkbench`. Related tools remain below the workspace.
+- Long-form guidance will live in blog/help pages instead.
+
 ## Limitations and deviations
 
 - Create PDF and document generator pages were not changed.

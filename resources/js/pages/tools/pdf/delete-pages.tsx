@@ -5,11 +5,9 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
@@ -19,6 +17,7 @@ import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, DeletePagesResult, Seo, SplitInspection, Tool} from '@/types';
 
@@ -36,6 +35,12 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
     const deleted = useMemo(() => inspection ? parsePageRange(process.data.selection, inspection.pageCount) : [], [inspection, process.data.selection]);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:delete-pages',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
     const remaining = inspection ? inspection.pageCount - deleted.length : 0;
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_delete_pages'}), []);
@@ -136,24 +141,6 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
             formId="delete-pages-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to delete PDF pages" steps={['Upload your PDF.', 'Enter the pages to delete (for example 2 or 4-6).', 'Review the deleted and remaining counts.', 'Delete the pages and download a new PDF.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Your original PDF is never modified. You always receive a new file.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="What deleting pages does" items={['Removes only the pages you list and keeps every other page in order.', 'Creates a new PDF; the file on your device is untouched.', 'Supports single pages and ranges such as 2,4-6.', 'Requires at least one page to remain in the document.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Range syntax', value: '1,3-5,8'}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Removing blank pages', 'Dropping cover sheets', 'Trimming drafts', 'Removing duplicates', 'Preparing submissions']}/>
-                <ToolFaq faqs={[
-                    {question: 'Can I recover a deleted page?', answer: 'Yes. The original file is unchanged, so upload it again and delete a different selection.'},
-                    {question: 'Is the original file modified?', answer: 'No. The tool always creates a new PDF and leaves the source file on your device untouched.'},
-                    {question: 'Can I delete pages from an encrypted PDF?', answer: 'Unlock the PDF first with Unlock PDF. Protected files are rejected before the page removal step.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the new PDF are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

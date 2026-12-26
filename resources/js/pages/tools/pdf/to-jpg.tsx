@@ -5,11 +5,9 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
@@ -19,6 +17,7 @@ import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, PdfToJpgLimits, PdfToJpgResult, Seo, SplitInspection, Tool} from '@/types';
 
@@ -46,6 +45,12 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     const overLimit = pages.length > limits.maxRenderPages;
     const allUnavailable = Boolean(inspection && inspection.pageCount > limits.maxRenderPages);
     const quality = qualities.find(item => item.value === process.data.quality) ?? qualities[0];
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:to-jpg',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_to_jpg'}), []);
     useEffect(() => { if (flash?.pdfToJpgInspection) { setInspection(flash.pdfToJpgInspection); process.setData({operation: flash.pdfToJpgInspection.operation, capability: flash.pdfToJpgInspection.capability, page_mode: flash.pdfToJpgInspection.pageCount > limits.maxRenderPages ? 'selected' : 'all', selected_pages: '', quality: 'standard'}); } }, [flash?.pdfToJpgInspection]);
@@ -153,24 +158,6 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             formId="to-jpg-form"
             onSubmit={convert}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to convert a PDF to JPG" steps={['Upload your PDF.', 'Choose all pages or select specific pages.', 'Choose image quality.', 'Convert to JPG.', 'Download your JPG or ZIP file.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">A single page downloads as a JPG. Multiple pages download together in a ZIP archive.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="All pages or selected pages" items={['All pages renders every page in the PDF.', 'Selected pages renders only the pages you list, such as 1,3-5,8.', 'Standard quality creates smaller images; High keeps more detail.', 'The original PDF on your device is never modified.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Max images', value: limits.maxRenderPages}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Presentation slides', 'Social media previews', 'Website thumbnails', 'Design references', 'Sharing single pages']}/>
-                <ToolFaq faqs={[
-                    {question: 'What resolution do the JPGs use?', answer: 'Pages are rendered at a practical screen resolution. High quality keeps more detail and produces larger image files.'},
-                    {question: 'Is transparency preserved?', answer: 'JPG does not support transparency. Transparent areas are filled with a solid background on the rendered page.'},
-                    {question: 'Why is there a page limit?', answer: `Rendering is limited to ${limits.maxRenderPages} pages per run. For larger documents, convert the pages in smaller groups.`},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the JPG or ZIP output are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

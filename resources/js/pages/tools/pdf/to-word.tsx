@@ -5,17 +5,16 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -48,6 +47,12 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
+
+    useSingleFileToolPersistence({
+        storageKey: 'tool:to-word',
+        ttlMinutes: limits.ttlMinutes,
+        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+    });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_to_word'}), []);
     useEffect(() => {
@@ -186,25 +191,6 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
             formId="to-word-form"
             onSubmit={convert}
             privacyTtlMinutes={limits.ttlMinutes}
-            supporting={<ToolSupportingShell>
-                <ToolHowTo title="How to convert a PDF to Word" steps={['Upload your PDF.', 'Review the document type and OCR requirement.', 'Choose an OCR language when it is required.', 'Convert to Word and download the DOCX.']}>
-                    <p className="mt-3 text-md leading-6 text-slate-500">Native text becomes editable paragraphs. Scanned pages are read with OCR first.</p>
-                </ToolHowTo>
-                <ToolWhatItDoes title="What editable means" items={['Text becomes Word paragraphs and runs that you can edit.', 'Simple tables, lists and page sizes are preserved where confidently detected.', 'Native images are carried over when they can be extracted safely.', 'Complex columns, forms and exact typography may need adjustment in Word.']}/>
-                <ToolLimits items={[{label: 'Format', value: 'PDF only'}, {label: 'Max pages', value: limits.maxPages}, {label: 'Per file', value: `Up to ${formatFileSize(limits.maxFileSizeBytes)}`}, {label: 'Files deleted', value: `After ${limits.ttlMinutes} minutes`}]}/>
-                <ToolUses uses={['Editing reports', 'Reusing text', 'Updating contracts', 'Turning scans into drafts', 'Reformatting documents']}/>
-                <ToolFaq faqs={[
-                    {question: 'Will the fonts match exactly?', answer: 'Word substitutes fonts that are not available. Choose a similar font in Word to restore the intended look.'},
-                    {question: 'Are tables preserved?', answer: 'Simple tables are rebuilt as Word tables. Complex merged cells and decorative layouts may need manual cleanup.'},
-                    {question: 'What happens to images?', answer: 'Native images that can be extracted safely are included. Scanned page images are represented by their OCR text.'},
-                    {question: 'How accurate is OCR?', answer: 'Accuracy depends on scan quality. Clean, straight pages produce the best text. Review the DOCX before sharing it.'},
-                    {question: 'When are my files deleted?', answer: `Uploaded copies and the DOCX are removed from private temporary storage after ${limits.ttlMinutes} minutes.`},
-                ]}/>
-            </ToolSupportingShell>}
-            related={relatedTools.length > 0 ? <>
-                <h2 className="text-2xl font-bold">Related tools</h2>
-                <div className="mt-5"><ToolGrid tools={relatedTools}/></div>
-            </> : undefined}
         >
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}

@@ -27,6 +27,12 @@ Feedback is now a floating bottom-right widget on the PDF tool workspaces:
 - `pnpm run build`: passed (client + SSR).
 - Headless Chrome check on `/pdf/merge`: collapsed CTA shown bottom right, hover expands to `Give feedback` with collapse control, click opens `role="dialog"` with body scroll locked.
 
+## Follow-up changes
+
+- Removed `Hide this button`, the `Help us improve` and `Feedback` badges, and the `Every note helps us make Benchly Labs…` helper line from the feedback modal.
+- Modal now closes through the X, backdrop or Escape; the collapse control remains on the floating pill.
+- Affected test suite after cleanup: 56 passed, 1,161 assertions.
+
 ## Limitations and deviations
 
 - Document generator pages are not ToolWorkbench pages and were not changed.
