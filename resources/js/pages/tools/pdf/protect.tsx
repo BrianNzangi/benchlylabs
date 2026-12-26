@@ -131,13 +131,14 @@ export default function Protect({tool, relatedTools, seo, ads, limits, fileActio
     /> : <ToolSidebar
         title={tool.name}
         description="Add password protection to a PDF with AES-256 encryption."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Passwords are used only for processing and are never stored or logged. Files are deleted after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -163,7 +164,7 @@ export default function Protect({tool, relatedTools, seo, ads, limits, fileActio
                     </div>
                 </ToolField>
             </div>
-            <p className="mt-3 text-xs leading-5 text-slate-500">Use at least 8 characters. You will need this password to open the protected PDF.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Use at least 8 characters. You will need this password to open the protected PDF.</p>
             {passwordTooShort && <ToolInlineNotice tone="red" className="mt-3">Use at least 8 characters.</ToolInlineNotice>}
             {passwordsMismatch && <ToolInlineNotice tone="red" className="mt-3">The passwords do not match.</ToolInlineNotice>}
             <div className="mt-3"><ToolSummaryLine>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} will be protected with AES-256 encryption.</ToolSummaryLine></div>

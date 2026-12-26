@@ -7,6 +7,7 @@ type Props = {
     title: string;
     icon: string;
     summary?: ReactNode;
+    emptyTitle?: string;
     emptySummary?: ReactNode;
     busy?: boolean;
     busyLabel?: string;
@@ -23,6 +24,7 @@ export function ToolWorkspaceHeader({
     title,
     icon,
     summary,
+    emptyTitle = 'Add a PDF to start',
     emptySummary = 'Takes PDF · add one file',
     busy = false,
     busyLabel,
@@ -52,20 +54,20 @@ export function ToolWorkspaceHeader({
     const boundedProgress = progress == null ? null : Math.max(4, Math.min(100, progress));
     const progressPercent = progress == null ? null : Math.max(0, Math.min(100, Math.round(progress)));
     const empty = !busy && !hasTask;
-    const heading = empty ? 'Add files to start' : busy ? busyLabel ?? `${title}…` : title;
+    const heading = empty ? emptyTitle : busy ? busyLabel ?? `${title}…` : title;
     const subtitle = empty ? emptySummary : busy ? progressPercent != null ? `${progressPercent}%` : <>{detail}{detail ? ' · ' : ''}{elapsed}s elapsed</> : summary;
 
     return <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border-2 bg-white shadow-lg">
-        <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:px-5">
-            <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', empty ? 'bg-brand-soft text-brand-secondary' : 'bg-brand-soft text-brand-ink')}>
-                {empty ? <Upload aria-hidden="true" size={18}/> : busy ? <LoaderCircleIcon aria-hidden="true" size={19} className="animate-spin"/> : <ToolIcon icon={icon} size={19}/>}
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
+            <span className={cn('grid size-11 shrink-0 place-items-center rounded-full', empty ? 'bg-brand-soft text-brand-secondary' : 'bg-brand-soft text-brand-ink')}>
+                {empty ? <Upload aria-hidden="true" size={20}/> : busy ? <LoaderCircleIcon aria-hidden="true" size={20} className="animate-spin"/> : <ToolIcon icon={icon} size={20}/>}
             </span>
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <h2 className="truncate text-base font-bold text-brand-heading">{heading}</h2>
-                    {!busy && !empty && summary && <span className="truncate text-xs text-slate-500">{summary}</span>}
+                    <h2 className="truncate text-lg font-bold text-brand-heading">{heading}</h2>
+                    {!busy && !empty && summary && <span className="truncate text-sm text-slate-500">{summary}</span>}
                 </div>
-                {subtitle && <p className="mt-0.5 truncate text-xs text-slate-500 sm:text-sm">{subtitle}</p>}
+                {subtitle && <p className="mt-0.5 truncate text-sm text-slate-500 sm:text-base">{subtitle}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 {busy ? <>

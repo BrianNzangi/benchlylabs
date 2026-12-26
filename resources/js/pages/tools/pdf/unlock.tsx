@@ -117,13 +117,14 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
     /> : <ToolSidebar
         title={tool.name}
         description="Remove password protection when you know the correct password."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Passwords are used only for processing and are never stored or logged. Files are deleted after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">

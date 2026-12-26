@@ -98,13 +98,14 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
     /> : <ToolSidebar
         title={tool.name}
         description="Remove pages you no longer need and download a new PDF."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -118,7 +119,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
         {inspection && <ToolSidebarSection title="Pages to delete" description="Enter single pages or ranges separated by commas.">
             <label htmlFor="delete-selection" className="sr-only">Pages to delete</label>
             <input id="delete-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="2,4-6" className="w-full rounded-lg border px-3 py-2"/>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
             {remaining === 0 && <ToolInlineNotice tone="red" className="mt-3">You must keep at least one page in the PDF. Change the selection before deleting.</ToolInlineNotice>}
             <div className="mt-3"><ToolSummaryLine tone={remaining === 0 ? 'red' : 'brand'}>{deleted.length} {deleted.length === 1 ? 'page' : 'pages'} will be deleted, leaving {remaining}.</ToolSummaryLine></div>
         </ToolSidebarSection>}

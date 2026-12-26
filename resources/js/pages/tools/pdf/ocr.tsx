@@ -128,13 +128,14 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
     /> : <ToolSidebar
         title={tool.name}
         description="Make scanned PDF text searchable and selectable."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -149,7 +150,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
             <ToolInlineNotice icon={<ScanText size={18}/>}>{statusCopy[inspection.textStatus]}</ToolInlineNotice>
             {inspection.languages.length > 1
                 ? <div className="mt-3"><ToolSelectField label="OCR language" id="ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/></div>
-                : <p className="mt-3 text-xs leading-5 text-slate-500">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p>}
+                : <p className="mt-3 text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p>}
             <div className="mt-3"><ToolSummaryLine>{inspection.pagesNeedingOcr} {inspection.pagesNeedingOcr === 1 ? 'page' : 'pages'} will receive a text layer in {languageLabel}.</ToolSummaryLine></div>
         </ToolSidebarSection>}
     </ToolSidebar>;

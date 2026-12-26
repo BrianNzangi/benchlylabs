@@ -113,13 +113,14 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
     /> : <ToolSidebar
         title={tool.name}
         description="Extract pages or split a PDF into separate files."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -135,7 +136,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
             {mode === 'extract' && <div className="mt-4">
                 <label htmlFor="selection" className="text-sm font-medium">Pages to extract</label>
                 <input id="selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1, 3-5, 8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
-                <p className="mt-1 text-xs leading-5 text-slate-500">Enter pages from 1–{inspection.pageCount}, separated by commas. {extractedCount} {extractedCount === 1 ? 'page' : 'pages'} selected.</p>
+                <p className="mt-1 text-sm leading-6 text-slate-600">Enter pages from 1–{inspection.pageCount}, separated by commas. {extractedCount} {extractedCount === 1 ? 'page' : 'pages'} selected.</p>
             </div>}
             {mode === 'ranges' && <div className="mt-4 space-y-3">
                 {process.data.ranges.map((range, index) => <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">

@@ -125,13 +125,14 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
     /> : <ToolSidebar
         title={tool.name}
         description="Add a controlled text watermark without rasterizing your PDF."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -152,7 +153,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                 {process.data.scope === 'selected' && <div className="mt-3">
                     <label htmlFor="watermark-selection" className="text-sm font-medium">Pages to watermark</label>
                     <input id="watermark-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
                 </div>}
             </ToolSidebarSection>
             <ToolSidebarSection title="Position">

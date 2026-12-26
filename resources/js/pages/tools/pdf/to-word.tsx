@@ -148,13 +148,14 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
     /> : <ToolSidebar
         title={tool.name}
         description="Convert native, scanned, and mixed PDFs into editable Word documents."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -169,7 +170,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, fileAct
             <ToolInlineNotice icon={inspection.ocrRequired ? <ScanText size={18}/> : <FileType2 size={18}/>}>{descriptions[inspection.documentType]}</ToolInlineNotice>
             {showLanguage
                 ? <div className="mt-3"><ToolSelectField label="OCR language" id="word-ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/></div>
-                : inspection.ocrRequired ? <p className="mt-3 text-xs leading-5 text-slate-500">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p> : null}
+                : inspection.ocrRequired ? <p className="mt-3 text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p> : null}
             <div className="mt-3"><ToolSummaryLine>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} → DOCX{inspection.ocrRequired ? ` · OCR in ${languageLabel}` : ''}</ToolSummaryLine></div>
         </ToolSidebarSection>}
     </ToolSidebar>;

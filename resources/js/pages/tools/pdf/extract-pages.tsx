@@ -97,13 +97,14 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, file
     /> : <ToolSidebar
         title={tool.name}
         description="Save selected pages as a new PDF. Your original stays untouched."
+        empty={!inspection && !upload.data.file}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -117,7 +118,7 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, file
         {inspection && <ToolSidebarSection title="Pages to extract" description="Enter single pages or ranges separated by commas.">
             <label htmlFor="extract-selection" className="sr-only">Pages to extract</label>
             <input id="extract-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5" className="w-full rounded-lg border px-3 py-2"/>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
             <div className="mt-3"><ToolSummaryLine>{selected.length} {selected.length === 1 ? 'page' : 'pages'} will be extracted into a new PDF.</ToolSummaryLine></div>
         </ToolSidebarSection>}
     </ToolSidebar>;

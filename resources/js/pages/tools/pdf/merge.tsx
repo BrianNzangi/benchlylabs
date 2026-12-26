@@ -265,6 +265,9 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         onDeleteFiles={reset}
     /> : <ToolSidebar
         title={tool.name}
+        empty={files.length === 0}
+        emptyTitle="Add two files to start"
+        emptyDescription={`Merge PDF works on PDF files. Add at least ${limits.minFiles} to begin. Your settings appear here once a file is in.`}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={form.processing || Boolean(result)}
@@ -272,7 +275,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             {files.length === 0
                 ? <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={form.processing}>Add PDF files</ToolSidebarPrimaryButton>
                 : <ToolSidebarPrimaryButton type="submit" disabled={!canMerge || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>}
-            {files.length === 0 && <p className="text-xs leading-5 text-slate-500">Add at least {limits.minFiles} PDFs to begin. You can also drop them into the workspace.</p>}
+            
             {files.length > 0 && <>
                 <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={form.processing || Boolean(result)}><Plus aria-hidden="true" size={15}/>Add files</ToolSidebarSecondaryButton>
                 <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={form.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
@@ -303,6 +306,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        emptyTitle="Add two files to start"
         emptySummary={`Takes PDF · add ${limits.minFiles} or more`}
         hasTask={files.length > 0}
         summary={files.length > 0 ? `${files.length} ${files.length === 1 ? 'file' : 'files'} · ${formatFileSize(total)}` : undefined}

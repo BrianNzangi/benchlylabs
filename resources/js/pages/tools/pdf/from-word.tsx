@@ -101,13 +101,16 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
     /> : <ToolSidebar
         title={tool.name}
         description="Convert a DOCX document into a searchable PDF while preserving its layout."
+        empty={!inspection && !upload.data.file}
+        emptyTitle="Add a Word document to start"
+        emptyDescription="Word to PDF works on DOCX documents. Your settings appear here once a file is in."
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose DOCX</ToolSidebarPrimaryButton>
-                <p className="text-xs leading-5 text-slate-500">Add a Word document to start. Settings appear here once the file is ready.</p>
+                
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
@@ -133,6 +136,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        emptyTitle="Add a Word document to start"
         emptySummary="Takes DOCX · add one file"
         hasTask={Boolean(inspection)}
         summary={inspection ? `${inspection.characterCount.toLocaleString()} characters` : undefined}

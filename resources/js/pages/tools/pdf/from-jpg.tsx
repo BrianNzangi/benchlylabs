@@ -171,6 +171,9 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     /> : <ToolSidebar
         title={tool.name}
         description="Arrange JPG images in your preferred order and combine them into one PDF."
+        empty={itemCount === 0}
+        emptyTitle="Add JPG images to start"
+        emptyDescription="JPG to PDF works on JPG and JPEG images. Your settings appear here once a file is in."
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={upload.processing || process.processing || Boolean(result)}
@@ -178,7 +181,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             {itemCount === 0
                 ? <>
                     <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Add JPG images</ToolSidebarPrimaryButton>
-                    <p className="text-xs leading-5 text-slate-500">Add one or more JPG images to start. You can also drop them into the workspace.</p>
+                    
                 </>
                 : <>
                     <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
@@ -210,6 +213,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        emptyTitle="Add JPG images to start"
         emptySummary="Takes JPG or JPEG · add one or more"
         hasTask={itemCount > 0}
         summary={itemCount > 0 ? `${itemCount} ${itemCount === 1 ? 'image' : 'images'} · ${formatFileSize(total)}` : undefined}
