@@ -30,7 +30,7 @@ it('lists feedback newest first with filters and a summary', function () {
         ->where('feedback.data.0.tool', 'merge-pdf')
         ->where('summary.total', 2)
         ->where('summary.average', 3.5)
-        ->has('tools', 16));
+        ->has('tools', 19));
 
     $this->actingAs($this->admin)->get('/admin/feedback?rating=5')->assertInertia(fn (Assert $page) => $page
         ->has('feedback.data', 1)

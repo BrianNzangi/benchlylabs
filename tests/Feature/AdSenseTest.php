@@ -1,9 +1,17 @@
 <?php
 
-it('loads the adsense library from the document head', function () {
+it('does not hardcode the adsense library into the document head', function () {
     $this->get('/')
         ->assertOk()
-        ->assertSee('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7762839935165975"', false)
-        ->assertSee('crossorigin="anonymous"', false)
-        ->assertSee('data-benchly-adsense="true"', false);
+        ->assertDontSee('pagead2.googlesyndication.com', false)
+        ->assertDontSee('adsbygoogle.js', false);
+});
+
+it('loads adsense from the consent-aware ad slot when a unit renders', function () {
+    $source = file_get_contents(resource_path('js/components/ads/ad-slot.tsx'));
+
+    expect($source)
+        ->toContain('ADSENSE_SCRIPT')
+        ->toContain('loadAdsense')
+        ->toContain("consent !== 'granted'");
 });

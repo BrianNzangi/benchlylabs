@@ -4,6 +4,7 @@ namespace App\Support\Seo;
 
 use App\Models\Article;
 use App\Support\Tools\Tool;
+use App\Support\Tools\ToolCategory;
 
 final class StructuredData
 {
@@ -59,7 +60,7 @@ final class StructuredData
             'name' => $tool->name,
             'description' => $tool->description,
             'url' => $url,
-            'applicationCategory' => 'UtilitiesApplication',
+            'applicationCategory' => $tool->category === ToolCategory::Documents ? 'BusinessApplication' : 'UtilitiesApplication',
             'operatingSystem' => 'Any',
             'isAccessibleForFree' => true,
             'offers' => [

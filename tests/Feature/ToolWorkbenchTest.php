@@ -45,8 +45,63 @@ it('builds the workbench from the shared layout primitives without ad rails', fu
 
     expect($source)
         ->toContain('SiteContainer', 'ToolToolbar', '/brand/benchly-labs-logo.png')
-        ->toContain('placement="tool-top"', 'placement="tool-result"', 'showResultAd', 'sticky top-0')
+        ->toContain('placement="tool-top"', 'placement="tool-result"', 'showResultAd', 'sticky top-0', 'grid h-12 grid-cols-[1fr_auto_1fr]', 'px-4 sm:px-6')
         ->not->toContain('AdRailLayout', 'tool-left', 'tool-right');
+});
+
+it('renders a sticky full-height tool sidebar beside the workspace', function () {
+    $workbench = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
+    $sidebar = file_get_contents(resource_path('js/components/tools/tool-sidebar.tsx'));
+
+    expect($workbench)
+        ->toContain('sidebar?: ReactNode', 'formId?: string', 'onSubmit?: FormEventHandler<HTMLFormElement>')
+        ->toContain('lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]', '{sidebar}', 'feedbackToolId?: string', '{feedbackToolId && <ToolFeedbackWidget toolId={feedbackToolId}/>}')
+        ->toContain('{workspaceHeader}')
+        ->and($sidebar)
+        ->toContain('lg:sticky', 'lg:top-12', 'lg:h-[calc(100vh-3rem)]', 'lg:border-r', 'lg:overflow-y-auto', 'aria-label={`${title} controls`}')
+        ->toContain('ToolSidebarPrimaryButton', 'ToolSidebarSecondaryButton', 'ToolSidebarSection', 'ToolSidebarFileSummary')
+        ->not->toContain('rounded-2xl shadow-sm');
+});
+
+it('shows the theme switcher in the tool header and hides the site footer on tool editor pages', function () {
+    $workbench = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
+    $layout = file_get_contents(resource_path('js/layouts/app-layout.tsx'));
+
+    expect($workbench)
+        ->toContain("import {ThemeToggle} from '@/components/theme-toggle';", '<ThemeToggle/>')
+        ->and($layout)
+        ->toContain('showFooter = true', '{showFooter && <Footer/>}');
+
+    foreach (glob(resource_path('js/pages/tools/pdf/*.tsx')) as $page) {
+        expect(file_get_contents($page))->toContain('showFooter={false}');
+    }
+});
+
+it('moves standard pdf tool controls into the sidebar and removes the top toolbar', function () {
+    $toolPages = ['compress', 'delete-pages', 'extract-pages', 'from-jpg', 'from-word', 'merge', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+
+    foreach ($toolPages as $slug) {
+        $source = file_get_contents(resource_path('js/pages/tools/pdf/'.$slug.'.tsx'));
+
+        expect($source)
+            ->toContain('ToolSidebar', 'sidebar={sidebar}', 'formId="', 'onSubmit=', 'ToolWorkspaceHeader', 'workspaceHeader={workspaceHeader}', 'New task', 'settingsDisabled=')
+            ->not->toContain('sidebar={progressOpen ? undefined : sidebar}', 'formId={progressOpen ? undefined :', 'actions={progressOpen', 'toolbar=', 'ToolToolbar', 'ToolSettingsSection');
+    }
+});
+
+it('keeps the sidebar and workspace header mounted during processing and results', function () {
+    $header = file_get_contents(resource_path('js/components/tools/tool-workspace-header.tsx'));
+    $workbench = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
+    $panel = file_get_contents(resource_path('js/components/tools/tool-progress-panel.tsx'));
+
+    expect($header)
+        ->toContain('LoaderCircleIcon', 'Cancel', 'New task', 'RotateCcw', 'elapsed', 'progress')
+        ->toContain('s elapsed', 'sticky top-12')
+        ->and($workbench)
+        ->toContain('workspaceHeader?: ReactNode', '{workspaceHeader}', '{sidebar}', '<form id={formId} onSubmit={onSubmit}')
+        ->and($panel)
+        ->toContain('items?: ToolProgressItem[]', 'In progress', 'Download', 'data-tool-progress')
+        ->not->toContain('mx-auto w-full', 'max-w-2xl rounded-xl');
 });
 
 it('owns the universal temporary storage notice in the workbench', function () {

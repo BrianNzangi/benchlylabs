@@ -39,8 +39,7 @@
     <meta name="twitter:title" content="{{ $openGraph['title'] ?? $seoTitle }}">
     <meta name="twitter:description" content="{{ $openGraph['description'] ?? $seoDescription }}">
     <meta name="twitter:image" content="{{ $seoImage }}">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7762839935165975"
-            crossorigin="anonymous" data-benchly-adsense="true"></script>
+    {{-- AdSense is loaded by the consent-aware AdSlot component only when advertising is enabled. --}}
     <script>
         try {
             if (localStorage.getItem('benchly-theme') === 'dark') {

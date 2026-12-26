@@ -1,0 +1,135 @@
+<?php
+
+use App\Support\Documents\DocumentTemplateRegistry;
+use App\Support\Documents\DocumentType;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(LazilyRefreshDatabase::class);
+
+it('renders the documents category page', function () {
+    $this->get('/documents')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('tools/category')
+        ->where('category.id', 'documents')
+        ->where('category.name', 'Documents')
+        ->where('category.route', '/documents')
+        ->where('category.toolCount', 3)
+        ->has('groups', 1)
+        ->where('groups.0.id', 'create')
+        ->has('groups.0.tools', 3)
+        ->where('groups.0.tools.0.id', 'invoice-generator')
+        ->where('seo.title', 'Document Generators | Invoices, Receipts and Quotations | Benchly Labs')
+        ->has('ads'));
+});
+
+it('renders each document generator for guests with its templates and limits', function (string $slug, string $component, string $toolId, string $type, array $templates, string $seoTitle) {
+    $this->get('/documents/'.$slug)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component($component)
+        ->where('tool.id', $toolId)
+        ->where('tool.enabled', true)
+        ->where('tool.route', '/documents/'.$slug)
+        ->where('seo.title', $seoTitle)
+        ->where('defaults.type', $type)
+        ->where('defaults.currency', 'USD')
+        ->where('defaults.paperSize', 'a4')
+        ->where('limits.maxLineItems', 100)
+        ->where('limits.maxCharges', 10)
+        ->where('limits.ttlMinutes', 60)
+        ->has('limits.paperSizes', 2)
+        ->has('currencies', 23)
+        ->has('accentColors', 8)
+        ->has('templates', count($templates))
+        ->where('templates.0.id', $templates[0])
+        ->where('templates.'.(count($templates) - 1).'.id', $templates[count($templates) - 1])
+        ->has('relatedTools', 2)
+        ->has('ads'));
+})->with([
+    'invoice' => [
+        'invoice-generator',
+        'tools/documents/invoice-generator',
+        'invoice-generator',
+        'invoice',
+        ['standard', 'minimal', 'modern', 'professional', 'corporate'],
+        'Invoice Generator | Create and Download PDF Invoices | Benchly Labs',
+    ],
+    'receipt' => [
+        'receipt-generator',
+        'tools/documents/receipt-generator',
+        'receipt-generator',
+        'receipt',
+        ['standard', 'compact', 'modern', 'retail', 'service'],
+        'Receipt Generator | Create and Download PDF Receipts | Benchly Labs',
+    ],
+    'quotation' => [
+        'quotation-generator',
+        'tools/documents/quotation-generator',
+        'quotation-generator',
+        'quotation',
+        ['standard', 'modern', 'professional', 'corporate', 'simple'],
+        'Quotation Generator | Create and Download PDF Quotations | Benchly Labs',
+    ],
+]);
+
+it('returns 404 for an unknown document tool', function () {
+    $this->get('/documents/statement-generator')->assertNotFound();
+});
+
+it('groups the document generators in the shared navigation', function () {
+    $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('nav', 2)
+        ->where('nav.1.id', 'documents')
+        ->where('nav.1.name', 'Documents')
+        ->where('nav.1.route', '/documents')
+        ->has('nav.1.groups.0.tools', 3)
+        ->where('nav.1.groups.0.tools.0.route', '/documents/invoice-generator')
+        ->where('nav.1.groups.0.tools.2.route', '/documents/quotation-generator'));
+});
+
+it('includes the documents category and generators in discovery files', function () {
+    $sitemap = $this->get('/sitemap.xml')->getContent();
+
+    expect($sitemap)->toContain(url('/documents'))
+        ->toContain(url('/documents/invoice-generator'))
+        ->toContain(url('/documents/receipt-generator'))
+        ->toContain(url('/documents/quotation-generator'));
+
+    $llms = $this->get('/llms.txt')->getContent();
+
+    expect($llms)->toContain('## Documents')
+        ->toContain(url('/documents/invoice-generator'))
+        ->toContain(url('/documents/receipt-generator'))
+        ->toContain(url('/documents/quotation-generator'));
+});
+
+it('keeps the three generators on the shared editor without browser persistence', function () {
+    $root = resource_path('js');
+
+    foreach ([
+        'invoice-generator' => 'invoice',
+        'receipt-generator' => 'receipt',
+        'quotation-generator' => 'quotation',
+    ] as $page => $type) {
+        expect(file_get_contents($root.'/pages/tools/documents/'.$page.'.tsx'))
+            ->toContain('DocumentWorkspace', 'type="'.$type.'"');
+    }
+
+    $workspace = file_get_contents($root.'/components/documents/document-workspace.tsx');
+
+    expect($workspace)
+        ->toContain("router.post('/documents/render'", 'calculate(document,', 'forceFormData', 'URL.createObjectURL')
+        ->toContain('DocumentPreview', 'LineItemsEditor', 'TemplatePicker', 'TotalsSummary')
+        ->not->toContain('localStorage', 'sessionStorage', 'analytics', 'document.cookie');
+
+    expect(file_get_contents($root.'/components/documents/document-preview.tsx'))
+        ->toContain('previewTotalsRows', 'previewItems', 'data-testid="document-preview"')
+        ->not->toContain('localStorage', 'sessionStorage');
+});
+
+it('exposes the shared template catalogue through the registry', function () {
+    $registry = new DocumentTemplateRegistry;
+
+    expect($registry->catalog())->toHaveCount(9)
+        ->and(array_column($registry->forType(DocumentType::Invoice), 'id'))->toBe(['standard', 'minimal', 'modern', 'professional', 'corporate'])
+        ->and(array_column($registry->forType(DocumentType::Receipt), 'id'))->toBe(['standard', 'compact', 'modern', 'retail', 'service'])
+        ->and(array_column($registry->forType(DocumentType::Quotation), 'id'))->toBe(['standard', 'modern', 'professional', 'corporate', 'simple']);
+});

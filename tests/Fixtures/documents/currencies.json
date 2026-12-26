@@ -1,0 +1,142 @@
+{
+    "currencies": [
+        {
+            "code": "USD",
+            "label": "US Dollar",
+            "exponent": 2,
+            "prefix": "$"
+        },
+        {
+            "code": "EUR",
+            "label": "Euro",
+            "exponent": 2,
+            "prefix": "€"
+        },
+        {
+            "code": "GBP",
+            "label": "British Pound",
+            "exponent": 2,
+            "prefix": "£"
+        },
+        {
+            "code": "NGN",
+            "label": "Nigerian Naira",
+            "exponent": 2,
+            "prefix": "₦"
+        },
+        {
+            "code": "KES",
+            "label": "Kenyan Shilling",
+            "exponent": 2,
+            "prefix": "KSh "
+        },
+        {
+            "code": "GHS",
+            "label": "Ghanaian Cedi",
+            "exponent": 2,
+            "prefix": "₵"
+        },
+        {
+            "code": "ZAR",
+            "label": "South African Rand",
+            "exponent": 2,
+            "prefix": "R"
+        },
+        {
+            "code": "INR",
+            "label": "Indian Rupee",
+            "exponent": 2,
+            "prefix": "₹"
+        },
+        {
+            "code": "CAD",
+            "label": "Canadian Dollar",
+            "exponent": 2,
+            "prefix": "CA$"
+        },
+        {
+            "code": "AUD",
+            "label": "Australian Dollar",
+            "exponent": 2,
+            "prefix": "A$"
+        },
+        {
+            "code": "JPY",
+            "label": "Japanese Yen",
+            "exponent": 0,
+            "prefix": "¥"
+        },
+        {
+            "code": "CNY",
+            "label": "Chinese Yuan",
+            "exponent": 2,
+            "prefix": "CN¥"
+        },
+        {
+            "code": "BRL",
+            "label": "Brazilian Real",
+            "exponent": 2,
+            "prefix": "R$"
+        },
+        {
+            "code": "MXN",
+            "label": "Mexican Peso",
+            "exponent": 2,
+            "prefix": "MX$"
+        },
+        {
+            "code": "AED",
+            "label": "UAE Dirham",
+            "exponent": 2,
+            "prefix": "AED "
+        },
+        {
+            "code": "SAR",
+            "label": "Saudi Riyal",
+            "exponent": 2,
+            "prefix": "SAR "
+        },
+        {
+            "code": "EGP",
+            "label": "Egyptian Pound",
+            "exponent": 2,
+            "prefix": "E£"
+        },
+        {
+            "code": "TZS",
+            "label": "Tanzanian Shilling",
+            "exponent": 2,
+            "prefix": "TSh "
+        },
+        {
+            "code": "UGX",
+            "label": "Ugandan Shilling",
+            "exponent": 2,
+            "prefix": "USh "
+        },
+        {
+            "code": "XOF",
+            "label": "West African CFA Franc",
+            "exponent": 0,
+            "prefix": "CFA "
+        },
+        {
+            "code": "XAF",
+            "label": "Central African CFA Franc",
+            "exponent": 0,
+            "prefix": "FCFA "
+        },
+        {
+            "code": "KWD",
+            "label": "Kuwaiti Dinar",
+            "exponent": 3,
+            "prefix": "KWD "
+        },
+        {
+            "code": "BHD",
+            "label": "Bahraini Dinar",
+            "exponent": 3,
+            "prefix": "BHD "
+        }
+    ]
+}

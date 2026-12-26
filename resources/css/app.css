@@ -14,6 +14,15 @@
     --color-brand-heading: var(--brand-heading);
     --color-brand-strong: var(--brand-strong);
     --color-brand-secondary: var(--brand-secondary);
+    --color-brand-secondary-900: var(--brand-secondary-900);
+    --color-brand-secondary-800: var(--brand-secondary-800);
+    --color-brand-secondary-700: var(--brand-secondary-700);
+    --color-brand-secondary-600: var(--brand-secondary-600);
+    --color-brand-secondary-500: var(--brand-secondary-500);
+    --color-brand-secondary-400: var(--brand-secondary-400);
+    --color-brand-secondary-300: var(--brand-secondary-300);
+    --color-brand-secondary-200: var(--brand-secondary-200);
+    --color-brand-secondary-100: var(--brand-secondary-100);
     --color-brand-secondary-light: var(--brand-secondary-light);
     --color-brand-accent: var(--brand-accent);
     --color-brand-soft: var(--brand-soft);
@@ -25,6 +34,15 @@
     --brand-heading: var(--brand-primary);
     --brand-strong: var(--brand-primary);
     --brand-secondary: #3B82F6;
+    --brand-secondary-900: #4F8FF7;
+    --brand-secondary-800: #629BF8;
+    --brand-secondary-700: #76A8F9;
+    --brand-secondary-600: #89B4FA;
+    --brand-secondary-500: #9DC1FB;
+    --brand-secondary-400: #B1CDFB;
+    --brand-secondary-300: #C4DAFC;
+    --brand-secondary-200: #D8E6FD;
+    --brand-secondary-100: #EBF3FE;
     --brand-accent: #F59E0B;
 
     /* Derived tints: soft page chrome and AA-safe text in the brand family. */

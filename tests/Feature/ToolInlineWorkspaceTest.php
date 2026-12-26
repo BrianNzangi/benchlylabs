@@ -50,13 +50,14 @@ it('keeps the inline panel free of modal behaviour and page-locking', function (
 
 it('completes the success state with feedback and share cards', function () {
     $workspace = file_get_contents(resource_path('js/components/tools/tool-result-workspace.tsx'));
-    $feedback = file_get_contents(resource_path('js/components/tools/tool-feedback-card.tsx'));
+    $feedback = file_get_contents(resource_path('js/components/tools/tool-feedback-widget.tsx'));
     $share = file_get_contents(resource_path('js/components/tools/tool-share-card.tsx'));
 
     expect($workspace)
-        ->toContain('ToolFeedbackCard', 'ToolShareCard', 'data-tool-result', 'downloadAllUrl')
+        ->toContain('ToolShareCard', 'data-tool-result', 'downloadAllUrl')
+        ->not->toContain('ToolFeedbackCard')
         ->and($feedback)
-        ->toContain('useForm', "'/tool-feedback'", 'rating', 'aria-pressed')
+        ->toContain('useForm', "'/tool-feedback'", 'rating', 'aria-pressed', 'fixed bottom-5 right-5', 'Give feedback', 'Hide this button', 'createPortal', 'Thanks for the feedback.')
         ->and($share)
         ->toContain('facebook.com/sharer', 'twitter.com/intent', 'linkedin.com/sharing');
 });

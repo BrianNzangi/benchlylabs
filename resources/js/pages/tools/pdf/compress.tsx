@@ -1,17 +1,17 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {Check, FilePlus2, Minimize2} from '@/components/icons';
+import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
@@ -38,7 +38,6 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
     const [result, setResult] = useState<CompressPdfResult | null>(flash?.compressPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
-    const [levelOpen, setLevelOpen] = useState(false);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const [retrying, setRetrying] = useState(false);
@@ -93,12 +92,13 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
         });
     };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); setRetrying(false); };
-    const closeDialog = () => { if (process.processing || retrying) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const canSubmit = Boolean(inspection) && !process.processing && !retrying;
+    const closeDialog = () => { if (process.processing || retrying) { router.cancelAll(); setProgressOpen(false); setStage('idle'); setRetrying(false); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'compress_pdf'}); if (result?.downloadUrl) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const submitLabel = upload.processing ? 'Uploading…' : process.processing ? 'Compressing…' : 'Compress PDF';
-    const submitButton = <button id="compress-submit" type="submit" form="compress-form" disabled={!inspection || process.processing || retrying} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const submitButton = <button id="compress-submit" type="submit" form="compress-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         tone: result.success ? 'success' : 'warning',
         title: result.success ? 'Your compressed PDF is ready' : `This PDF is already well optimized${result.compressionLevel !== 'maximum' ? ` at the ${capitalize(result.compressionLevel)} level` : ''}.`,
@@ -128,32 +128,59 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
     </div> : workflowActions;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${formatFileSize(inspection.fileSize)}` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Reduce PDF file size while keeping your document usable."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || retrying || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || retrying || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing || retrying}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <ToolSidebarSection title="Compression level" description="Choose how much quality to trade for a smaller file.">
+            <ToolOptionCards label="Compression level" name="compression-level" value={process.data.compression_level} onChange={value => process.setData('compression_level', value as Level)} options={levels.map(item => ({value: item.value, label: item.label, description: item.detail}))} columns={1} disabled={process.processing} hideLabel/>
+            <div className="mt-3"><ToolSummaryLine>{level.label}: {level.detail}</ToolSummaryLine></div>
+        </ToolSidebarSection>}
+    </ToolSidebar>;
+    const busy = process.processing || retrying;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={busy}
+        busyLabel={submitLabel}
+        detail={inspection?.filename ?? upload.data.file?.name}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={busy}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
         <ToolWorkbench
             title={tool.name}
             description="Reduce PDF file size while keeping your document usable."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                <ToolToolbarDivider/>
-                <Popover open={levelOpen} onOpenChange={setLevelOpen}>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<Minimize2 aria-hidden="true" size={16}/>} disabled={!inspection || process.processing} aria-haspopup="dialog" aria-expanded={levelOpen}>Compression level</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 p-1" align="start">
-                        <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Compression level</p>
-                        {levels.map(item => <button key={item.value} type="button" onClick={() => { process.setData('compression_level', item.value); setLevelOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                            <span>{item.label}</span>
-                            {process.data.compression_level === item.value && <Check aria-hidden="true" size={15}/>}
-                        </button>)}
-                    </PopoverContent>
-                </Popover>
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${formatFileSize(inspection.fileSize)}` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="compress-form"
+            onSubmit={compress}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to compress a PDF" steps={['Upload your PDF.', 'Choose a compression level.', 'Select Compress PDF.', 'Compare the file sizes.', 'Download the smaller PDF.']}>
@@ -182,6 +209,7 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -193,22 +221,16 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                             <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
                             </ToolSingleFileStage>
                             {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                        </div> : <form id="compress-form" onSubmit={compress}>
-                            <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                                <ToolSettingsSection title="Compression level" description="Choose how much quality to trade for a smaller file.">
-                                    <ToolOptionCards label="Compression level" name="compression-level" value={process.data.compression_level} onChange={value => process.setData('compression_level', value as Level)} options={levels.map(item => ({value: item.value, label: item.label, description: item.detail}))} disabled={process.processing}/>
-                                </ToolSettingsSection>
-                                <ToolSummaryLine>{level.label}: {level.detail}</ToolSummaryLine>
-                                <button type="submit" disabled={process.processing} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{process.processing ? 'Compressing…' : 'Compress PDF'}</button>
+                        </div> : <>
+                            <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
+                                <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{process.processing ? 'Compressing…' : 'Compress PDF'}</button>
                             </ToolSingleFileStage>
                             {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                        </form>}
-                </div>
+                        </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

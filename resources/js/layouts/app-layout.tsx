@@ -6,11 +6,11 @@ import {Header} from '@/components/layout/header';
 
 type SharedProps = {adConsentRequired?: boolean};
 
-export function AppLayout({children, showHeader = true}: PropsWithChildren<{showHeader?: boolean}>) {
+export function AppLayout({children, showHeader = true, showFooter = true}: PropsWithChildren<{showHeader?: boolean; showFooter?: boolean}>) {
     const {props} = usePage<SharedProps>();
 
     return <AdConsentProvider required={props.adConsentRequired ?? false}>
-        <div className="flex min-h-screen flex-col">{showHeader && <Header/>}<div className="min-w-0 flex-1">{children}</div><Footer/></div>
+        <div className="flex min-h-screen flex-col">{showHeader && <Header/>}<div className="min-w-0 flex-1">{children}</div>{showFooter && <Footer/>}</div>
         <AdConsentBanner/>
     </AdConsentProvider>;
 }

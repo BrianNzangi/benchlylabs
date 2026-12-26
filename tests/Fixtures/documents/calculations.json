@@ -1,0 +1,494 @@
+{
+  "bases": {
+    "invoice": {
+      "version": 1,
+      "type": "invoice",
+      "currency": "USD",
+      "template": "standard",
+      "paperSize": "a4",
+      "pricesIncludeTax": false,
+      "accentColor": null,
+      "business": {
+        "name": "Benchly Labs",
+        "company": null,
+        "addressLines": ["1 Test Street", "Lagos"],
+        "email": "billing@benchly.test",
+        "phone": "+234 800 000 0000",
+        "website": "benchly.test",
+        "taxId": "TIN-1"
+      },
+      "customer": {
+        "name": "Ada Lovelace",
+        "company": "Analytical Ltd",
+        "addressLines": ["9 Engine Road"],
+        "email": "ada@analytical.test",
+        "phone": null,
+        "website": null,
+        "taxId": null
+      },
+      "meta": {
+        "number": "INV-001",
+        "issueDate": "2026-12-10",
+        "dueDate": "2027-01-09",
+        "reference": null,
+        "purchaseOrder": null
+      },
+      "items": [
+        {
+          "description": "Consulting",
+          "quantityMilli": 1000,
+          "unit": "hour",
+          "unitPriceMinor": 100000,
+          "discount": null,
+          "taxRateBps": 0
+        }
+      ],
+      "documentDiscount": null,
+      "charges": [],
+      "payment": {
+        "instructions": null,
+        "bankDetails": null,
+        "methods": [],
+        "terms": null
+      },
+      "notes": null,
+      "terms": null,
+      "amountPaidMinor": 0
+    },
+    "receipt": {
+      "version": 1,
+      "type": "receipt",
+      "currency": "USD",
+      "template": "standard",
+      "paperSize": "a4",
+      "pricesIncludeTax": false,
+      "accentColor": null,
+      "business": {
+        "name": "Benchly Labs",
+        "company": null,
+        "addressLines": ["1 Test Street", "Lagos"],
+        "email": "billing@benchly.test",
+        "phone": null,
+        "website": null,
+        "taxId": null
+      },
+      "customer": {
+        "name": "Ada Lovelace",
+        "company": null,
+        "addressLines": [],
+        "email": null,
+        "phone": null,
+        "website": null,
+        "taxId": null
+      },
+      "meta": {
+        "number": "RCT-001",
+        "issueDate": "2026-12-10",
+        "paymentDate": "2026-12-10",
+        "reference": null
+      },
+      "items": [
+        {
+          "description": "Service",
+          "quantityMilli": 1000,
+          "unit": null,
+          "unitPriceMinor": 50000,
+          "discount": null,
+          "taxRateBps": 0
+        }
+      ],
+      "documentDiscount": null,
+      "charges": [],
+      "payment": {
+        "method": "Card",
+        "reference": null
+      },
+      "notes": null,
+      "thankYou": null,
+      "refundPolicy": null,
+      "amountPaidMinor": 0
+    },
+    "quotation": {
+      "version": 1,
+      "type": "quotation",
+      "currency": "USD",
+      "template": "standard",
+      "paperSize": "a4",
+      "pricesIncludeTax": false,
+      "accentColor": null,
+      "business": {
+        "name": "Benchly Labs",
+        "company": null,
+        "addressLines": ["1 Test Street", "Lagos"],
+        "email": null,
+        "phone": null,
+        "website": null,
+        "taxId": null
+      },
+      "customer": {
+        "name": "Ada Lovelace",
+        "company": "Analytical Ltd",
+        "addressLines": [],
+        "email": null,
+        "phone": null,
+        "website": null,
+        "taxId": null
+      },
+      "meta": {
+        "number": "QUO-001",
+        "issueDate": "2026-12-10",
+        "validUntil": "2027-01-09",
+        "reference": null,
+        "projectName": null
+      },
+      "items": [
+        {
+          "description": "Project",
+          "quantityMilli": 1000,
+          "unit": null,
+          "unitPriceMinor": 100000,
+          "discount": null,
+          "taxRateBps": 0
+        }
+      ],
+      "documentDiscount": null,
+      "charges": [],
+      "payment": {
+        "terms": null
+      },
+      "notes": null,
+      "terms": null,
+      "scope": null,
+      "deliveryTerms": null,
+      "validityConditions": null,
+      "acceptance": null
+    }
+  },
+  "cases": [
+    {
+      "name": "single line with no tax or discount",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Consulting", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 100000, "discount": null, "taxRateBps": 0}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 100000,
+        "subtotalMinor": 100000,
+        "lineDiscountTotalMinor": 0,
+        "documentDiscountMinor": 0,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 100000,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 100000,
+        "changeMinor": 0,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 100000, "discountMinor": 0, "netMinor": 100000, "taxMinor": 0, "totalMinor": 100000}
+        ]
+      }
+    },
+    {
+      "name": "fractional quantity rounds half up",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Support", "quantityMilli": 1500, "unit": null, "unitPriceMinor": 333, "discount": null, "taxRateBps": 0}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 500,
+        "subtotalMinor": 500,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 500,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 500,
+        "changeMinor": 0,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 500, "discountMinor": 0, "netMinor": 500, "taxMinor": 0, "totalMinor": 500}
+        ]
+      }
+    },
+    {
+      "name": "percentage line discount and tax",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Design", "quantityMilli": 3000, "unit": null, "unitPriceMinor": 10000, "discount": {"type": "percent", "valueBps": 1000}, "taxRateBps": 750}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 30000,
+        "subtotalMinor": 27000,
+        "lineDiscountTotalMinor": 3000,
+        "documentDiscountMinor": 0,
+        "discountTotalMinor": 3000,
+        "taxTotalMinor": 2025,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 29025,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 29025,
+        "changeMinor": 0,
+        "taxBreakdown": [
+          {"rateBps": 750, "baseMinor": 27000, "taxMinor": 2025}
+        ],
+        "lines": [
+          {"index": 0, "grossMinor": 30000, "discountMinor": 3000, "netMinor": 27000, "taxMinor": 2025, "totalMinor": 29025}
+        ]
+      }
+    },
+    {
+      "name": "fixed line discount cannot exceed the line total",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Waived setup", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 5000, "discount": {"type": "fixed", "amountMinor": 9000}, "taxRateBps": 0},
+          {"description": "Delivery", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 2000, "discount": null, "taxRateBps": 0}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 7000,
+        "subtotalMinor": 2000,
+        "lineDiscountTotalMinor": 5000,
+        "documentDiscountMinor": 0,
+        "discountTotalMinor": 5000,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 2000,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 2000,
+        "changeMinor": 0,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 5000, "discountMinor": 5000, "netMinor": 0, "taxMinor": 0, "totalMinor": 0},
+          {"index": 1, "grossMinor": 2000, "discountMinor": 0, "netMinor": 2000, "taxMinor": 0, "totalMinor": 2000}
+        ]
+      }
+    },
+    {
+      "name": "document discount is allocated across lines without losing a minor unit",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "A", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 1000, "discount": null, "taxRateBps": 0},
+          {"description": "B", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 1000, "discount": null, "taxRateBps": 0},
+          {"description": "C", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 1001, "discount": null, "taxRateBps": 0}
+        ],
+        "documentDiscount": {"type": "percent", "valueBps": 1000}
+      },
+      "expected": {
+        "grossSubtotalMinor": 3001,
+        "subtotalMinor": 2701,
+        "lineDiscountTotalMinor": 0,
+        "documentDiscountMinor": 300,
+        "discountTotalMinor": 300,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 2701,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 2701,
+        "changeMinor": 0,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 1000, "discountMinor": 100, "netMinor": 900, "taxMinor": 0, "totalMinor": 900},
+          {"index": 1, "grossMinor": 1000, "discountMinor": 100, "netMinor": 900, "taxMinor": 0, "totalMinor": 900},
+          {"index": 2, "grossMinor": 1001, "discountMinor": 100, "netMinor": 901, "taxMinor": 0, "totalMinor": 901}
+        ]
+      }
+    },
+    {
+      "name": "multiple tax rates are grouped in the breakdown",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Standard", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 1000, "discount": null, "taxRateBps": 750},
+          {"description": "Luxury", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 2000, "discount": null, "taxRateBps": 1500},
+          {"description": "Exempt", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 1000, "discount": null, "taxRateBps": 0}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 4000,
+        "subtotalMinor": 4000,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 375,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 4375,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 4375,
+        "changeMinor": 0,
+        "taxBreakdown": [
+          {"rateBps": 750, "baseMinor": 1000, "taxMinor": 75},
+          {"rateBps": 1500, "baseMinor": 2000, "taxMinor": 300}
+        ],
+        "lines": [
+          {"index": 0, "grossMinor": 1000, "discountMinor": 0, "netMinor": 1000, "taxMinor": 75, "totalMinor": 1075},
+          {"index": 1, "grossMinor": 2000, "discountMinor": 0, "netMinor": 2000, "taxMinor": 300, "totalMinor": 2300},
+          {"index": 2, "grossMinor": 1000, "discountMinor": 0, "netMinor": 1000, "taxMinor": 0, "totalMinor": 1000}
+        ]
+      }
+    },
+    {
+      "name": "additional charges are added after tax",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Goods", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 10000, "discount": null, "taxRateBps": 750}
+        ],
+        "charges": [
+          {"label": "Delivery", "amountMinor": 1500},
+          {"label": "Handling", "amountMinor": 500}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 10000,
+        "subtotalMinor": 10000,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 750,
+        "chargesTotalMinor": 2000,
+        "grandTotalMinor": 12750,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 12750,
+        "changeMinor": 0,
+        "taxBreakdown": [
+          {"rateBps": 750, "baseMinor": 10000, "taxMinor": 750}
+        ],
+        "lines": [
+          {"index": 0, "grossMinor": 10000, "discountMinor": 0, "netMinor": 10000, "taxMinor": 750, "totalMinor": 10750}
+        ]
+      }
+    },
+    {
+      "name": "receipt records change returned",
+      "base": "receipt",
+      "overrides": {
+        "items": [
+          {"description": "Service", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 50000, "discount": null, "taxRateBps": 0}
+        ],
+        "amountPaidMinor": 60000
+      },
+      "expected": {
+        "grossSubtotalMinor": 50000,
+        "subtotalMinor": 50000,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 50000,
+        "amountPaidMinor": 60000,
+        "balanceDueMinor": 0,
+        "changeMinor": 10000,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 50000, "discountMinor": 0, "netMinor": 50000, "taxMinor": 0, "totalMinor": 50000}
+        ]
+      }
+    },
+    {
+      "name": "tax inclusive pricing extracts tax from the entered amount",
+      "base": "invoice",
+      "overrides": {
+        "pricesIncludeTax": true,
+        "items": [
+          {"description": "Inclusive", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 10000, "discount": null, "taxRateBps": 1000}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 10000,
+        "subtotalMinor": 9091,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 909,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 10000,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 10000,
+        "changeMinor": 0,
+        "taxBreakdown": [
+          {"rateBps": 1000, "baseMinor": 9091, "taxMinor": 909}
+        ],
+        "lines": [
+          {"index": 0, "grossMinor": 10000, "discountMinor": 0, "netMinor": 9091, "taxMinor": 909, "totalMinor": 10000}
+        ]
+      }
+    },
+    {
+      "name": "invoice records amount paid and balance due",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Retainer", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 100000, "discount": null, "taxRateBps": 0}
+        ],
+        "amountPaidMinor": 40000
+      },
+      "expected": {
+        "grossSubtotalMinor": 100000,
+        "subtotalMinor": 100000,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 100000,
+        "amountPaidMinor": 40000,
+        "balanceDueMinor": 60000,
+        "changeMinor": 0,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 100000, "discountMinor": 0, "netMinor": 100000, "taxMinor": 0, "totalMinor": 100000}
+        ]
+      }
+    },
+    {
+      "name": "half-up rounding at an exact boundary",
+      "base": "invoice",
+      "overrides": {
+        "items": [
+          {"description": "Odd", "quantityMilli": 1000, "unit": null, "unitPriceMinor": 5, "discount": {"type": "percent", "valueBps": 5000}, "taxRateBps": 0}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 5,
+        "subtotalMinor": 2,
+        "lineDiscountTotalMinor": 3,
+        "documentDiscountMinor": 0,
+        "discountTotalMinor": 3,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 2,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 2,
+        "changeMinor": 0,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 5, "discountMinor": 3, "netMinor": 2, "taxMinor": 0, "totalMinor": 2}
+        ]
+      }
+    },
+    {
+      "name": "three decimal quantities are exact",
+      "base": "quotation",
+      "overrides": {
+        "items": [
+          {"description": "Time", "quantityMilli": 1250, "unit": "hour", "unitPriceMinor": 800, "discount": null, "taxRateBps": 0}
+        ]
+      },
+      "expected": {
+        "grossSubtotalMinor": 1000,
+        "subtotalMinor": 1000,
+        "discountTotalMinor": 0,
+        "taxTotalMinor": 0,
+        "chargesTotalMinor": 0,
+        "grandTotalMinor": 1000,
+        "amountPaidMinor": 0,
+        "balanceDueMinor": 1000,
+        "changeMinor": 0,
+        "taxBreakdown": [],
+        "lines": [
+          {"index": 0, "grossMinor": 1000, "discountMinor": 0, "netMinor": 1000, "taxMinor": 0, "totalMinor": 1000}
+        ]
+      }
+    }
+  ]
+}

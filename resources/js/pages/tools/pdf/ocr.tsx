@@ -1,18 +1,18 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {Check, FilePlus2, Languages, ScanText} from '@/components/icons';
+import {router, useForm} from '@inertiajs/react';
+import {FilePlus2, RotateCcw, ScanText} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolInlineNotice, ToolSelectField, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -37,7 +37,6 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
     const [result, setResult] = useState<OcrPdfResult | null>(flash?.ocrPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
-    const [languageOpen, setLanguageOpen] = useState(false);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
@@ -91,7 +90,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
         });
     };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'ocr_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -110,8 +109,50 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${inspection.pagesNeedingOcr} needing OCR` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Make scanned PDF text searchable and selectable."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {inspection.pagesNeedingOcr} needing OCR</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <ToolSidebarSection title="Document scan" description="Review how much of the document needs OCR.">
+            <ToolInlineNotice icon={<ScanText size={18}/>}>{statusCopy[inspection.textStatus]}</ToolInlineNotice>
+            {inspection.languages.length > 1
+                ? <div className="mt-3"><ToolSelectField label="OCR language" id="ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/></div>
+                : <p className="mt-3 text-xs leading-5 text-slate-500">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p>}
+            <div className="mt-3"><ToolSummaryLine>{inspection.pagesNeedingOcr} {inspection.pagesNeedingOcr === 1 ? 'page' : 'pages'} will receive a text layer in {languageLabel}.</ToolSummaryLine></div>
+        </ToolSidebarSection>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={process.processing}
+        busyLabel={submitLabel}
+        detail={inspection?.filename}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={process.processing}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/ocr" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
@@ -119,26 +160,11 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
             title={tool.name}
             description="Make scanned PDF text searchable."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                {inspection && inspection.languages.length > 1 && <>
-                    <ToolToolbarDivider/>
-                    <Popover open={languageOpen} onOpenChange={setLanguageOpen}>
-                        <PopoverTrigger asChild>
-                            <ToolToolbarButton icon={<Languages aria-hidden="true" size={16}/>} disabled={process.processing} aria-haspopup="dialog" aria-expanded={languageOpen}>{languageLabel}</ToolToolbarButton>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-56 p-1" align="start">
-                            <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">OCR language</p>
-                            {inspection.languages.map(language => <button key={language.code} type="button" onClick={() => { process.setData('language', language.code); setLanguageOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                                <span>{language.label}</span>
-                                {process.data.language === language.code && <Check aria-hidden="true" size={15}/>}
-                            </button>)}
-                        </PopoverContent>
-                    </Popover>
-                </>}
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${inspection.pagesNeedingOcr} needing OCR` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="ocr-form"
+            onSubmit={run}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to make a scanned PDF searchable" steps={['Upload your PDF.', 'Review how much of the document needs OCR.', 'Choose the OCR language when more than one is available.', 'Run OCR and download the searchable PDF.']}>
@@ -167,6 +193,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${inspection.pagesNeedingOcr} needing OCR`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -178,23 +205,16 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)} · max ${limits.maxPages} pages`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <form id="ocr-form" onSubmit={run}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <ToolInlineNotice icon={<ScanText size={20}/>}>{statusCopy[inspection.textStatus]}</ToolInlineNotice>
-                            {inspection.languages.length > 1 && <ToolSettingsSection title="OCR language" description="Keep this in sync with the language in the toolbar.">
-                                <ToolSelectField label="Language" id="ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/>
-                            </ToolSettingsSection>}
-                            <ToolSummaryLine>{inspection.pagesNeedingOcr} {inspection.pagesNeedingOcr === 1 ? 'page' : 'pages'} will receive a text layer in {languageLabel}.</ToolSummaryLine>
+                    </div> : <>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
-                </div>
+                    </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

@@ -1,15 +1,5 @@
-import {AlertTriangle, CheckIcon, LoaderCircleIcon} from '@/components/icons';
+import {AlertTriangle, Download, FileText, LoaderCircleIcon} from '@/components/icons';
 import {useEffect, useRef, type MouseEvent, type ReactNode} from 'react';
-import {
-    Stepper,
-    StepperContent,
-    StepperIndicator,
-    StepperItem,
-    StepperNav,
-    StepperPanel,
-    StepperSeparator,
-    StepperTrigger,
-} from '@/components/reui/stepper';
 import {ToolResultWorkspace, type ToolResultFile, type ToolResultMetric} from '@/components/tools/tool-result-workspace';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {cn} from '@/lib/utils';
@@ -34,17 +24,23 @@ export type ToolProgressResult = {
     note?: ReactNode;
 };
 
+export type ToolProgressItem = {
+    name: string;
+    meta?: string;
+};
+
 type Props = {
     open: boolean;
     /** Tool registry id used to record feedback, e.g. "compress-pdf". */
     toolId: string;
     /** Short label used while the tool is working, e.g. "Compressing PDF". */
     label: string;
-    /** Three or more steps: upload, processing and ready. */
+    /** Kept for page compatibility; processing is shown as compact file rows. */
     steps?: {title: string}[];
     stage: 'idle' | 'uploading' | 'processing';
     progress: number | null;
     summary: string;
+    items?: ToolProgressItem[];
     result: ToolProgressResult | null;
     errors: string[];
     ttlMinutes: number;
@@ -52,32 +48,30 @@ type Props = {
     onDownload?: (event: MouseEvent<HTMLAnchorElement>) => void;
     /** Extra actions rendered under the success surface, such as FileWorkflowActions. */
     actions?: ReactNode;
-    /** Hide the progress stepper for success-only panels. */
+    /** Hide the progress surface for success-only panels. */
     showSteps?: boolean;
     readyTitle?: string;
     errorTitle?: string;
 };
 
 /**
- * Inline processing and result panel. It replaces the upload/settings stage in
- * the workbench column instead of opening a modal, so the surrounding page and
- * its advertisement placements stay visible and scrollable during processing.
+ * Inline processing and result surface. It renders inside the persistent tool
+ * workspace instead of replacing the sidebar or opening a modal.
  */
 export function ToolProgressPanel({
     open,
     toolId,
     label,
-    steps = [],
     stage,
     progress,
     summary,
+    items = [],
     result,
     errors,
     ttlMinutes,
     onClose,
     onDownload,
     actions,
-    showSteps = true,
     readyTitle = 'Your file is ready',
     errorTitle = 'The file could not be processed',
 }: Props) {
@@ -86,17 +80,15 @@ export function ToolProgressPanel({
     const processing = stage === 'uploading' || stage === 'processing';
     const ready = Boolean(result);
     const hasError = errors.length > 0 && !ready && !processing;
-    const uploadComplete = ready || hasError || stage === 'processing' || (progress ?? 0) >= 100;
-    const processStep = Math.max(2, steps.length - 1);
-    const processActive = !ready && !hasError && uploadComplete;
-    const currentStep = ready ? steps.length : hasError || processActive ? processStep : 1;
+    const rowCount = items.length || 1;
+    const statusLabel = hasError ? 'Needs attention' : processing ? stage === 'uploading' ? 'Uploading…' : 'Processing…' : 'Waiting';
 
     useEffect(() => {
         if (!open) {
             return;
         }
 
-        panel.current?.scrollIntoView({behavior: 'smooth', block: 'center'});
+        panel.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
     }, [open]);
 
     useEffect(() => {
@@ -116,7 +108,7 @@ export function ToolProgressPanel({
         return null;
     }
 
-    return <section ref={panel} data-tool-progress aria-live="polite" className={cn('mx-auto w-full', ready ? 'max-w-5xl' : 'max-w-2xl rounded-xl border bg-white p-5 sm:p-6')}>
+    return <section ref={panel} data-tool-progress aria-live="polite" className="w-full">
         {ready && result ? <ToolResultWorkspace
             toolId={toolId}
             tone={result.tone}
@@ -139,73 +131,53 @@ export function ToolProgressPanel({
             onDownload={onDownload}
             actions={actions}
             note={result.note}
-        /> : <>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-brand-ink">{hasError ? 'Needs attention' : label}</p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-brand-heading">{hasError ? errorTitle : label}</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-500">{summary}</p>
+        /> : <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3">
+                <p className="text-sm font-semibold text-brand-heading">{hasError ? errorTitle : label}</p>
+                <p className="text-xs text-slate-500">{summary}</p>
+            </div>
 
-            {showSteps && steps.length > 0 && <Stepper
-                className="mt-5"
-                value={currentStep}
-                indicators={{
-                    completed: <CheckIcon aria-hidden="true" className="size-3.5"/>,
-                    loading: <LoaderCircleIcon aria-hidden="true" className="size-3.5 animate-spin"/>,
-                    active: hasError ? <AlertTriangle aria-hidden="true" className="size-3.5"/> : undefined,
-                }}
-            >
-                <StepperNav className="mb-4">
-                    {steps.map((step, index) => {
-                        const stepNumber = index + 1;
-                        const isProcessStep = stepNumber === processStep;
-                        const completed = ready || (isProcessStep ? false : stepNumber < processStep && uploadComplete);
-                        const loading = !ready && !hasError && ((stepNumber === 1 && stage === 'uploading' && !uploadComplete) || (isProcessStep && processActive));
+            <ul className="divide-y">
+                {items.length > 0 ? items.map((item, index) => <li key={`${item.name}-${index}`} className="flex items-center gap-3 px-4 py-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={17}/></span>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-brand-strong" title={item.name}>{item.name}</p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">{[item.meta, hasError ? 'Not processed' : statusLabel].filter(Boolean).join(' · ')}</p>
+                    </div>
+                    {hasError ? <AlertTriangle aria-hidden="true" size={16} className="shrink-0 text-red-600"/> : <LoaderCircleIcon aria-hidden="true" size={17} className="shrink-0 animate-spin text-brand-secondary"/>}
+                    <button type="button" disabled className="hidden min-h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold text-slate-400 sm:inline-flex">
+                        <Download aria-hidden="true" size={13}/>Download
+                    </button>
+                </li>) : <li className="flex items-center gap-3 px-4 py-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={17}/></span>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-brand-strong">{summary}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">{statusLabel}</p>
+                    </div>
+                    {hasError ? <AlertTriangle aria-hidden="true" size={16} className="shrink-0 text-red-600"/> : <LoaderCircleIcon aria-hidden="true" size={17} className="shrink-0 animate-spin text-brand-secondary"/>}
+                </li>}
+            </ul>
 
-                        return <StepperItem key={`${step.title}-${stepNumber}`} step={stepNumber} completed={completed} loading={loading}>
-                            <StepperTrigger aria-label={step.title} disabled={stepNumber > currentStep} className="rounded-full">
-                                <StepperIndicator className={cn(
-                                    'size-5 border-2',
-                                    'data-[state=active]:border-brand-secondary data-[state=active]:bg-brand-secondary data-[state=active]:text-white',
-                                    'data-[state=completed]:border-emerald-600 data-[state=completed]:bg-emerald-600 data-[state=completed]:text-white',
-                                    'data-[state=inactive]:border-slate-300 data-[state=inactive]:bg-white',
-                                    hasError && stepNumber === currentStep && 'data-[state=active]:border-red-600 data-[state=active]:bg-red-600',
-                                )}>
-                                    <span className="hidden size-1.5 rounded-full bg-white group-data-[state=active]/step:block"/>
-                                </StepperIndicator>
-                            </StepperTrigger>
-                            {index < steps.length - 1 && <StepperSeparator className="bg-slate-200 group-data-[state=completed]/step:bg-emerald-600"/>}
-                        </StepperItem>;
-                    })}
-                </StepperNav>
+            {stage === 'uploading' && progress != null && <div className="border-t px-4 py-3">
+                <Progress value={progress} className="w-full">
+                    <ProgressLabel>Upload progress</ProgressLabel>
+                    <ProgressValue/>
+                </Progress>
+            </div>}
 
-                <StepperPanel className="rounded-lg border bg-slate-50/70 p-3 text-sm text-slate-600">
-                    <StepperContent value={1}>
-                        {uploadComplete ? <p>Upload complete. Preparing the file…</p> : <Progress value={progress ?? 0} className="w-full">
-                            <ProgressLabel>Upload progress</ProgressLabel>
-                            <ProgressValue/>
-                        </Progress>}
-                    </StepperContent>
-                    {steps.slice(1, -1).map((step, index) => {
-                        const value = index + 2;
-                        const active = value === processStep;
-
-                        return <StepperContent key={`${step.title}-content`} value={value}>
-                            {hasError && active ? <p className="text-red-700">The file could not be processed.</p> : ready ? <p>{step.title} complete.</p> : <p role="status" className="flex items-center gap-2 font-medium text-slate-600"><LoaderCircleIcon aria-hidden="true" size={15} className="animate-spin text-brand-secondary"/>{step.title}…</p>}
-                        </StepperContent>;
-                    })}
-                    <StepperContent value={steps.length}>
-                        <p>All steps complete. Your file is ready.</p>
-                    </StepperContent>
-                </StepperPanel>
-            </Stepper>}
-
-            {!ready && !hasError && <p className="mt-3 text-center text-xs text-slate-400">Keep this page open while the file finishes processing.</p>}
-
-            {hasError && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {hasError && <div role="alert" className="m-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                 <p className="font-semibold">{errorTitle}.</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul>
             </div>}
 
-            {hasError && <button ref={backButton} type="button" onClick={onClose} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg border bg-white px-5 font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Back to the file</button>}
-        </>}
+            {hasError && <div className="border-t px-4 py-3">
+                <button ref={backButton} type="button" onClick={onClose} className="inline-flex min-h-9 items-center justify-center rounded-lg border bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Back to the file</button>
+            </div>}
+
+            {!hasError && <footer className={cn('flex items-center justify-between border-t px-4 py-2.5 text-xs text-slate-500', ready && 'text-emerald-700')}>
+                <span>{rowCount} {rowCount === 1 ? 'file' : 'files'} · {ready ? rowCount : 0} done</span>
+                <span>{hasError ? 'Stopped' : processing ? 'In progress' : 'Queued'}</span>
+            </footer>}
+        </div>}
     </section>;
 }

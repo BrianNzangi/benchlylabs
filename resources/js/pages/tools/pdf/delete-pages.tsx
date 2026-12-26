@@ -1,17 +1,18 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {FilePlus2} from '@/components/icons';
+import {router, useForm} from '@inertiajs/react';
+import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolInlineNotice, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolInlineNotice, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolToolbarButton, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -60,7 +61,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
     const inspect = (file: File) => { setErrors([]); upload.transform(data => ({...data, file})); upload.post('/pdf/delete-pages/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const submit = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (!deleted.length) return setErrors(['Enter at least one page to delete.']); if (!remaining) return setErrors(['You must keep at least one page in the PDF.']); setProgressOpen(true); setStage('processing'); process.post('/pdf/delete-pages/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {deletePagesResult?: DeletePagesResult}).deletePagesResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_delete_pages', deleted_page_count: String(value.deletedPageCount), remaining_page_count: String(value.pageCount)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf_delete_pages'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_delete_pages'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -78,8 +79,50 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${deleted.length} to remove` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Remove pages you no longer need and download a new PDF."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <ToolSidebarSection title="Pages to delete" description="Enter single pages or ranges separated by commas.">
+            <label htmlFor="delete-selection" className="sr-only">Pages to delete</label>
+            <input id="delete-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="2,4-6" className="w-full rounded-lg border px-3 py-2"/>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
+            {remaining === 0 && <ToolInlineNotice tone="red" className="mt-3">You must keep at least one page in the PDF. Change the selection before deleting.</ToolInlineNotice>}
+            <div className="mt-3"><ToolSummaryLine tone={remaining === 0 ? 'red' : 'brand'}>{deleted.length} {deleted.length === 1 ? 'page' : 'pages'} will be deleted, leaving {remaining}.</ToolSummaryLine></div>
+        </ToolSidebarSection>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={process.processing}
+        busyLabel={submitLabel}
+        detail={inspection?.filename}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={process.processing}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/delete-pages" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
@@ -87,11 +130,11 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
             title={tool.name}
             description="Remove pages you no longer need and download a new PDF. Your original is never modified."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${formatFileSize(inspection.fileSize)}` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="delete-pages-form"
+            onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to delete PDF pages" steps={['Upload your PDF.', 'Enter the pages to delete (for example 2 or 4-6).', 'Review the deleted and remaining counts.', 'Delete the pages and download a new PDF.']}>
@@ -120,6 +163,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -131,25 +175,16 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <form id="delete-pages-form" onSubmit={submit}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} overlay={deleted.length > 0 ? `${deleted.length} of ${inspection.pageCount} pages will be removed` : undefined} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <ToolSettingsSection title="Pages to delete" description="Enter single pages or ranges separated by commas.">
-                                <label htmlFor="delete-selection" className="sr-only">Pages to delete</label>
-                                <input id="delete-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="2,4-6" className="w-full rounded-lg border px-4 py-3"/>
-                                <p className="mt-1 text-sm text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
-                            </ToolSettingsSection>
-                            {remaining === 0 && <ToolInlineNotice tone="red">You must keep at least one page in the PDF. Change the selection before deleting.</ToolInlineNotice>}
-                            <ToolSummaryLine tone={remaining === 0 ? 'red' : 'brand'}>{deleted.length} {deleted.length === 1 ? 'page' : 'pages'} will be deleted, leaving {remaining}.</ToolSummaryLine>
+                    </div> : <>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} overlay={deleted.length > 0 ? `${deleted.length} of ${inspection.pageCount} pages will be removed` : undefined} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
-                </div>
+                    </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

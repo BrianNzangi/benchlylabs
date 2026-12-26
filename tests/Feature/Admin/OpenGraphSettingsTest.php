@@ -31,7 +31,7 @@ it('renders the open graph settings page for admins', function () {
             ->component('admin/opengraph')
             ->where('homepage.title', null)
             ->where('disk', 'open_graph')
-            ->has('tools', 16)
+            ->has('tools', 19)
             ->where('tools.0.override', null));
 });
 

@@ -1,5 +1,5 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
+import {router, useForm} from '@inertiajs/react';
 import {FilePlus2, RotateCcw, RotateCw, type IconComponent} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
@@ -7,11 +7,12 @@ import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolSegmentedControl, ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
@@ -67,7 +68,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
     const inspect = (file: File) => { setErrors([]); upload.transform(data => ({...data, file})); upload.post('/pdf/rotate/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const submit = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (process.data.scope === 'selected' && !selected.length) return setErrors(['Enter at least one valid page to rotate.']); setProgressOpen(true); setStage('processing'); process.post('/pdf/rotate/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {rotateResult?: RotateResult}).rotateResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_rotate', rotation: value.rotation, scope: value.scope}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf_rotate'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_rotate'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -88,8 +89,57 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${rotationLabel}` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Rotate all pages or selected pages in a PDF."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <>
+            <ToolSidebarSection title="Pages" description="Rotate every page or only the pages you choose.">
+                <ToolOptionCards label="Page scope" name="rotate-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing} hideLabel/>
+                {process.data.scope === 'selected' && <div className="mt-3">
+                    <label htmlFor="rotate-selection" className="text-sm font-medium">Pages to rotate</label>
+                    <input id="rotate-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selected.length} selected.</p>
+                </div>}
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Rotation" description="The preview follows this choice.">
+                <ToolOptionCards label="Rotation" name="rotate-rotation" value={process.data.rotation} onChange={value => process.setData('rotation', value as Rotation)} options={rotations.map(item => ({value: item.value, label: item.label, icon: <item.icon aria-hidden="true" size={18}/>}))} columns={1} disabled={process.processing} hideLabel/>
+                <div className="mt-3"><ToolSummaryLine>{selectedCount} {selectedCount === 1 ? 'page' : 'pages'} will be rotated {rotationLabel}.</ToolSummaryLine></div>
+            </ToolSidebarSection>
+        </>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={process.processing}
+        busyLabel={submitLabel}
+        detail={inspection?.filename}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={process.processing}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/rotate" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
@@ -97,20 +147,11 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
             title={tool.name}
             description="Rotate all pages or selected pages in a PDF."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                <ToolToolbarDivider/>
-                {rotations.map(item => {
-                    const Icon = item.icon;
-                    const active = process.data.rotation === item.value;
-
-                    return <ToolToolbarButton key={item.value} icon={<Icon aria-hidden="true" size={16}/>} aria-pressed={active} onClick={() => process.setData('rotation', item.value)} disabled={!inspection || process.processing} className={active ? 'bg-brand-soft text-brand-ink' : undefined}>{item.label}</ToolToolbarButton>;
-                })}
-                <ToolToolbarDivider/>
-                <ToolSegmentedControl label="Page scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected'}]}/>
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${formatFileSize(inspection.fileSize)}` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="rotate-form"
+            onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to rotate a PDF" steps={['Upload your PDF.', 'Choose to rotate all pages or selected pages.', 'Pick a rotation direction.', 'Rotate the pages and download your PDF.']}>
@@ -139,6 +180,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -150,30 +192,16 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <form id="rotate-form" onSubmit={submit}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} rotation={rotation.degrees} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <ToolSettingsSection title="Pages" description="Rotate every page or only the pages you choose.">
-                                <ToolOptionCards label="Page scope" name="rotate-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing}/>
-                                {process.data.scope === 'selected' && <div className="mt-4">
-                                    <label htmlFor="rotate-selection" className="font-medium">Pages to rotate</label>
-                                    <input id="rotate-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-2 w-full rounded-lg border px-4 py-3"/>
-                                    <p className="mt-1 text-sm text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selected.length} selected.</p>
-                                </div>}
-                            </ToolSettingsSection>
-                            <ToolSettingsSection title="Rotation" description="The preview follows this choice.">
-                                <ToolOptionCards label="Rotation" name="rotate-rotation" value={process.data.rotation} onChange={value => process.setData('rotation', value as Rotation)} options={rotations.map(item => ({value: item.value, label: item.label, icon: <item.icon aria-hidden="true" size={20}/>}))} disabled={process.processing}/>
-                            </ToolSettingsSection>
-                            <ToolSummaryLine>{selectedCount} {selectedCount === 1 ? 'page' : 'pages'} will be rotated {rotationLabel}.</ToolSummaryLine>
+                    </div> : <>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} rotation={rotation.degrees} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
-                </div>
+                    </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

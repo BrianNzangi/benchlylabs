@@ -1,7 +1,8 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {ArrowDownUp, ChevronDown, LayoutGrid, Layers, Plus, RotateCw, Trash2} from '@/components/icons';
+import {Link, router, useForm} from '@inertiajs/react';
+import {LayoutGrid, Layers, Plus, RotateCcw, RotateCw} from '@/components/icons';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
@@ -12,9 +13,10 @@ import {MergeSupportingContent} from '@/components/tools/pdf/merge-supporting-co
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolGrid} from '@/components/tools/tool-grid';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolSegmentedControl, ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSegmentedControl} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -43,8 +45,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const [stage, setStage] = useState<'idle' | 'uploading' | 'merging'>('idle');
     const [progressOpen, setProgressOpen] = useState(false);
     const [view, setView] = useState<View>('files');
-    const [sortOpen, setSortOpen] = useState(false);
-    const [addMenuOpen, setAddMenuOpen] = useState(false);
+    const [sortMode, setSortMode] = useState<SortValue | ''>('');
     const [announcement, setAnnouncement] = useState('');
     const fileInput = useRef<HTMLInputElement>(null);
     const files = form.data.files;
@@ -71,6 +72,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         if (next.length > limits.maxFiles) return setClientError(`You can merge up to ${limits.maxFiles} PDFs at once.`);
         if (next.reduce((sum, file) => sum + file.size, 0) > limits.maxOperationSizeBytes) return setClientError(`The combined size must not exceed ${formatFileSize(limits.maxOperationSizeBytes)}.`);
         form.setData('files', next);
+        setSortMode('');
         setAnnouncement(`${incoming.length} ${incoming.length === 1 ? 'file' : 'files'} added to the merge order.`);
     };
     const move = (from: number, to: number) => {
@@ -82,20 +84,15 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         const [item] = next.splice(from, 1);
         next.splice(to, 0, item);
         form.setData('files', next);
+        setSortMode('');
         setAnnouncement(`Moved ${item.name} to position ${to + 1} of ${next.length}.`);
     };
     const removeFile = (index: number) => {
         const removed = files[index];
         clearFeedback();
         form.setData('files', files.filter((_, position) => position !== index));
+        setSortMode('');
         setAnnouncement(`${removed?.name ?? 'File'} removed from the merge order.`);
-    };
-    const clearFiles = () => {
-        clearFeedback();
-        setResult(null);
-        setView('files');
-        form.setData('files', []);
-        setAnnouncement('All files removed.');
     };
     const applySort = (mode: SortValue) => {
         clearFeedback();
@@ -107,6 +104,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             return second.size - first.size;
         });
         form.setData('files', next);
+        setSortMode(mode);
         setAnnouncement(`Files sorted by ${sortOptions.find(option => option.value === mode)?.label ?? mode}.`);
     };
     const submit = (event: FormEvent) => {
@@ -119,9 +117,13 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         track('tool_started', {tool: 'pdf_merge', file_count: String(files.length)});
         form.post('/pdf/merge', {forceFormData: true, preserveScroll: true, onStart: () => setStage('uploading'), onProgress: progress => { if ((progress?.percentage ?? 0) >= 100) setStage('merging'); }, onSuccess: page => { const value = (page.props.flash as {mergeResult?: MergeResult})?.mergeResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_merge', file_count: String(value.pageCount), page_count: String(value.pageCount)}); } else { setServerErrors(['The server completed the request but did not return a merged PDF. Please try again.']); } }, onError: errors => { const messages = Object.values(errors).filter((message): message is string => typeof message === 'string'); setServerErrors(messages.length ? Array.from(new Set(messages)) : ['We could not merge these PDFs. Please try again.']); track('tool_failed', {tool: 'pdf_merge', failure_category: 'validation_or_processing'}); }, onFinish: () => setStage('idle')});
     };
-    const reset = () => { form.reset(); form.setData('files', []); form.clearErrors(); clearFeedback(); setResult(null); setStage('idle'); setProgressOpen(false); setView('files'); setAnnouncement(''); window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-merge-upload]')?.focus()); };
+    const reset = () => { form.reset(); form.setData('files', []); form.clearErrors(); clearFeedback(); setResult(null); setStage('idle'); setProgressOpen(false); setView('files'); setSortMode(''); setAnnouncement(''); window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-merge-upload]')?.focus()); };
     const closeProgress = () => {
         if (form.processing) {
+            router.cancelAll();
+            setProgressOpen(false);
+            setStage('idle');
+
             return;
         }
 
@@ -160,8 +162,58 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
 
     const submitLabel = stage === 'merging' ? 'Merging PDFs…' : stage === 'uploading' ? 'Uploading PDFs…' : 'Merge PDFs';
     const submitButton = <button type="submit" form="merge-form" disabled={!canMerge} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Combine PDFs in the order you choose."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={form.processing || Boolean(result)}
+        actions={<>
+            {files.length === 0
+                ? <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={form.processing}>Add PDF files</ToolSidebarPrimaryButton>
+                : <ToolSidebarPrimaryButton type="submit" disabled={!canMerge || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>}
+            {files.length === 0 && <p className="text-xs leading-5 text-slate-500">Add at least {limits.minFiles} PDFs to begin. You can also drop them into the workspace.</p>}
+            {files.length > 0 && <>
+                <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={form.processing || Boolean(result)}><Plus aria-hidden="true" size={15}/>Add files</ToolSidebarSecondaryButton>
+                <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={form.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                <ToolSidebarFileSummary filename={`${files.length} ${files.length === 1 ? 'file' : 'files'} · ${formatFileSize(total)}`}>Drag the cards in the workspace to change the order.</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {files.length > 0 && <>
+            <ToolSidebarSection title="View">
+                <ToolSegmentedControl label="File view" value={view} onChange={value => setView(value as View)} options={[
+                    {value: 'files', label: 'Files', icon: <Layers aria-hidden="true" size={15}/>},
+                    {value: 'pages', label: 'Pages', icon: <LayoutGrid aria-hidden="true" size={15}/>},
+                ]}/>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="File order" description="Sort all files at once or drag cards manually.">
+                <Select value={sortMode} onValueChange={value => applySort(value as SortValue)} disabled={form.processing || files.length < 2}>
+                    <SelectTrigger aria-label="Sort files"><SelectValue placeholder="Choose an order"/></SelectTrigger>
+                    <SelectContent>{sortOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                </Select>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="More actions">
+                <Link href="/pdf/rotate" className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><RotateCw aria-hidden="true" size={15}/>Rotate pages in a PDF</Link>
+            </ToolSidebarSection>
+        </>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={files.length > 0}
+        summary={files.length > 0 ? `${files.length} ${files.length === 1 ? 'file' : 'files'} · ${formatFileSize(total)}` : undefined}
+        busy={form.processing}
+        busyLabel={submitLabel}
+        detail={files[0]?.name}
+        progress={form.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={form.processing}
+        primaryAction={files.length === 0 || result ? undefined : submitButton}
+        onCancel={closeProgress}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/merge" acceptedFormats={['pdf']} toolId="merge-pdf" onClaim={file => addFiles([file])}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const incoming = Array.from(event.target.files ?? []); event.target.value = ''; addFiles(incoming); }}/>
 
@@ -169,39 +221,11 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             title={tool.name}
             description="Combine PDFs in the exact order you choose."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolSegmentedControl label="File view" value={view} onChange={value => setView(value as View)} options={[
-                    {value: 'files', label: 'Files', icon: <Layers aria-hidden="true" size={15}/>},
-                    {value: 'pages', label: 'Pages', icon: <LayoutGrid aria-hidden="true" size={15}/>, disabled: files.length === 0},
-                ]}/>
-                <ToolToolbarDivider/>
-                <div className="inline-flex h-9 shrink-0 items-center overflow-hidden rounded-lg border bg-white">
-                    <button type="button" onClick={openPicker} disabled={form.processing} className="inline-flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-brand-strong transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40">Add files</button>
-                    <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
-                        <PopoverTrigger asChild>
-                            <button type="button" aria-label="More file options" className="grid h-full w-8 place-items-center border-l text-slate-500 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:opacity-40" disabled={form.processing}><ChevronDown aria-hidden="true" size={15}/></button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-60 p-1" align="start">
-                            <button type="button" onClick={() => { setAddMenuOpen(false); openPicker(); }} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><Plus aria-hidden="true" size={15}/>From your device</button>
-                            <div className="my-1 h-px bg-slate-200"/>
-                            <button type="button" onClick={() => { setAddMenuOpen(false); clearFiles(); }} disabled={files.length === 0 || form.processing} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-40"><Trash2 aria-hidden="true" size={15}/>Remove all files</button>
-                        </PopoverContent>
-                    </Popover>
-                </div>
-                <button type="button" aria-disabled="true" aria-describedby="rotate-unavailable" title="Page rotation is available in the Rotate PDF tool" className="hidden h-9 shrink-0 cursor-not-allowed items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-400 sm:inline-flex"><RotateCw aria-hidden="true" size={16}/>Rotate</button>
-                <span id="rotate-unavailable" className="sr-only">Page rotation is available in the Rotate PDF tool.</span>
-                <Popover open={sortOpen} onOpenChange={setSortOpen}>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<ArrowDownUp aria-hidden="true" size={16}/>} disabled={form.processing || files.length < 2} aria-haspopup="dialog" aria-expanded={sortOpen}>Sort</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-56 p-1" align="start">
-                        <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Reorder files</p>
-                        {sortOptions.map(option => <button key={option.value} type="button" onClick={() => { applySort(option.value); setSortOpen(false); }} className="flex w-full items-center rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">{option.label}</button>)}
-                    </PopoverContent>
-                </Popover>
-                <ToolToolbarStat>{files.length} {files.length === 1 ? 'file' : 'files'} · {formatFileSize(total)}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="merge-form"
+            onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<MergeSupportingContent limits={limits}/>}
             related={relatedTools.length > 0 ? <>
@@ -217,6 +241,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                 stage={stage === 'merging' ? 'processing' : stage}
                 progress={form.progress?.percentage ?? null}
                 summary={`${files.length} ${files.length === 1 ? 'PDF' : 'PDFs'} · ${formatFileSize(total)}`}
+                items={files.map(file => ({name: file.name, meta: formatFileSize(file.size)}))}
                 result={dialogResult}
                 errors={serverErrors}
                 ttlMinutes={limits.ttlMinutes}
@@ -229,7 +254,6 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             ) : <>
             <PdfPreviewProvider>
                 <div
-                    className="mx-auto max-w-5xl"
                     onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
                     onDrop={event => {
                         if (event.dataTransfer.files.length === 0 || form.processing) return;
@@ -237,13 +261,12 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                         addFiles(Array.from(event.dataTransfer.files));
                     }}
                 >
-                <form id="merge-form" onSubmit={submit}>
                         {files.length === 0 ? <div data-merge-upload tabIndex={-1} className="mx-auto max-w-2xl outline-none">
                             <FileDropZone variant="hero" onFiles={addFiles} accept="application/pdf,.pdf" multiple disabled={form.processing} aria-label="Upload PDF files"/>
                             <p className="mt-3 text-center text-xs text-slate-500">PDF only · up to {limits.maxFiles} files · {formatFileSize(limits.maxFileSizeBytes)} each</p>
                         </div> : view === 'pages' ? <MergePagesView files={files}/> : <>
-                            <p className="text-center text-sm text-slate-600">Press and move your files to rearrange them in the order you need.</p>
-                            <div className="mt-6">
+                            <p className="text-xs text-slate-500">Press and move your files to rearrange them in the order you need.</p>
+                            <div className="mt-3">
                                 <MergeFileGrid files={files} disabled={form.processing} maxFiles={limits.maxFiles} maxFileSizeBytes={limits.maxFileSizeBytes} onAdd={openPicker} onMove={move} onRemove={removeFile}/>
                             </div>
                             <p className="mt-4 text-center text-xs text-slate-500">PDF only · up to {limits.maxFiles} files · {formatFileSize(limits.maxFileSizeBytes)} each</p>
@@ -256,7 +279,6 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                         <div className="mt-6 flex flex-col items-center gap-3">
                             <button type="submit" form="merge-form" disabled={!canMerge} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </div>
-                    </form>
                 <p aria-live="polite" className="sr-only">{announcement}</p>
                 </div>
             </PdfPreviewProvider>

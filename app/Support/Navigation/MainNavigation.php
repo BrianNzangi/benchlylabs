@@ -9,7 +9,7 @@ use App\Support\Tools\ToolRegistry;
 final class MainNavigation
 {
     /** @var list<ToolCategory> */
-    private const ORDER = [ToolCategory::Pdf];
+    private const ORDER = [ToolCategory::Pdf, ToolCategory::Documents];
 
     public function __construct(private readonly ToolRegistry $tools) {}
 

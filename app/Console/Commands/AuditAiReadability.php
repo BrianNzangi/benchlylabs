@@ -19,7 +19,7 @@ class AuditAiReadability extends Command
         ['path' => '/pdf/merge', 'markers' => ['data-server-rendered="true"', 'How to merge PDFs', '"@type":"FAQPage"']],
         ['path' => '/pdf/compress', 'markers' => ['data-server-rendered="true"', 'How to compress a PDF']],
         ['path' => '/robots.txt', 'markers' => ['OAI-SearchBot', 'Sitemap:']],
-        ['path' => '/llms.txt', 'markers' => ['# Benchly Labs', '## PDF tools']],
+        ['path' => '/llms.txt', 'markers' => ['# Benchly Labs', '## PDF Tools']],
         ['path' => '/sitemap.xml', 'markers' => ['<urlset', '/pdf/merge']],
     ];
 

@@ -1,18 +1,18 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {Check, FilePlus2, Plus, Scissors, Trash2} from '@/components/icons';
+import {router, useForm} from '@inertiajs/react';
+import {FilePlus2, Plus, RotateCcw, Trash2} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolInlineNotice, ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolInlineNotice, ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -40,7 +40,6 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
     const [result, setResult] = useState<SplitResult | null>(flash?.splitResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
-    const [modeOpen, setModeOpen] = useState(false);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
@@ -68,7 +67,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
     const inspect = (file: File) => { setErrors([]); upload.transform(data => ({...data, file})); upload.post('/pdf/split/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const split = (event: FormEvent) => { event.preventDefault(); setErrors([]); setProgressOpen(true); setStage('processing'); process.post('/pdf/split/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {splitResult?: SplitResult}).splitResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_split', output_count: String(value.files.length)}); } }, onError: value => { collectErrors(value); track('tool_failed', {tool: 'pdf_split'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_split'}); const url = result?.downloadAllUrl ?? result?.files[0]?.downloadUrl; if (url) { const link = document.createElement('a'); link.href = url; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -95,8 +94,61 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${outputCount} ${outputCount === 1 ? 'output' : 'outputs'}` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Extract pages or split a PDF into separate files."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <ToolSidebarSection title="How should this PDF be split?" description="Choose one page selection method.">
+            <ToolOptionCards label="Split mode" name="split-mode" value={mode} onChange={value => process.setData('mode', value as Mode)} options={modes} columns={1} disabled={process.processing} hideLabel/>
+            {mode === 'extract' && <div className="mt-4">
+                <label htmlFor="selection" className="text-sm font-medium">Pages to extract</label>
+                <input id="selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1, 3-5, 8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Enter pages from 1–{inspection.pageCount}, separated by commas. {extractedCount} {extractedCount === 1 ? 'page' : 'pages'} selected.</p>
+            </div>}
+            {mode === 'ranges' && <div className="mt-4 space-y-3">
+                {process.data.ranges.map((range, index) => <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                    <input aria-label={`Range ${index + 1} from`} type="number" min="1" max={inspection.pageCount} value={range.from} onChange={event => process.setData('ranges', process.data.ranges.map((item, i) => i === index ? {...item, from: Number(event.target.value)} : item))} className="rounded-lg border px-3 py-2"/>
+                    <input aria-label={`Range ${index + 1} to`} type="number" min="1" max={inspection.pageCount} value={range.to} onChange={event => process.setData('ranges', process.data.ranges.map((item, i) => i === index ? {...item, to: Number(event.target.value)} : item))} className="rounded-lg border px-3 py-2"/>
+                    <button type="button" aria-label={`Remove range ${index + 1}`} disabled={process.data.ranges.length === 1} onClick={() => process.setData('ranges', process.data.ranges.filter((_, i) => i !== index))} className="rounded p-2 text-red-600 disabled:opacity-30"><Trash2 aria-hidden="true" size={18}/></button>
+                </div>)}
+                <button type="button" disabled={process.data.ranges.length >= limits.maxOutputs} onClick={() => process.setData('ranges', [...process.data.ranges, {from: 1, to: inspection.pageCount}])} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink"><Plus aria-hidden="true" size={16}/>Add range</button>
+            </div>}
+            {mode === 'every' && <ToolInlineNotice tone={tooMany ? 'red' : 'brand'} className="mt-4">{tooMany ? `This PDF has ${inspection.pageCount} pages. Splitting every page is limited to ${limits.maxOutputs} output files.` : `This will create ${inspection.pageCount} PDF files — one for each page.`}</ToolInlineNotice>}
+            <div className="mt-3"><ToolSummaryLine tone={tooMany && mode === 'every' ? 'red' : 'brand'}>{outputCount} output {outputCount === 1 ? 'file' : 'files'} will be created.</ToolSummaryLine></div>
+        </ToolSidebarSection>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={process.processing}
+        busyLabel={submitLabel}
+        detail={inspection?.filename}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={process.processing}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/split" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
@@ -104,24 +156,11 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
             title={tool.name}
             description="Extract pages or split a PDF into separate files."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                <ToolToolbarDivider/>
-                <Popover open={modeOpen} onOpenChange={setModeOpen}>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<Scissors aria-hidden="true" size={16}/>} disabled={!inspection || process.processing} aria-haspopup="dialog" aria-expanded={modeOpen}>Split mode</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 p-1" align="start">
-                        <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Split mode</p>
-                        {modes.map(item => <button key={item.value} type="button" onClick={() => { process.setData('mode', item.value); setModeOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                            <span>{item.label}</span>
-                            {mode === item.value && <Check aria-hidden="true" size={15}/>}
-                        </button>)}
-                    </PopoverContent>
-                </Popover>
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${formatFileSize(inspection.fileSize)}` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="split-form"
+            onSubmit={split}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to split a PDF" steps={['Upload your PDF.', 'Choose to extract pages, split by ranges, or split every page.', 'Configure the split.', 'Split the PDF and download the results.']}>
@@ -150,6 +189,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -161,36 +201,16 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)} · max ${limits.maxOutputs} outputs`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <form id="split-form" onSubmit={split}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <ToolSettingsSection title="How should this PDF be split?" description="Choose one page selection method.">
-                                <ToolOptionCards label="Split mode" name="split-mode" value={mode} onChange={value => process.setData('mode', value as Mode)} options={modes} disabled={process.processing}/>
-                                {mode === 'extract' && <div className="mt-4">
-                                    <label htmlFor="selection" className="font-medium">Pages to extract</label>
-                                    <input id="selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1, 3-5, 8" className="mt-2 w-full rounded-lg border px-4 py-3"/>
-                                    <p className="mt-1 text-sm text-slate-500">Enter pages from 1–{inspection.pageCount}, separated by commas. {extractedCount} {extractedCount === 1 ? 'page' : 'pages'} selected.</p>
-                                </div>}
-                                {mode === 'ranges' && <div className="mt-4 space-y-3">
-                                    {process.data.ranges.map((range, index) => <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
-                                        <input aria-label={`Range ${index + 1} from`} type="number" min="1" max={inspection.pageCount} value={range.from} onChange={event => process.setData('ranges', process.data.ranges.map((item, i) => i === index ? {...item, from: Number(event.target.value)} : item))} className="rounded-lg border px-3 py-2"/>
-                                        <input aria-label={`Range ${index + 1} to`} type="number" min="1" max={inspection.pageCount} value={range.to} onChange={event => process.setData('ranges', process.data.ranges.map((item, i) => i === index ? {...item, to: Number(event.target.value)} : item))} className="rounded-lg border px-3 py-2"/>
-                                        <button type="button" aria-label={`Remove range ${index + 1}`} disabled={process.data.ranges.length === 1} onClick={() => process.setData('ranges', process.data.ranges.filter((_, i) => i !== index))} className="rounded p-2 text-red-600 disabled:opacity-30"><Trash2 aria-hidden="true" size={18}/></button>
-                                    </div>)}
-                                    <button type="button" disabled={process.data.ranges.length >= limits.maxOutputs} onClick={() => process.setData('ranges', [...process.data.ranges, {from: 1, to: inspection.pageCount}])} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink"><Plus aria-hidden="true" size={16}/>Add range</button>
-                                </div>}
-                                {mode === 'every' && <ToolInlineNotice tone={tooMany ? 'red' : 'brand'} className="mt-4">{tooMany ? `This PDF has ${inspection.pageCount} pages. Splitting every page is limited to ${limits.maxOutputs} output files.` : `This will create ${inspection.pageCount} PDF files — one for each page.`}</ToolInlineNotice>}
-                            </ToolSettingsSection>
-                            <ToolSummaryLine tone={tooMany && mode === 'every' ? 'red' : 'brand'}>{outputCount} output {outputCount === 1 ? 'file' : 'files'} will be created.</ToolSummaryLine>
+                    </div> : <>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
-                </div>
+                    </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

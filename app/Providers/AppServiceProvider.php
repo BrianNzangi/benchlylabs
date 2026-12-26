@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\Documents\DocumentRenderer;
 use App\Contracts\Pdf\ImagePdfCreator;
 use App\Contracts\Pdf\PdfCompressor;
 use App\Contracts\Pdf\PdfDocumentComposer;
@@ -12,6 +13,7 @@ use App\Contracts\Pdf\PdfToWordConverter;
 use App\Contracts\Pdf\PdfWatermarker;
 use App\Contracts\Pdf\WordToPdfConverter;
 use App\Mail\Transport\PlunkTransport;
+use App\Services\Documents\PythonDocumentRenderer;
 use App\Services\Pdf\Contracts\PdfProcessor;
 use App\Services\Pdf\LibreOfficeWordToPdfConverter;
 use App\Services\Pdf\MuPdfCompressor;
@@ -46,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PdfPageNumberer::class, PythonPdfPageNumberer::class);
         $this->app->bind(PdfWatermarker::class, PythonPdfWatermarker::class);
         $this->app->bind(PdfDocumentComposer::class, PythonPdfDocumentComposer::class);
+        $this->app->bind(DocumentRenderer::class, PythonDocumentRenderer::class);
     }
 
     public function boot(): void
@@ -67,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('pdf-page-numbers', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.pdf_page_numbers_per_minute'))->by($request->ip()));
         RateLimiter::for('pdf-watermark', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.pdf_watermark_per_minute'))->by($request->ip()));
         RateLimiter::for('pdf-create-document', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.pdf_document_creates_per_minute'))->by($request->ip()));
+        RateLimiter::for('document-renders', fn (Request $request) => Limit::perMinute(config('tools.rate_limits.document_renders_per_minute'))->by($request->ip()));
         RateLimiter::for('ad-clicks', fn (Request $request) => Limit::perMinute((int) config('advertising.click_rate_limit'))->by($request->ip()));
         RateLimiter::for('tool-feedback', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 

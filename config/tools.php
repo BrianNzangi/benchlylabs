@@ -17,5 +17,6 @@ return [
         'pdf_page_numbers_per_minute' => (int) env('PDF_PAGE_NUMBERS_RATE_LIMIT', 5),
         'pdf_watermark_per_minute' => (int) env('PDF_WATERMARK_RATE_LIMIT', 5),
         'pdf_document_creates_per_minute' => (int) env('PDF_CREATE_RATE_LIMIT', 5),
+        'document_renders_per_minute' => (int) env('DOCUMENT_RENDER_RATE_LIMIT', 5),
     ],
 ];

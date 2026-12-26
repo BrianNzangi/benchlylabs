@@ -10,6 +10,7 @@ enum ToolFunction: string
     case Edit = 'edit';
     case Security = 'security';
     case Intelligence = 'intelligence';
+    case Create = 'create';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum ToolFunction: string
             self::Edit => 'Edit',
             self::Security => 'Security',
             self::Intelligence => 'Intelligence',
+            self::Create => 'Create',
         };
     }
 }

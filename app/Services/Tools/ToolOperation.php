@@ -57,7 +57,7 @@ final readonly class ToolOperation
 
     public function assetInputPath(int $position, string $extension): string
     {
-        if ($position < 1 || $position > config('pdf.create.max_images') || ! in_array($extension, ['jpg', 'png'], true)) {
+        if ($position < 1 || $position > config('pdf.create.max_images') || ! in_array($extension, ['jpg', 'png', 'webp'], true)) {
             throw new InvalidArgumentException('Invalid asset position.');
         }
 

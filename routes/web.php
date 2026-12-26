@@ -20,6 +20,7 @@ use App\Http\Controllers\PublicContentController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ToolDownloadController;
 use App\Http\Controllers\ToolFeedbackController;
+use App\Http\Controllers\Tools\Documents\RenderDocumentController;
 use App\Http\Controllers\Tools\Pdf\CompressPdfController;
 use App\Http\Controllers\Tools\Pdf\CompressPdfInspectionController;
 use App\Http\Controllers\Tools\Pdf\CreatePdfController;
@@ -123,6 +124,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
 Route::get('/pdf', [PublicPageController::class, 'pdf'])->name('pdf.index');
+Route::get('/documents', [PublicPageController::class, 'documents'])->name('documents.index');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 Route::post('/tool-feedback', [ToolFeedbackController::class, 'store'])->middleware('throttle:tool-feedback')->name('tool-feedback.store');
@@ -138,6 +140,7 @@ Route::post('/pdf/page-numbers/process', PageNumbersPdfController::class)->middl
 Route::post('/pdf/watermark/inspect', WatermarkPdfInspectionController::class)->middleware('throttle:tools')->name('pdf.watermark.inspect');
 Route::post('/pdf/watermark/process', WatermarkPdfController::class)->middleware('throttle:pdf-watermark')->name('pdf.watermark.process');
 Route::post('/pdf/create', CreatePdfController::class)->middleware('throttle:pdf-create-document')->name('pdf.create.store');
+Route::post('/documents/render', RenderDocumentController::class)->middleware('throttle:document-renders')->name('documents.render');
 Route::post('/pdf/from-word/inspect', WordToPdfInspectionController::class)->middleware('throttle:tools')->name('pdf.from-word.inspect');
 Route::post('/pdf/from-word/process', WordToPdfController::class)->middleware('throttle:word-to-pdf')->name('pdf.from-word.process');
 Route::post('/pdf/from-jpg/inspect', JpgToPdfInspectionController::class)->middleware('throttle:tools')->name('pdf.from-jpg.inspect');
@@ -157,6 +160,7 @@ Route::post('/pdf/unlock/process', UnlockPdfController::class)->middleware('thro
 Route::post('/pdf/to-jpg/inspect', PdfToJpgInspectionController::class)->middleware('throttle:tools')->name('pdf.to-jpg.inspect');
 Route::post('/pdf/to-jpg/process', PdfToJpgController::class)->middleware('throttle:pdf-render')->name('pdf.to-jpg.process');
 Route::get('/pdf/{slug}', [PublicPageController::class, 'tool'])->where('slug', '[a-z0-9-]+')->name('pdf.tool');
+Route::get('/documents/{slug}', [PublicPageController::class, 'documentTool'])->where('slug', '[a-z0-9-]+')->name('documents.tool');
 Route::get('/blog', [PublicContentController::class, 'blog'])->name('blog.index');
 Route::get('/blog/categories/{slug}', [PublicContentController::class, 'category'])->name('blog.category');
 Route::get('/blog/{slug}', [PublicContentController::class, 'article'])->name('blog.show');

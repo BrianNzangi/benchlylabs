@@ -1,6 +1,6 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {Check, FilePlus2, ListOrdered} from '@/components/icons';
+import {router, useForm} from '@inertiajs/react';
+import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
@@ -8,12 +8,12 @@ import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolField, ToolOptionCards, ToolSelectField, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolField, ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolSegmentedControl, ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
@@ -48,7 +48,6 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
     const [result, setResult] = useState<PageNumbersResult | null>(flash?.pageNumbersResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
-    const [positionOpen, setPositionOpen] = useState(false);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
@@ -78,7 +77,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
     const inspect = (file: File) => { setErrors([]); track('tool_started', {tool: 'pdf-page-numbers'}); upload.transform(data => ({...data, file})); upload.post('/pdf/page-numbers/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const submit = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (process.data.scope === 'selected' && !selectedPages.length) return setErrors(['Enter page numbers or ranges such as 1, 3-5, 8.']); if (process.data.starting_number < 1 || process.data.starting_number > 999999) return setErrors(['Enter a valid starting page number.']); setProgressOpen(true); setStage('processing'); process.post('/pdf/page-numbers/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {pageNumbersResult?: PageNumbersResult}).pageNumbersResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf-page-numbers', page_count: String(value.pageCount), numbered_page_count: String(value.numberedPageCount), position: value.position, format: value.format, duration: String(value.durationMilliseconds)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf-page-numbers'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf-page-numbers'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -98,8 +97,66 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
     const position = positions.find(item => item.value === process.data.position) ?? positions[4];
     const previewText = process.data.format === 'page-number' ? `Page ${process.data.starting_number}` : process.data.format === 'number-of-total' ? `${process.data.starting_number} of ${numberedCount}` : process.data.format === 'page-number-of-total' ? `Page ${process.data.starting_number} of ${numberedCount}` : String(process.data.starting_number);
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Add page numbers to your PDF and choose where they appear."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <>
+            <ToolSidebarSection title="Pages" description="Number every page or only the pages you choose.">
+                <ToolOptionCards label="Page scope" name="number-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing} hideLabel/>
+                {process.data.scope === 'selected' && <div className="mt-3">
+                    <label htmlFor="number-selection" className="text-sm font-medium">Pages to number</label>
+                    <input id="number-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
+                </div>}
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Position" description="Avoid placing numbers over important content.">
+                <ToolOptionCards label="Position" name="number-position" value={process.data.position} onChange={value => process.setData('position', value as Position)} options={positions.map(item => ({value: item.value, label: item.short, ariaLabel: item.label}))} columns={3} disabled={process.processing} hideLabel/>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Number format">
+                <ToolOptionCards label="Number format" name="number-format" value={process.data.format} onChange={value => process.setData('format', value as NumberFormat)} options={formats} columns={2} disabled={process.processing} hideLabel/>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                    <ToolField label="Start at" htmlFor="starting-number">
+                        <input id="starting-number" type="number" min="1" max="999999" value={process.data.starting_number} onChange={event => process.setData('starting_number', Number(event.target.value))} className="w-full rounded-lg border px-3 py-2"/>
+                    </ToolField>
+                    <ToolSelectField label="Font size" id="font-size" value={String(process.data.font_size)} onValueChange={value => process.setData('font_size', Number(value))} options={limits.fontSizes.map(size => ({value: String(size), label: `${size} pt`}))}/>
+                </div>
+                <div className="mt-3"><ToolSummaryLine>{numberedCount} {numberedCount === 1 ? 'page' : 'pages'} will be numbered, starting at {process.data.starting_number}.</ToolSummaryLine></div>
+            </ToolSidebarSection>
+        </>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={process.processing}
+        busyLabel={submitLabel}
+        detail={inspection?.filename}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={process.processing}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/page-numbers" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
@@ -107,25 +164,11 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
             title={tool.name}
             description="Add page numbers to your PDF and choose where they appear. Numbers stay selectable."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                <ToolToolbarDivider/>
-                <ToolSegmentedControl label="Pages to number" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected'}]}/>
-                <Popover open={positionOpen} onOpenChange={setPositionOpen}>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<ListOrdered aria-hidden="true" size={16}/>} disabled={!inspection || process.processing} aria-haspopup="dialog" aria-expanded={positionOpen}>Position</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-52 p-1" align="start">
-                        <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Position</p>
-                        {positions.map(item => <button key={item.value} type="button" onClick={() => { process.setData('position', item.value); setPositionOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                            <span>{item.label}</span>
-                            {process.data.position === item.value && <Check aria-hidden="true" size={15}/>}
-                        </button>)}
-                    </PopoverContent>
-                </Popover>
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${numberedCount} numbered` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="page-numbers-form"
+            onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to add page numbers to a PDF" steps={['Upload your PDF.', 'Choose which pages to number.', 'Select the format and position.', 'Choose the starting number and font size.', 'Add the numbers and download your PDF.']}>
@@ -154,6 +197,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -165,54 +209,26 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <form id="page-numbers-form" onSubmit={submit}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-                                <div className="space-y-4">
-                                    <ToolSettingsSection title="Pages" description="Number every page or only the pages you choose.">
-                                        <ToolOptionCards label="Page scope" name="number-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing}/>
-                                        {process.data.scope === 'selected' && <div className="mt-4">
-                                            <label htmlFor="number-selection" className="font-medium">Pages to number</label>
-                                            <input id="number-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-2 w-full rounded-lg border px-4 py-3"/>
-                                            <p className="mt-1 text-sm text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
-                                        </div>}
-                                    </ToolSettingsSection>
-                                    <ToolSettingsSection title="Position" description="Avoid placing numbers over important content.">
-                                        <ToolOptionCards label="Position" name="number-position" value={process.data.position} onChange={value => process.setData('position', value as Position)} options={positions.map(item => ({value: item.value, label: item.short, ariaLabel: item.label}))} columns={3} disabled={process.processing}/>
-                                    </ToolSettingsSection>
-                                    <ToolSettingsSection title="Number format">
-                                        <ToolOptionCards label="Number format" name="number-format" value={process.data.format} onChange={value => process.setData('format', value as NumberFormat)} options={formats} columns={4} disabled={process.processing}/>
-                                    </ToolSettingsSection>
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <ToolField label="Start numbering at" htmlFor="starting-number">
-                                            <input id="starting-number" type="number" min="1" max="999999" value={process.data.starting_number} onChange={event => process.setData('starting_number', Number(event.target.value))} className="w-full rounded-lg border px-4 py-3"/>
-                                        </ToolField>
-                                        <ToolSelectField label="Font size" id="font-size" value={String(process.data.font_size)} onValueChange={value => process.setData('font_size', Number(value))} options={limits.fontSizes.map(size => ({value: String(size), label: `${size} pt`}))}/>
+                    </div> : <>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
+                            <div className="mx-auto max-w-sm rounded-xl border bg-white p-4">
+                                <p className="text-sm font-semibold text-brand-heading">Approximate preview</p>
+                                <div className="relative mt-3 overflow-hidden rounded-lg border bg-white">
+                                    <ToolFilePreview file={upload.data.file} format={sourceFormat}/>
+                                    <div className={`pointer-events-none absolute inset-0 flex p-4 ${position.area}`}>
+                                        <span className="whitespace-nowrap font-semibold text-slate-800" style={{fontSize: `${Math.max(9, process.data.font_size * 1.2)}px`}}>{previewText}</span>
                                     </div>
-                                    <ToolSummaryLine>{numberedCount} {numberedCount === 1 ? 'page' : 'pages'} will be numbered, starting at {process.data.starting_number}.</ToolSummaryLine>
-                                    <p className="text-sm text-slate-500">Choose a position that doesn&apos;t overlap important document content.</p>
                                 </div>
-                                <aside>
-                                    <p className="font-semibold">Approximate preview</p>
-                                    <div className="relative mt-2 overflow-hidden rounded-lg border bg-white">
-                                        <ToolFilePreview file={upload.data.file} format={sourceFormat}/>
-                                        <div className={`pointer-events-none absolute inset-0 flex p-4 ${position.area}`}>
-                                            <span className="whitespace-nowrap font-semibold text-slate-800" style={{fontSize: `${Math.max(9, process.data.font_size * 1.2)}px`}}>{previewText}</span>
-                                        </div>
-                                    </div>
-                                    <p className="mt-2 text-xs text-slate-500">Preview is approximate. Final placement is calculated per page.</p>
-                                </aside>
+                                <p className="mt-2 text-xs text-slate-500">Preview is approximate. Final placement is calculated per page.</p>
                             </div>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
-                </div>
+                    </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

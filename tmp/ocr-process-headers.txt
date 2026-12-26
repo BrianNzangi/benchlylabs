@@ -1,0 +1,26 @@
+HTTP/1.1 302 Found
+Date: Tue, 08 Dec 2026 12:44:17 GMT
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+alt-svc: h3=":443"; ma=86400
+Cache-Control: max-age=0, no-store, private
+content-security-policy-report-only: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.google.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.google.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://googleads.g.doubleclick.net https://*.googlesyndication.com https://*.google.com https://www.googletagmanager.com https://*.googletagmanager.com;
+cross-origin-opener-policy: same-origin
+location: https://www.benchlylabs.com/pdf/ocr
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+referrer-policy: strict-origin-when-cross-origin
+Server: cloudflare
+Set-Cookie: XSRF-TOKEN=eyJpdiI6ImdqclRMb3o3a3hTT2V0OGQxWU9lRVE9PSIsInZhbHVlIjoiQmlaVDZJbHNic2VyRlRZK1YzWTZ6V1lwV1JoVDZYbnY1cS8zaHRCWkdSLzcxaE5HdURGazN5WEEvWmlJdE5iSjV2M2piOUdNNWM5eTJwRjluZjVWTlBFVEpFRnVRYzQ2MFFtTkFCeFlHeE5SWThFazI0VTQvYUpqQU4zSFpDclEiLCJtYWMiOiIzN2MzMTI3MDVlNmQyNTUwNmYyYmZhYzI4MmZiYjI4ZTE1YmYzN2Y1MWM4YmQ0NzYzZGQ5NDkzYTBkMmNmMDcxIiwidGFnIjoiIn0%3D; expires=Tue, 08 Dec 2026 14:44:17 GMT; Max-Age=7200; path=/; secure; samesite=lax
+Set-Cookie: benchly-labs-session=eyJpdiI6Ijk0ei95dk9IYWtscnZ3Y3IvSnBoWVE9PSIsInZhbHVlIjoiTk9yR0pqeUZoc0tVYUVMbTRjZi92OGJUVmZUc2l0WGtYZzdHaS9iRGZlV0tId3grUm50aXM1RUlmU1FUaVBSS2p1TjBpa3ZuTWxrejdSRlo2bEJpekhDQWhSMkJUN0lOaFZMOEQxUktwdk1sSW14OWJ1Z252a1YyZ2szeE4wOGoiLCJtYWMiOiJkYmRiYTc0MGI5MmI5MTU5OTA3YzIxNTExZTEyNDhjMzI2MmI5Y2JlNDU2YzY2NjkwM2U3YjQ3YmIxMjZlNmM3IiwidGFnIjoiIn0%3D; expires=Tue, 08 Dec 2026 14:44:17 GMT; Max-Age=7200; path=/; secure; httponly; samesite=lax
+strict-transport-security: max-age=31536000; includeSubDomains
+vary: X-Inertia
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-ratelimit-limit: 2
+x-ratelimit-remaining: 1
+cf-cache-status: DYNAMIC
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=guXlSs4XY5uJPO0WGpycsMvETbdGAs4O7khYWH0TVAvoTMj5RciT6GRbZMPlYKYZmWauetcUYBwibWpW1JovpGk%2Bb0ENHTaGrf4dwYGE7bHAGyNnP0Yw8o2%2FtGpmMLvet02MFuSG"}]}
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+CF-RAY: a66bdc4dbba20feb-JNB
+

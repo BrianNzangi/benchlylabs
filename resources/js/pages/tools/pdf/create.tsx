@@ -266,13 +266,14 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'create-pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const actionButton = <button type="submit" form="create-pdf-form" disabled={form.processing} aria-label={submitLabel} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-brand-secondary px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"><Download aria-hidden="true" size={15}/><span className="hidden sm:inline">{submitLabel}</span></button>;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void addImages(files); }}/>
 
         <ToolWorkbench
             title={tool.name}
             description="Create a new PDF from a blank canvas with text, shapes, images, highlights and multiple pages."
             ads={ads}
+            feedbackToolId="create-pdf"
             actions={result ? undefined : <div className="flex items-center gap-2">
                 <button type="button" onClick={reset} aria-label="Reset document" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:text-brand-secondary sm:px-4"><RotateCcw aria-hidden="true" size={15}/><span className="hidden sm:inline">Reset</span></button>
                 {actionButton}

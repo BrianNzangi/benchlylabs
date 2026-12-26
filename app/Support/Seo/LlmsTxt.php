@@ -5,6 +5,7 @@ namespace App\Support\Seo;
 use App\Models\Article;
 use App\Models\Page;
 use App\Support\Tools\Tool;
+use App\Support\Tools\ToolCategory;
 use App\Support\Tools\ToolRegistry;
 use Illuminate\Support\Str;
 
@@ -16,7 +17,7 @@ final class LlmsTxt
     {
         $sections = [
             '# Benchly Labs',
-            '> Benchly Labs is a free online PDF toolkit for everyday document work. Merge, split, compress, convert, rotate, number, watermark, protect, unlock, OCR and create PDF files in the browser. No account is required.',
+            '> Benchly Labs is a free online toolkit for everyday document work. Merge, split, compress, convert, rotate, number, watermark, protect, unlock, OCR and create PDF files, and generate invoices, receipts and quotations. No account is required.',
             'Benchly Labs is an independent project. It is built for people who need to finish a document task quickly without installing software or signing up. Pick a tool, add your file, download the result.',
             $this->toolSection(),
             $this->guideSection(),
@@ -30,11 +31,18 @@ final class LlmsTxt
 
     private function toolSection(): string
     {
-        $tools = $this->tools->enabled()
-            ->map(fn (Tool $tool): string => "- [{$tool->name}](".url($tool->route())."): {$tool->shortDescription}")
-            ->implode("\n");
+        $sections = collect(ToolCategory::cases())
+            ->map(function (ToolCategory $category): string {
+                $tools = $this->tools->byCategory($category)
+                    ->map(fn (Tool $tool): string => "- [{$tool->name}](".url($tool->route())."): {$tool->shortDescription}")
+                    ->implode("\n");
 
-        return "## PDF tools\n\n".$tools;
+                return $tools === '' ? '' : '## '.$category->label()."\n\n".$tools;
+            })
+            ->filter()
+            ->implode("\n\n");
+
+        return $sections;
     }
 
     private function guideSection(): string
@@ -61,6 +69,7 @@ final class LlmsTxt
         $links = [
             '- [Home]('.url('/').'): The full PDF toolkit and file router.',
             '- [All PDF tools]('.url('/pdf').'): Every tool grouped by what it does.',
+            '- [Document generators]('.url('/documents').'): Invoice, receipt and quotation generators.',
             '- [Blog]('.url('/blog').'): Guides and explanations for common PDF tasks.',
             '- [Contact]('.url('/contact').'): Ask a question or report a problem.',
         ];

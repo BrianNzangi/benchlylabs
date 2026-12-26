@@ -1,16 +1,43 @@
 <?php
 
 use App\Support\Tools\ToolCategory;
+use App\Support\Tools\ToolFunction;
 use App\Support\Tools\ToolRegistry;
 
 beforeEach(fn () => $this->registry = new ToolRegistry);
 
 it('retrieves public, featured and category tools', function () {
-    expect($this->registry->enabled())->toHaveCount(16)
+    expect($this->registry->enabled())->toHaveCount(19)
         ->and($this->registry->featured())->toHaveCount(13)
         ->and($this->registry->byCategory(ToolCategory::Pdf))->toHaveCount(16)
+        ->and($this->registry->byCategory(ToolCategory::Documents))->toHaveCount(3)
         ->and($this->registry->categoryHasEnabledTools(ToolCategory::Pdf))->toBeTrue()
-        ->and($this->registry->all()->pluck('category')->unique()->values()->all())->toBe([ToolCategory::Pdf]);
+        ->and($this->registry->categoryHasEnabledTools(ToolCategory::Documents))->toBeTrue()
+        ->and($this->registry->all()->pluck('category')->unique()->values()->all())->toBe([ToolCategory::Pdf, ToolCategory::Documents]);
+});
+
+it('registers the document generators with public metadata', function () {
+    $documents = $this->registry->byCategory(ToolCategory::Documents);
+
+    expect($documents->pluck('id')->values()->all())->toBe([
+        'invoice-generator',
+        'receipt-generator',
+        'quotation-generator',
+    ])
+        ->and($documents->where('enabled', true))->toHaveCount(3)
+        ->and($documents->pluck('functionGroup')->unique()->values()->all())->toBe([ToolFunction::Create])
+        ->and($documents->map(fn ($tool) => $tool->route())->values()->all())->toBe([
+            '/documents/invoice-generator',
+            '/documents/receipt-generator',
+            '/documents/quotation-generator',
+        ]);
+
+    foreach ($documents as $tool) {
+        expect($tool->seoTitle)->toContain('Benchly Labs')
+            ->and($tool->processing)->toBe('server');
+    }
+
+    expect($this->registry->findPublicBySlug(ToolCategory::Documents, 'invoice-generator')?->name)->toBe('Invoice Generator');
 });
 
 it('resolves tools by id and slug', function () {
@@ -26,6 +53,10 @@ it('excludes disabled tools from public lookup and related results', function ()
     expect($this->registry->related($merge))->toHaveCount(3)
         ->each(fn ($tool) => $tool->enabled->toBeTrue()->category->toBe(ToolCategory::Pdf))
         ->and($this->registry->related($merge)->pluck('id'))->not->toContain('merge-pdf');
+
+    $invoice = $this->registry->find('invoice-generator');
+    expect($this->registry->related($invoice))->toHaveCount(2)
+        ->each(fn ($tool) => $tool->category->toBe(ToolCategory::Documents));
 });
 
 it('groups PDF tools by function in deterministic order without duplicates', function () {
@@ -34,6 +65,13 @@ it('groups PDF tools by function in deterministic order without duplicates', fun
     expect($groups->pluck('id')->all())->toBe(['organize', 'optimize', 'convert', 'edit', 'security', 'intelligence'])
         ->and($groups->flatMap(fn (array $group) => $group['tools'])->pluck('id')->sort()->values()->all())
         ->toBe($this->registry->byCategory(ToolCategory::Pdf)->pluck('id')->sort()->values()->all());
+});
+
+it('groups document generators under the create function', function () {
+    $groups = $this->registry->catalogGroups(ToolCategory::Documents);
+
+    expect($groups->pluck('id')->all())->toBe(['create'])
+        ->and($groups->first()['tools'])->toHaveCount(3);
 });
 
 it('assigns every enabled tool to exactly one catalog group', function () {

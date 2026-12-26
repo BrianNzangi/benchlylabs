@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 
@@ -112,4 +113,12 @@ it('does not expose a public waitlist endpoint that could create or elevate user
     ])->assertNotFound();
 
     $this->assertDatabaseMissing('users', ['email' => 'prospect@example.com']);
+});
+
+it('does not seed the demo account outside local or testing environments', function () {
+    $this->app['env'] = 'production';
+
+    (new DatabaseSeeder)->run();
+
+    expect(User::query()->count())->toBe(0);
 });

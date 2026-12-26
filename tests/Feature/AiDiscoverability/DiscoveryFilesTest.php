@@ -52,7 +52,7 @@ it('lists every enabled tool and public content in llms.txt', function () {
     $body = $response->getContent();
 
     expect($body)->toStartWith('# Benchly Labs')
-        ->and($body)->toContain('## PDF tools')
+        ->and($body)->toContain('## PDF Tools')
         ->and($body)->toContain(url('/blog/'.$published->slug))
         ->and($body)->toContain($published->title)
         ->and($body)->toContain(url('/about'))
@@ -114,7 +114,7 @@ it('passes the audit when server-rendered pages and discovery files are present'
     Http::fake(function ($request) {
         $body = match (parse_url($request->url(), PHP_URL_PATH)) {
             '/robots.txt' => 'User-agent: OAI-SearchBot'."\n".'Sitemap: https://example.test/sitemap.xml',
-            '/llms.txt' => '# Benchly Labs'."\n\n".'## PDF tools',
+            '/llms.txt' => '# Benchly Labs'."\n\n".'## PDF Tools',
             '/sitemap.xml' => '<urlset><loc>https://example.test/pdf/merge</loc></urlset>',
             '/pdf/merge' => '<div data-server-rendered="true">How to merge PDFs</div><script type="application/ld+json">{"@type":"FAQPage"}</script>',
             '/pdf/compress' => '<div data-server-rendered="true">How to compress a PDF</div>',

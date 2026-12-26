@@ -1,6 +1,5 @@
 import {AlertTriangle, CheckCircle2, Download, FileText} from '@/components/icons';
 import type {MouseEvent, ReactNode} from 'react';
-import {ToolFeedbackCard} from '@/components/tools/tool-feedback-card';
 import {ToolShareCard} from '@/components/tools/tool-share-card';
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
@@ -57,7 +56,6 @@ function savingsLabel(savedBytes?: number | null, savedPercent?: number | null):
 }
 
 export function ToolResultWorkspace({
-    toolId,
     tone = 'success',
     title,
     summary,
@@ -95,8 +93,8 @@ export function ToolResultWorkspace({
     const savings = success ? savingsLabel(savedBytes, savedPercent) : null;
     const fileCount = resultFiles.length;
 
-    return <div data-tool-result className="mx-auto w-full max-w-5xl text-left">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    return <div data-tool-result className="w-full text-left">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="order-2 space-y-4 lg:order-1">
                 {fileCount > 0 && <section aria-labelledby="tool-result-files-heading" className="overflow-hidden rounded-xl border bg-white">
                     <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
@@ -107,8 +105,8 @@ export function ToolResultWorkspace({
                     </header>
 
                     <ul className="divide-y">
-                        {resultFiles.map(file => <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
-                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={20}/></span>
+                        {resultFiles.map(file => <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 sm:flex-nowrap">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={17}/></span>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate font-semibold text-brand-strong" title={file.filename}>{file.filename}</p>
                                 <p className="mt-0.5 text-xs text-slate-500">{extensionOf(file.filename)}{file.meta ? ` · ${file.meta}` : ''}</p>
@@ -124,8 +122,6 @@ export function ToolResultWorkspace({
 
                     <footer className="border-t px-4 py-2 text-xs text-slate-500">{fileCount} {fileCount === 1 ? 'file' : 'files'} · Private links expire automatically</footer>
                 </section>}
-
-                <ToolFeedbackCard toolId={toolId}/>
             </div>
 
             <aside className="order-1 space-y-4 lg:order-2">

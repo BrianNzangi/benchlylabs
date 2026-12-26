@@ -1,18 +1,18 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {Check, FilePlus2, ImageIcon} from '@/components/icons';
+import {router, useForm} from '@inertiajs/react';
+import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolInlineNotice, ToolOptionCards, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolInlineNotice, ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolSegmentedControl, ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -39,7 +39,6 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     const [result, setResult] = useState<PdfToJpgResult | null>(flash?.pdfToJpgResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
-    const [qualityOpen, setQualityOpen] = useState(false);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
@@ -71,7 +70,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     const inspect = (file: File) => { setErrors([]); track('tool_started', {tool: 'pdf_to_jpg'}); upload.transform(data => ({...data, file})); upload.post('/pdf/to-jpg/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: (value) => { collectErrors(value); track('tool_failed', {tool: 'pdf_to_jpg'}); }}); };
     const convert = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (!pages.length) return setErrors(['Enter at least one valid page to convert.']); if (overLimit) return setErrors([`You can convert up to ${limits.maxRenderPages} pages at a time.`]); setProgressOpen(true); setStage('processing'); process.post('/pdf/to-jpg/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {pdfToJpgResult?: PdfToJpgResult}).pdfToJpgResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_to_jpg', converted_page_count: String(value.imageCount), quality_preset: process.data.quality, output_type: value.outputType}); } }, onError: value => { collectErrors(value); track('tool_failed', {tool: 'pdf_to_jpg'}); }, onFinish: () => setStage('idle')}); };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_jpg', output_type: result?.outputType ?? 'unknown'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -89,8 +88,58 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     } : null;
     const progressSummary = inspection ? `${pages.length} ${pages.length === 1 ? 'image' : 'images'} · ${quality.label}` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Turn PDF pages into JPG images and download them instantly."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <>
+            <ToolSidebarSection title="Pages" description="Choose which pages become images.">
+                <ToolOptionCards label="Page scope" name="jpg-scope" value={process.data.page_mode} onChange={value => process.setData('page_mode', value as PageMode)} options={[{value: 'all', label: 'All pages', disabled: allUnavailable}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing} hideLabel/>
+                {allUnavailable && <ToolInlineNotice tone="amber" className="mt-3">This PDF has more than {limits.maxRenderPages} pages. Select specific pages instead.</ToolInlineNotice>}
+                {process.data.page_mode === 'selected' && <div className="mt-3">
+                    <label htmlFor="jpg-selection" className="text-sm font-medium">Pages to convert</label>
+                    <input id="jpg-selection" value={process.data.selected_pages} onChange={event => process.setData('selected_pages', event.target.value)} placeholder="1,3-5,8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
+                </div>}
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Quality" description="Balance image detail against file size.">
+                <ToolOptionCards label="Quality" name="jpg-quality" value={process.data.quality} onChange={value => process.setData('quality', value as Quality)} options={qualities} columns={1} disabled={process.processing} hideLabel/>
+                <div className="mt-3"><ToolSummaryLine tone={overLimit ? 'red' : 'brand'}>{pages.length} {pages.length === 1 ? 'image' : 'images'} will be created{overLimit ? ` — reduce to ${limits.maxRenderPages} or fewer.` : '.'}</ToolSummaryLine></div>
+            </ToolSidebarSection>
+        </>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={process.processing}
+        busyLabel={submitLabel}
+        detail={inspection?.filename}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={process.processing}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/to-jpg" acceptedFormats={['pdf']} acceptedTargets={['jpg']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
@@ -98,25 +147,11 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             title={tool.name}
             description="Turn PDF pages into JPG images and download them instantly."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                <ToolToolbarDivider/>
-                <ToolSegmentedControl label="Page scope" value={process.data.page_mode} onChange={value => process.setData('page_mode', value as PageMode)} options={[{value: 'all', label: 'All pages', disabled: allUnavailable}, {value: 'selected', label: 'Selected'}]}/>
-                <Popover open={qualityOpen} onOpenChange={setQualityOpen}>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<ImageIcon aria-hidden="true" size={16}/>} disabled={!inspection || process.processing} aria-haspopup="dialog" aria-expanded={qualityOpen}>Quality</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-56 p-1" align="start">
-                        <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Image quality</p>
-                        {qualities.map(item => <button key={item.value} type="button" onClick={() => { process.setData('quality', item.value); setQualityOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                            <span>{item.label}</span>
-                            {process.data.quality === item.value && <Check aria-hidden="true" size={15}/>}
-                        </button>)}
-                    </PopoverContent>
-                </Popover>
-                <ToolToolbarStat>{inspection ? `${inspection.pageCount} pages · ${formatFileSize(inspection.fileSize)}` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="to-jpg-form"
+            onSubmit={convert}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to convert a PDF to JPG" steps={['Upload your PDF.', 'Choose all pages or select specific pages.', 'Choose image quality.', 'Convert to JPG.', 'Download your JPG or ZIP file.']}>
@@ -145,6 +180,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -156,31 +192,16 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className="mx-auto max-w-5xl">
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)} · max ${limits.maxRenderPages} pages`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <form id="to-jpg-form" onSubmit={convert}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <ToolSettingsSection title="Pages" description="Choose which pages become images.">
-                                <ToolOptionCards label="Page scope" name="jpg-scope" value={process.data.page_mode} onChange={value => process.setData('page_mode', value as PageMode)} options={[{value: 'all', label: 'All pages', disabled: allUnavailable}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing}/>
-                                {allUnavailable && <ToolInlineNotice tone="amber" className="mt-3">This PDF has more than {limits.maxRenderPages} pages. Select specific pages instead.</ToolInlineNotice>}
-                                {process.data.page_mode === 'selected' && <div className="mt-4">
-                                    <label htmlFor="jpg-selection" className="font-medium">Pages to convert</label>
-                                    <input id="jpg-selection" value={process.data.selected_pages} onChange={event => process.setData('selected_pages', event.target.value)} placeholder="1,3-5,8" className="mt-2 w-full rounded-lg border px-4 py-3"/>
-                                    <p className="mt-1 text-sm text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
-                                </div>}
-                            </ToolSettingsSection>
-                            <ToolSettingsSection title="Quality" description="Balance image detail against file size.">
-                                <ToolOptionCards label="Quality" name="jpg-quality" value={process.data.quality} onChange={value => process.setData('quality', value as Quality)} options={qualities} columns={2} disabled={process.processing}/>
-                            </ToolSettingsSection>
-                            <ToolSummaryLine tone={overLimit ? 'red' : 'brand'}>{pages.length} {pages.length === 1 ? 'image' : 'images'} will be created{overLimit ? ` — reduce to ${limits.maxRenderPages} or fewer.` : '.'}</ToolSummaryLine>
+                    </div> : <>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
-                </div>
+                    </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

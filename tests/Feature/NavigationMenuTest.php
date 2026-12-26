@@ -2,14 +2,23 @@
 
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('shares the PDF-only main navigation with every public page', function () {
+it('shares the main navigation with every public page', function () {
     $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('home')
-        ->has('nav', 1)
+        ->has('nav', 2)
         ->where('nav.0.id', 'pdf')
         ->where('nav.0.name', 'PDF Tools')
         ->where('nav.0.route', '/pdf')
-        ->where('nav.0.description', 'Edit, convert, optimize, and secure PDF documents.'));
+        ->where('nav.0.description', 'Edit, convert, optimize, and secure PDF documents.')
+        ->where('nav.1.id', 'documents')
+        ->where('nav.1.name', 'Documents')
+        ->where('nav.1.route', '/documents')
+        ->where('nav.1.description', 'Create invoices, receipts and quotations as print-ready PDFs.')
+        ->has('nav.1.groups', 1)
+        ->where('nav.1.groups.0.name', 'Create')
+        ->has('nav.1.groups.0.tools', 3)
+        ->where('nav.1.groups.0.tools.0.name', 'Invoice Generator')
+        ->where('nav.1.groups.0.tools.0.icon', 'FileText'));
 });
 
 it('groups the PDF navigation into six functional tool groups', function () {
@@ -50,27 +59,33 @@ it('builds the megamenu from shared navigation with accessible triggers', functi
 
     expect($source)
         ->toContain('aria-expanded', 'aria-controls', 'aria-haspopup', 'hidden={!isOpen}', 'createPortal', '{category.name}')
-        ->toContain("FEATURED_TOOL_IDS = ['create-pdf', 'ocr-pdf', 'protect-pdf']")
         ->toContain("NAV_TOOL_IDS = ['create-pdf', 'compress-pdf', 'merge-pdf']")
-        ->toContain('MegaMenuFeaturedCard', 'Other PDF tools', 'category.groups', 'All PDF tools')
-        ->toContain('Featured tools', 'lg:grid-cols-[280px_minmax(0,1fr)]', 'text-sm')
-        ->not->toContain('max-h-[calc(100vh-7rem)]', 'overflow-y-auto')
-        ->not->toContain('AI TOOLS', 'ToolIcon');
+        ->toContain('MegaMenuPanel', 'category.groups.length > 1', 'max-w-7xl', 'max-w-2xl')
+        ->not->toContain('MegaMenuFeaturedCard', 'FEATURED_TOOL_IDS', 'Other PDF tools', 'All PDF tools')
+        ->not->toContain('max-h-[calc(100vh-7rem)]', 'overflow-y-auto', 'AI TOOLS');
 });
 
-it('renders the featured PDF tools with preview art and descriptions', function () {
-    $card = file_get_contents(resource_path('js/components/navigation/mega-menu-featured-card.tsx'));
+it('renders category-aware megamenu panels with search, group filters and icon links', function () {
+    $source = file_get_contents(resource_path('js/components/navigation/mega-menu-panel.tsx'));
 
-    expect($card)
-        ->toContain('ToolIcon', 'tool.shortDescription', 'tool.name', 'ArrowRight', 'aria-current')
-        ->toContain("'create-pdf'", "'ocr-pdf'", "'protect-pdf'")
-        ->toContain('line-clamp-2', 'size-10');
+    expect($source)
+        ->toContain('Search ${category.name} tools', 'All tools', 'View all {category.name}', 'aria-pressed', 'aria-current', 'ToolIcon', 'icon={tool.icon}')
+        ->toContain('Filter tools by group', 'category.groups', 'No tools match your search', 'Show all tools')
+        ->toContain("category.id === 'pdf'", '/pages/choose-the-right-pdf-tool')
+        ->not->toContain('Other PDF tools', 'All PDF tools', 'Most popular', "'AI'", "'NEW'");
+});
+
+it('adapts the megamenu grid to the number of groups in each category', function () {
+    $source = file_get_contents(resource_path('js/components/navigation/mega-menu-panel.tsx'));
+
+    expect($source)
+        ->toContain('hasMultipleGroups ?', 'grid-cols-3', 'grid-cols-1');
 });
 
 it('uses brand color utilities instead of raw Tailwind blues in the header navigation', function () {
     $sources = collect([
         resource_path('js/components/navigation/mega-menu.tsx'),
-        resource_path('js/components/navigation/mega-menu-featured-card.tsx'),
+        resource_path('js/components/navigation/mega-menu-panel.tsx'),
         resource_path('js/components/navigation/mobile-navigation.tsx'),
         resource_path('js/components/layout/header.tsx'),
     ])->map(fn (string $path): string => file_get_contents($path))->implode("\n");

@@ -62,14 +62,15 @@ it('migrates split with modes, range editing and dialog multi-file results', fun
         ->toContain('/pdf/split/inspect', '/pdf/split/process');
 });
 
-it('migrates rotate with quick controls, scope segmentation and preview rotation', function () use ($read) {
+it('migrates rotate with sidebar controls, scope options and preview rotation', function () use ($read) {
     $source = $read('rotate');
 
     expect($source)
-        ->toContain('90° left', '90° right', '180°', 'ToolSegmentedControl')
+        ->toContain('90° left', '90° right', '180°', 'ToolSidebar', 'ToolSidebarSection')
         ->toContain('rotation={rotation.degrees}', 'ToolOptionCards')
         ->toContain('parsePageRange', 'Enter at least one valid page to rotate.')
-        ->toContain('/pdf/rotate/inspect', '/pdf/rotate/process');
+        ->toContain('/pdf/rotate/inspect', '/pdf/rotate/process')
+        ->not->toContain('ToolSegmentedControl', 'toolbar=');
 });
 
 it('migrates delete and extract pages with live selection summaries', function () use ($read) {
@@ -109,23 +110,25 @@ it('migrates OCR and PDF to Word with status notices and language sync', functio
         ->toContain('→ DOCX');
 });
 
-it('migrates PDF to JPG with scope segmentation, quality controls and limit states', function () use ($read) {
+it('migrates PDF to JPG with sidebar page scope, quality controls and limit states', function () use ($read) {
     $source = $read('to-jpg');
 
     expect($source)
-        ->toContain('ToolSegmentedControl', 'Quality', 'Standard', 'High')
+        ->toContain('ToolSidebar', 'ToolSidebarSection', 'Quality', 'Standard', 'High')
         ->toContain('maxRenderPages', 'overLimit', 'ToolSummaryLine')
-        ->toContain('will be created', 'pdfToJpgInspection', 'pdfToJpgResult');
+        ->toContain('will be created', 'pdfToJpgInspection', 'pdfToJpgResult')
+        ->not->toContain('ToolSegmentedControl', 'toolbar=');
 });
 
-it('migrates JPG to PDF with split add-image menu, sorting, previews and object URL cleanup', function () use ($read) {
+it('migrates JPG to PDF with sidebar sorting, previews and object URL cleanup', function () use ($read) {
     $source = $read('from-jpg');
     $grid = file_get_contents(resource_path('js/components/tools/pdf/jpg-image-grid.tsx'));
 
     expect($source)
-        ->toContain('Add images', 'From your device', 'Remove all images', 'Sort')
+        ->toContain('Add JPG images', 'Add images', 'New task', 'ToolSidebarSection title="File order"', 'SelectTrigger aria-label="Sort images"')
         ->toContain('JpgImageGrid', 'URL.createObjectURL', 'URL.revokeObjectURL')
         ->toContain('ToolSelectField', 'page_size', 'orientation', 'images → ')
+        ->not->toContain('From your device', 'toolbar=')
         ->and($grid)
         ->toContain('draggable', 'onDrop', 'Move ', 'Add more images');
 });
@@ -156,15 +159,16 @@ it('migrates page numbers and watermark with live previews and full control sets
     $watermark = $read('watermark');
 
     expect($numbers)
-        ->toContain('ToolSegmentedControl', 'Position', 'previewText', 'ToolFilePreview', 'ToolSelectField')
+        ->toContain('ToolSidebar', 'ToolSidebarSection', 'Position', 'previewText', 'ToolFilePreview', 'ToolSelectField')
         ->toContain('top-left', 'bottom-right', 'number-of-total')
         ->toContain('starting_number', 'font_size')
+        ->not->toContain('ToolSegmentedControl', 'toolbar=')
         ->and($watermark)
-        ->toContain('ToolFilePreview', 'page={pageNumber}', 'Skipped', 'grid-cols-2', 'ToolSelectField')
-        ->toContain('Text', 'Pages', 'Position', 'Style', 'will receive the watermark')
+        ->toContain('ToolSidebar', 'ToolFilePreview', 'page={pageNumber}', 'Skipped', 'grid-cols-2', 'ToolSelectField', 'ToolSidebarSection')
+        ->toContain('Watermark text', 'Pages', 'Position', 'Style', 'will receive the watermark')
         ->toContain('opacity', 'rotation', 'font_size', 'maxTextLength')
         ->toContain('printable English letters')
-        ->not->toContain('Approximate preview', 'ToolSettingsSection');
+        ->not->toContain('Approximate preview', 'ToolSettingsSection', 'toolbar=');
 });
 
 it('uploads single-file tools as soon as a file is chosen', function () use ($read) {

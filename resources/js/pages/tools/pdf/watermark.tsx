@@ -1,6 +1,6 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {Check, Files, FilePlus2, Move, Settings2, Type} from '@/components/icons';
+import {router, useForm} from '@inertiajs/react';
+import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
@@ -8,12 +8,12 @@ import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolField, ToolOptionCards, ToolSelectField} from '@/components/tools/tool-settings';
+import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolToolbarButton, ToolToolbarDivider, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
@@ -52,8 +52,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
     const pageNumbers = useMemo(() => Array.from({length: inspection?.pageCount ?? 0}, (_, index) => index + 1), [inspection?.pageCount]);
     const selectedPageSet = useMemo(() => new Set(selectedPages), [selectedPages]);
     const previewFontSize = Math.max(10, process.data.font_size * 0.25);
-    const positionLabel = positions.find(item => item.value === process.data.position)?.label ?? 'Center';
-    const styleLabel = `${process.data.rotation}° · ${process.data.font_size}pt · ${Math.round(process.data.opacity * 100)}%`;
+
 
     useEffect(() => track('tool_viewed', {tool: 'pdf-watermark'}), []);
     useEffect(() => { if (flash?.watermarkInspection) { setInspection(flash.watermarkInspection); process.setData(data => ({...data, operation: flash.watermarkInspection!.operation, capability: flash.watermarkInspection!.capability})); } }, [flash?.watermarkInspection]);
@@ -90,7 +89,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
         process.post('/pdf/watermark/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {watermarkResult?: WatermarkResult}).watermarkResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf-watermark', page_count: String(value.pageCount), watermarked_page_count: String(value.watermarkedPageCount), position: value.position, rotation: String(value.rotation), font_size: String(value.fontSize), opacity: String(value.opacity), duration: String(value.durationMilliseconds)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf-watermark'}); }, onFinish: () => setStage('idle')});
     };
     const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf-watermark'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -108,8 +107,68 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${watermarkedCount} watermarked` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Add a controlled text watermark without rasterizing your PDF."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={process.processing || Boolean(result)}
+        actions={<>
+            {!inspection ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <p className="text-xs leading-5 text-slate-500">Add a PDF to start. Your settings appear here once the file is ready.</p>
+            </> : <>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <div className="grid grid-cols-2 gap-2">
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                </div>
+                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
+            </>}
+        </>}
+    >
+        {inspection && <>
+            <ToolSidebarSection title="Watermark text" description={`Printable English letters, numbers and punctuation · ${process.data.text.length}/${limits.maxTextLength}`}>
+                <label htmlFor="watermark-text" className="sr-only">Watermark text</label>
+                <input id="watermark-text" maxLength={limits.maxTextLength} value={process.data.text} onChange={event => process.setData('text', event.target.value)} className="w-full rounded-lg border px-3 py-2"/>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Pages" description="Apply the watermark to every page or selected pages.">
+                <ToolOptionCards label="Page scope" name="watermark-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing} hideLabel/>
+                {process.data.scope === 'selected' && <div className="mt-3">
+                    <label htmlFor="watermark-selection" className="text-sm font-medium">Pages to watermark</label>
+                    <input id="watermark-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
+                </div>}
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Position">
+                <ToolSelectField label="Position" id="watermark-position" value={process.data.position} onValueChange={value => process.setData('position', value as Position)} options={positions.map(item => ({value: item.value, label: item.label}))}/>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Style">
+                <div className="grid gap-3">
+                    <ToolSelectField label="Rotation" id="rotation" value={String(process.data.rotation)} onValueChange={value => process.setData('rotation', Number(value) as Rotation)} options={[-45, 0, 45].map(value => ({value: String(value), label: `${value}°`}))}/>
+                    <ToolSelectField label="Size" id="watermark-font-size" value={String(process.data.font_size)} onValueChange={value => process.setData('font_size', Number(value))} options={limits.fontSizes.map(value => ({value: String(value), label: `${value} pt`}))}/>
+                    <ToolSelectField label="Opacity" id="opacity" value={String(process.data.opacity)} onValueChange={value => process.setData('opacity', Number(value))} options={limits.opacityValues.map(value => ({value: String(value), label: `${Math.round(value * 100)}%`}))}/>
+                </div>
+            </ToolSidebarSection>
+            <ToolSummaryLine>{watermarkedCount} {watermarkedCount === 1 ? 'page' : 'pages'} will receive the watermark.</ToolSummaryLine>
+        </>}
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={Boolean(inspection)}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        busy={process.processing}
+        busyLabel={submitLabel}
+        detail={inspection?.filename}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={process.processing}
+        primaryAction={!inspection || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/watermark" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
@@ -117,62 +176,11 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             title={tool.name}
             description="Add a controlled text watermark without rasterizing your PDF."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <ToolToolbarButton icon={<FilePlus2 aria-hidden="true" size={16}/>} onClick={openPicker} disabled={upload.processing || process.processing}>Replace file</ToolToolbarButton>
-                <ToolToolbarDivider/>
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<Type aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Text</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-72 p-3" align="start">
-                        <ToolField label="Watermark text" htmlFor="watermark-text" help={`Printable English letters, numbers and punctuation · ${process.data.text.length}/${limits.maxTextLength}`}>
-                            <input id="watermark-text" maxLength={limits.maxTextLength} value={process.data.text} onChange={event => process.setData('text', event.target.value)} className="w-full rounded-lg border px-3 py-2"/>
-                        </ToolField>
-                    </PopoverContent>
-                </Popover>
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<Files aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Pages: {process.data.scope === 'all' ? 'All' : selectedPages.length}</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-80 p-3" align="start">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Pages</p>
-                        <div className="mt-2">
-                            <ToolOptionCards label="Page scope" name="watermark-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing}/>
-                        </div>
-                        {process.data.scope === 'selected' && <div className="mt-3">
-                            <label htmlFor="watermark-selection" className="text-sm font-medium">Pages to watermark</label>
-                            <input id="watermark-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-1 w-full rounded-lg border px-3 py-2"/>
-                            <p className="mt-1 text-xs text-slate-500">Pages 1–{inspection?.pageCount ?? 0}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
-                        </div>}
-                    </PopoverContent>
-                </Popover>
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<Move aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Position: {positionLabel}</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-56 p-1" align="start">
-                        {positions.map(item => <button key={item.value} type="button" onClick={() => process.setData('position', item.value)} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                            <span>{item.label}</span>
-                            {process.data.position === item.value && <Check aria-hidden="true" size={15}/>}
-                        </button>)}
-                    </PopoverContent>
-                </Popover>
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<Settings2 aria-hidden="true" size={16}/>} disabled={!inspection || process.processing}>Style: {styleLabel}</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-72 p-3" align="start">
-                        <div className="grid gap-3">
-                            <ToolSelectField label="Rotation" id="rotation" value={String(process.data.rotation)} onValueChange={value => process.setData('rotation', Number(value) as Rotation)} options={[-45, 0, 45].map(value => ({value: String(value), label: `${value}°`}))}/>
-                            <ToolSelectField label="Size" id="watermark-font-size" value={String(process.data.font_size)} onValueChange={value => process.setData('font_size', Number(value))} options={limits.fontSizes.map(value => ({value: String(value), label: `${value} pt`}))}/>
-                            <ToolSelectField label="Opacity" id="opacity" value={String(process.data.opacity)} onValueChange={value => process.setData('opacity', Number(value))} options={limits.opacityValues.map(value => ({value: String(value), label: `${Math.round(value * 100)}%`}))}/>
-                        </div>
-                    </PopoverContent>
-                </Popover>
-                <ToolToolbarDivider/>
-                <ToolToolbarStat>{inspection ? `${watermarkedCount} ${watermarkedCount === 1 ? 'page' : 'pages'} will receive the watermark` : 'No file'}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="watermark-form"
+            onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to watermark a PDF" steps={['Upload your PDF.', 'Enter your watermark text.', 'Choose the pages and position.', 'Adjust rotation, size and opacity.', 'Add the watermark and download your PDF.']}>
@@ -201,6 +209,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -212,13 +221,12 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             />
             ) : <>
             <PdfPreviewProvider>
-                <div className={cn('mx-auto', inspection ? 'max-w-none' : 'max-w-5xl')}>
-                {!inspection ? <div>
+                {!inspection ? <div className="mx-auto max-w-3xl">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <form id="watermark-form" onSubmit={submit}>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} className="max-w-none" onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
+                    </div> : <>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} showActions={false} className="max-w-none" onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
                             <div className="flex flex-wrap items-end justify-between gap-2">
                                 <div>
                                     <p className="font-semibold text-brand-heading">Preview</p>
@@ -226,7 +234,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                                 </div>
                                 <p className="text-xs text-slate-500">Approximate placement; final output is calculated per page.</p>
                             </div>
-                            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                            <div className="mt-4 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                                 {pageNumbers.map(pageNumber => {
                                     const watermarked = process.data.scope === 'all' || selectedPageSet.has(pageNumber);
 
@@ -244,8 +252,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>}
-                </div>
+                    </>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

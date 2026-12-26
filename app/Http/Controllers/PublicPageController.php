@@ -7,6 +7,9 @@ use App\Models\ContentCategory;
 use App\Models\Page;
 use App\Services\Advertising\AdvertisementResolver;
 use App\Services\Seo\OpenGraphSettings;
+use App\Support\Documents\Currency;
+use App\Support\Documents\DocumentTemplateRegistry;
+use App\Support\Documents\DocumentType;
 use App\Support\Seo\SeoData;
 use App\Support\Seo\StructuredData;
 use App\Support\Tools\FileActionResolver;
@@ -45,6 +48,75 @@ final class PublicPageController extends Controller
     public function pdf(): InertiaResponse
     {
         return $this->categoryPage(ToolCategory::Pdf);
+    }
+
+    public function documents(): InertiaResponse
+    {
+        return $this->categoryPage(ToolCategory::Documents);
+    }
+
+    public function documentTool(string $slug): InertiaResponse
+    {
+        $tool = $this->tools->findPublicBySlug(ToolCategory::Documents, $slug);
+        abort_unless($tool, 404);
+
+        $type = match ($tool->id) {
+            'invoice-generator' => DocumentType::Invoice,
+            'receipt-generator' => DocumentType::Receipt,
+            'quotation-generator' => DocumentType::Quotation,
+            default => abort(404),
+        };
+
+        $canonical = url($tool->route());
+        $templates = new DocumentTemplateRegistry;
+
+        $props = [
+            'tool' => $tool,
+            'relatedTools' => $this->tools->related($tool),
+            'seo' => $this->seo(
+                $tool->seoTitle ?? $tool->name.' | Benchly Labs',
+                $tool->seoDescription ?? $tool->description,
+                $tool->route(),
+                jsonLd: [
+                    StructuredData::webApplication($tool, $canonical),
+                    StructuredData::breadcrumbs([
+                        ['name' => 'Home', 'url' => url('/')],
+                        ['name' => ToolCategory::Documents->label(), 'url' => url('/documents')],
+                        ['name' => $tool->name, 'url' => $canonical],
+                    ]),
+                ],
+                openGraphKey: 'tool:'.$tool->id,
+            ),
+            'ads' => $this->advertisements->payload(),
+            'limits' => [
+                'maxLineItems' => config('documents.generation.max_line_items'),
+                'maxCharges' => config('documents.generation.max_charges'),
+                'maxDescriptionLength' => config('documents.generation.max_description_length'),
+                'maxTextLength' => config('documents.generation.max_text_length'),
+                'maxNameLength' => config('documents.generation.max_name_length'),
+                'maxPayloadBytes' => config('documents.generation.max_payload_bytes'),
+                'maxLogoSizeBytes' => config('documents.generation.max_logo_size_mb') * 1024 * 1024,
+                'ttlMinutes' => config('tools.temporary_file_ttl_minutes'),
+                'paperSizes' => [
+                    ['id' => 'a4', 'label' => 'A4'],
+                    ['id' => 'letter', 'label' => 'US Letter'],
+                ],
+            ],
+            'templates' => $templates->forType($type),
+            'currencies' => Currency::catalog(),
+            'accentColors' => array_values((array) config('documents.generation.accent_colors')),
+            'defaults' => [
+                'type' => $type->value,
+                'template' => $type->defaultTemplate(),
+                'paperSize' => 'a4',
+                'currency' => 'USD',
+                'issueDate' => now()->toDateString(),
+                'dueDate' => now()->addDays(30)->toDateString(),
+                'validUntil' => now()->addDays(30)->toDateString(),
+            ],
+        ];
+
+        return Inertia::render('tools/documents/'.$slug, $props);
     }
 
     public function tool(string $slug): InertiaResponse
@@ -239,7 +311,7 @@ final class PublicPageController extends Controller
     {
         $aboutExists = Page::public()->where('slug', 'about')->exists();
 
-        $static = collect(['/', '/pdf', '/blog'])
+        $static = collect(['/', '/pdf', '/documents', '/blog'])
             ->when($aboutExists, fn ($urls) => $urls->push('/about'))
             ->push('/contact');
 
@@ -351,13 +423,23 @@ final class PublicPageController extends Controller
     /** @return array{name: string, description: string, privacy: string, supportingTitle: string, supportingDescription: string, seoTitle: string} */
     private function categoryMetadata(ToolCategory $category): array
     {
-        return [
-            'name' => 'PDF Tools',
-            'description' => $category->description(),
-            'privacy' => 'PDF tools may securely upload files for temporary processing. Each tool explains its handling before you begin.',
-            'supportingTitle' => 'Choose the right PDF workflow',
-            'supportingDescription' => 'Organize pages, convert between PDF and common document formats, reduce file size, make scans searchable, or manage password protection.',
-            'seoTitle' => 'PDF Tools | Benchly Labs',
-        ];
+        return match ($category) {
+            ToolCategory::Pdf => [
+                'name' => 'PDF Tools',
+                'description' => $category->description(),
+                'privacy' => 'PDF tools may securely upload files for temporary processing. Each tool explains its handling before you begin.',
+                'supportingTitle' => 'Choose the right PDF workflow',
+                'supportingDescription' => 'Organize pages, convert between PDF and common document formats, reduce file size, make scans searchable, or manage password protection.',
+                'seoTitle' => 'PDF Tools | Benchly Labs',
+            ],
+            ToolCategory::Documents => [
+                'name' => 'Documents',
+                'description' => $category->description(),
+                'privacy' => 'Document generators keep your content in the browser. It is sent only when you export a PDF, held in private temporary storage, and expiry-cleaned.',
+                'supportingTitle' => 'Create, preview and export business documents',
+                'supportingDescription' => 'Build an invoice, receipt or quotation with line items, tax, discounts and your branding, then download or print it in A4 or US Letter.',
+                'seoTitle' => 'Document Generators | Invoices, Receipts and Quotations | Benchly Labs',
+            ],
+        };
     }
 }

@@ -1,6 +1,7 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
-import {ArrowDownUp, ChevronDown, Plus, Trash2} from '@/components/icons';
+import {router, useForm} from '@inertiajs/react';
+import {Plus, RotateCcw} from '@/components/icons';
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
@@ -8,11 +9,11 @@ import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {JpgImageGrid, type JpgGridItem} from '@/components/tools/pdf/jpg-image-grid';
 import {ToolFaq, ToolHowTo, ToolLimits, ToolSupportingShell, ToolUses, ToolWhatItDoes} from '@/components/tools/tool-supporting-content';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolOptionCards, ToolSelectField, ToolSettingsSection, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolGrid} from '@/components/tools/tool-grid';
-import {ToolToolbarButton, ToolToolbarStat} from '@/components/tools/tool-toolbar';
+import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -40,8 +41,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const [errors, setErrors] = useState<string[]>([]);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const [progressOpen, setProgressOpen] = useState(false);
-    const [sortOpen, setSortOpen] = useState(false);
-    const [addMenuOpen, setAddMenuOpen] = useState(false);
+    const [sortMode, setSortMode] = useState<SortValue | ''>('');
     const fileInput = useRef<HTMLInputElement>(null);
     const objectUrls = useRef(new Map<File, string>());
     const files = upload.data.files;
@@ -87,19 +87,20 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
         if (next.length > limits.maxImages) return setErrors([`You can convert up to ${limits.maxImages} images at once.`]);
         if (next.reduce((sum, file) => sum + file.size, 0) > limits.maxOperationSizeBytes) return setErrors([`The combined size must not exceed ${formatFileSize(limits.maxOperationSizeBytes)}.`]);
         upload.setData('files', next);
+        setSortMode('');
     };
-    const moveFiles = (from: number, to: number) => { if (from === to || from < 0 || to < 0) return; const next = [...files]; const [item] = next.splice(from, 1); next.splice(to, 0, item); upload.setData('files', next); };
-    const moveImages = (from: number, to: number) => { if (!inspection || from === to || from < 0 || to < 0) return; const images = [...inspection.images]; const [item] = images.splice(from, 1); images.splice(to, 0, item); setInspection({...inspection, images}); process.setData('order', images.map(image => image.id)); };
+    const moveFiles = (from: number, to: number) => { if (from === to || from < 0 || to < 0) return; const next = [...files]; const [item] = next.splice(from, 1); next.splice(to, 0, item); upload.setData('files', next); setSortMode(''); };
+    const moveImages = (from: number, to: number) => { if (!inspection || from === to || from < 0 || to < 0) return; const images = [...inspection.images]; const [item] = images.splice(from, 1); images.splice(to, 0, item); setInspection({...inspection, images}); process.setData('order', images.map(image => image.id)); setSortMode(''); };
     const inspect = (event: FormEvent) => { event.preventDefault(); clearErrors(); setProgressOpen(true); setStage('uploading'); track('tool_started', {tool: 'jpg_to_pdf', image_count: String(files.length)}); upload.post('/pdf/from-jpg/inspect', {forceFormData: true, preserveScroll: true, onStart: () => setStage('uploading'), onSuccess: () => setProgressOpen(false), onError: value => { setErrors(Array.from(new Set(Object.values(value).filter((item): item is string => typeof item === 'string')))); track('tool_failed', {tool: 'jpg_to_pdf'}); }, onFinish: () => setStage('idle')}); };
     const convert = (event: FormEvent) => { event.preventDefault(); clearErrors(); setProgressOpen(true); setStage('processing'); process.post('/pdf/from-jpg/process', {preserveScroll: true, onStart: () => setStage('processing'), onSuccess: page => { const value = (page.props.flash as {jpgToPdfResult?: JpgToPdfResult})?.jpgToPdfResult; if (value) { setResult(value); track('tool_completed', {tool: 'jpg_to_pdf', image_count: String(value.pageCount), page_size: process.data.page_size, orientation: process.data.page_size === 'fit' ? 'auto' : process.data.orientation}); } }, onError: value => { setErrors(Array.from(new Set(Object.values(value).filter((item): item is string => typeof item === 'string')))); track('tool_failed', {tool: 'jpg_to_pdf'}); }, onFinish: () => setStage('idle')}); };
-    const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setStage('idle'); setProgressOpen(false); };
-    const closeDialog = () => { if (process.processing) return; if (result) { reset(); return; } setProgressOpen(false); };
+    const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setStage('idle'); setProgressOpen(false); setSortMode(''); };
+    const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'jpg_to_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
-    const clearFiles = () => { clearErrors(); reset(); };
     const submit = (event: FormEvent) => inspection ? convert(event) : inspect(event);
     const applySort = (value: SortValue) => {
         clearErrors();
+        setSortMode(value);
         const compare = (first: {name: string; fileSize: number}, second: {name: string; fileSize: number}) => {
             if (value === 'name-asc') return first.name.localeCompare(second.name, undefined, {numeric: true, sensitivity: 'base'});
             if (value === 'name-desc') return second.name.localeCompare(first.name, undefined, {numeric: true, sensitivity: 'base'});
@@ -128,7 +129,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     }) : [];
     const itemCount = inspection ? inspection.images.length : files.length;
     const canSubmit = !process.processing && !upload.processing && itemCount > 0;
-    const submitLabel = upload.processing ? 'Uploading images…' : process.processing ? 'Creating PDF…' : 'Create PDF';
+    const submitLabel = upload.processing ? 'Uploading images…' : process.processing ? 'Creating PDF…' : inspection ? 'Create PDF' : 'Continue';
     const submitButton = <button type="submit" form="from-jpg-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(result.fileSize)}`,
@@ -141,8 +142,61 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     } : null;
     const progressSummary = inspection ? `${inspection.images.length} images · ${formatFileSize(inspection.totalSize)}` : `${files.length} images · ${formatFileSize(total)}`;
     const interstitialVisible = itemCount > 0 && !result && stage === 'idle' && !process.processing && !upload.processing;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description="Arrange JPG images in your preferred order and combine them into one PDF."
+        icon={tool.icon}
+        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
+        settingsDisabled={upload.processing || process.processing || Boolean(result)}
+        actions={<>
+            {itemCount === 0
+                ? <>
+                    <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Add JPG images</ToolSidebarPrimaryButton>
+                    <p className="text-xs leading-5 text-slate-500">Add one or more JPG images to start. You can also drop them into the workspace.</p>
+                </>
+                : <>
+                    <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={upload.processing || process.processing || Boolean(result)}><Plus aria-hidden="true" size={15}/>Add images</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={upload.processing || process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                    <ToolSidebarFileSummary filename={`${itemCount} ${itemCount === 1 ? 'image' : 'images'} · ${formatFileSize(total)}`}>Drag the cards in the workspace to change the page order.</ToolSidebarFileSummary>
+                </>}
+        </>}
+    >
+        {itemCount > 0 && <>
+            <ToolSidebarSection title="File order" description="Sort all images at once or drag cards manually.">
+                <Select value={sortMode} onValueChange={value => applySort(value as SortValue)} disabled={upload.processing || process.processing || itemCount < 2}>
+                    <SelectTrigger aria-label="Sort images"><SelectValue placeholder="Choose an order"/></SelectTrigger>
+                    <SelectContent>{sortOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                </Select>
+            </ToolSidebarSection>
+            {inspection && <>
+                <ToolSidebarSection title="Page size" description="Choose how each image sits on its PDF page.">
+                    <ToolOptionCards label="Page size" name="page-size" value={process.data.page_size} onChange={value => process.setData('page_size', value as PageSize)} options={[{value: 'fit', label: 'Fit to image'}, {value: 'a4', label: 'A4'}, {value: 'letter', label: 'Letter'}]} columns={1} disabled={process.processing} hideLabel/>
+                </ToolSidebarSection>
+                {process.data.page_size !== 'fit' && <ToolSidebarSection title="Orientation" description="Auto follows the image orientation.">
+                    <ToolSelectField label="Orientation" id="orientation" value={process.data.orientation} onValueChange={value => process.setData('orientation', value as Orientation)} options={[{value: 'auto', label: 'Auto'}, {value: 'portrait', label: 'Portrait'}, {value: 'landscape', label: 'Landscape'}]}/>
+                </ToolSidebarSection>}
+                <ToolSummaryLine>{inspection.images.length} images → {inspection.images.length} pages</ToolSummaryLine>
+            </>}
+        </>}
+    </ToolSidebar>;
+    const busy = upload.processing || process.processing;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        hasTask={itemCount > 0}
+        summary={itemCount > 0 ? `${itemCount} ${itemCount === 1 ? 'image' : 'images'} · ${formatFileSize(total)}` : undefined}
+        busy={busy}
+        busyLabel={submitLabel}
+        detail={inspection?.images[0]?.name ?? files[0]?.name}
+        progress={upload.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={busy}
+        primaryAction={itemCount === 0 || result ? undefined : submitButton}
+        onCancel={closeDialog}
+    />;
 
-    return <AppLayout showHeader={false}><SeoHead seo={seo}/>
+    return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <FileWorkflowHandoff route="/pdf/from-jpg" acceptedFormats={['jpg']} acceptedTargets={['pdf']} toolId={toolId} onClaim={file => addFiles([file])}/>
         <input ref={fileInput} type="file" accept="image/jpeg,.jpg,.jpeg" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const incoming = Array.from(event.target.files ?? []); event.target.value = ''; addFiles(incoming); }}/>
 
@@ -150,32 +204,11 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             title={tool.name}
             description="Arrange JPG images in your preferred order and combine them into one PDF."
             ads={ads}
-            actions={result ? undefined : submitButton}
-            toolbar={result ? undefined : <>
-                <div className="inline-flex h-9 shrink-0 items-center overflow-hidden rounded-lg border bg-white">
-                    <button type="button" onClick={openPicker} disabled={upload.processing || process.processing} className="inline-flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-brand-strong transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40">Add images</button>
-                    <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
-                        <PopoverTrigger asChild>
-                            <button type="button" aria-label="More image options" className="grid h-full w-8 place-items-center border-l text-slate-500 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary disabled:opacity-40" disabled={upload.processing || process.processing}><ChevronDown aria-hidden="true" size={15}/></button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-60 p-1" align="start">
-                            <button type="button" onClick={() => { setAddMenuOpen(false); openPicker(); }} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><Plus aria-hidden="true" size={15}/>From your device</button>
-                            <div className="my-1 h-px bg-slate-200"/>
-                            <button type="button" onClick={() => { setAddMenuOpen(false); clearFiles(); }} disabled={itemCount === 0 || upload.processing || process.processing} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-40"><Trash2 aria-hidden="true" size={15}/>Remove all images</button>
-                        </PopoverContent>
-                    </Popover>
-                </div>
-                <Popover open={sortOpen} onOpenChange={setSortOpen}>
-                    <PopoverTrigger asChild>
-                        <ToolToolbarButton icon={<ArrowDownUp aria-hidden="true" size={16}/>} disabled={upload.processing || process.processing || itemCount < 2} aria-haspopup="dialog" aria-expanded={sortOpen}>Sort</ToolToolbarButton>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-56 p-1" align="start">
-                        <p className="px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Reorder images</p>
-                        {sortOptions.map(option => <button key={option.value} type="button" onClick={() => { applySort(option.value); setSortOpen(false); }} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm font-medium text-slate-700 transition-colors hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">{option.label}</button>)}
-                    </PopoverContent>
-                </Popover>
-                <ToolToolbarStat>{itemCount} {itemCount === 1 ? 'image' : 'images'} · {formatFileSize(total)}</ToolToolbarStat>
-            </>}
+            feedbackToolId={toolId}
+            workspaceHeader={workspaceHeader}
+            sidebar={sidebar}
+            formId="from-jpg-form"
+            onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
             supporting={<ToolSupportingShell>
                 <ToolHowTo title="How to combine images into a PDF" steps={['Add one or more JPG images.', 'Drag the cards or use Sort to set the page order.', 'Choose the page size and orientation after inspection.', 'Create the PDF and download it.']}>
@@ -204,6 +237,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
+                items={inspection ? inspection.images.map(image => ({name: image.name, meta: `${image.width} × ${image.height}`})) : files.map(file => ({name: file.name, meta: formatFileSize(file.size)}))}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -214,16 +248,14 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                 errorTitle="The PDF was not created"
             />
             ) : <>
-            <div className="mx-auto max-w-5xl">
-                <form id="from-jpg-form" onSubmit={submit}>
                         {!inspection ? <>
-                            {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="mx-auto max-w-2xl outline-none">
+                            {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="mx-auto max-w-3xl outline-none">
                                 <FileDropZone variant="hero" onFiles={addFiles} accept="image/jpeg,.jpg,.jpeg" multiple disabled={upload.processing} aria-label="Upload JPG images"/>
                                 <p className="mt-3 text-center text-xs text-slate-500">JPG or JPEG · up to {limits.maxImages} images · {formatFileSize(limits.maxFileSizeBytes)} each</p>
                             </div> : <div data-tool-upload tabIndex={-1} className="outline-none">
-                                <p className="text-center text-sm text-slate-600">Press and move your images to set the page order.</p>
-                                <div className="mt-6"><JpgImageGrid items={localItems} disabled={upload.processing} onMove={moveFiles} onRemove={index => { clearErrors(); upload.setData('files', files.filter((_, position) => position !== index)); }} onAdd={openPicker} addLabel="Add more images"/></div>
-                                <p className="mt-4 text-center text-xs text-slate-500">JPG or JPEG · {files.length}/{limits.maxImages} images · {formatFileSize(total)}</p>
+                                <p className="text-xs text-slate-500">Press and move your images to set the page order.</p>
+                                <div className="mt-3"><JpgImageGrid items={localItems} disabled={upload.processing} onMove={moveFiles} onRemove={index => { clearErrors(); upload.setData('files', files.filter((_, position) => position !== index)); setSortMode(''); }} onAdd={openPicker} addLabel="Add more images"/></div>
+                                <p className="mt-3 text-xs text-slate-500">JPG or JPEG · {files.length}/{limits.maxImages} images · {formatFileSize(total)}</p>
                             </div>}
                         </> : <div data-tool-upload tabIndex={-1} className="space-y-4 outline-none">
                             <div className="rounded-xl border bg-white p-4 sm:p-5">
@@ -231,19 +263,9 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                                 <p className="mt-1 text-sm text-slate-500">{formatFileSize(inspection.totalSize)} · drag the cards or use the arrows to set the page order.</p>
                                 <div className="mt-4"><JpgImageGrid items={inspectedItems} disabled={process.processing} onMove={moveImages}/></div>
                             </div>
-                            <ToolSettingsSection title="Page size" description="Choose how each image sits on its PDF page.">
-                                <ToolOptionCards label="Page size" name="page-size" value={process.data.page_size} onChange={value => process.setData('page_size', value as PageSize)} options={[{value: 'fit', label: 'Fit to image'}, {value: 'a4', label: 'A4'}, {value: 'letter', label: 'Letter'}]} disabled={process.processing}/>
-                            </ToolSettingsSection>
-                            {process.data.page_size !== 'fit' && <ToolSettingsSection title="Orientation" description="Auto follows the image orientation.">
-                                <ToolSelectField label="Orientation" id="orientation" value={process.data.orientation} onValueChange={value => process.setData('orientation', value as Orientation)} options={[{value: 'auto', label: 'Auto'}, {value: 'portrait', label: 'Portrait'}, {value: 'landscape', label: 'Landscape'}]}/>
-                            </ToolSettingsSection>}
-                            <ToolSummaryLine>{inspection.images.length} images → {inspection.images.length} pages</ToolSummaryLine>
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </div>}
-                        {!inspection && files.length > 0 && <div className="mt-6 flex justify-center"><button type="submit" disabled={!canSubmit} className="inline-flex min-h-11 items-center justify-center rounded-full border bg-white px-5 font-semibold text-brand-ink transition-colors hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-40">Continue</button></div>}
                         {errors.length > 0 && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </form>
-            </div>
             </>}
         </ToolWorkbench>
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>

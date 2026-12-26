@@ -46,3 +46,4 @@ export type CreatePdfResult={success:boolean;downloadUrl:string;filename:string;
 export type NavTool={id:string;name:string;route:string;shortDescription:string;icon:string};
 export type NavGroup={id:string;name:string|null;tools:NavTool[]};
 export type NavCategory={id:string;name:string;route:string;description:string;groups:NavGroup[]};
+export type {BusinessDocument,DocumentRenderResult,DocumentTotals} from '../lib/documents/types';
