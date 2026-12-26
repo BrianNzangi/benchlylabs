@@ -53,16 +53,19 @@ it('completes the success state with the redesigned result workspace and result 
     $sidebar = file_get_contents(resource_path('js/components/tools/tool-result-sidebar.tsx'));
     $feedback = file_get_contents(resource_path('js/components/tools/tool-feedback-widget.tsx'));
     $resultActions = file_get_contents(resource_path('js/components/tools/result-file-actions.tsx'));
+    $shareWidget = file_get_contents(resource_path('js/components/tools/tool-share-widget.tsx'));
 
     expect($workspace)
-        ->toContain('data-tool-result', 'data-result-primary', 'Select All', 'Keep editing', 'New task', 'Delete my files', 'Search result files', 'List view', 'Grid view', 'relatedTools', 'ResultFileActions', 'data-result-saved')
+        ->toContain('data-tool-result', 'data-result-primary', 'Select All', 'Keep editing', 'New task', 'Delete my files', 'Search result files', 'List view', 'Grid view', 'relatedTools', 'ResultFileActions', 'data-result-saved', 'ToolShareWidget')
         ->toContain('savedPercent', 'savedBytes')
-        ->toContain('max-w-4xl', 'aria-label="Want to support us?"', 'fixed bottom-[4.75rem] right-5', "'Facebook'", "'X'", "'LinkedIn'", 'SocialFacebookIcon', 'SocialXIcon', 'SocialLinkedInIcon')
+        ->toContain('max-w-4xl')
         ->not->toContain('Let friends in on the secret and share your new favorite tool.')
         ->toContain('aria-label="Use the PDF in another app"', 'Continue to...', 'File type', "'All types'", "'Images'", "'Vector'", "'Videos'", "'Audio'", "'Documents'", "'Fonts'", "'Other'", 'suggestionTones')
         ->not->toContain('ToolShareCard', 'ToolFeedbackCard', 'See every app that works with your document', 'See more', '>Action<')
         ->and($resultActions)
         ->toContain('File actions', 'View', 'Info', 'Download', 'Open with', 'More apps', 'Remove from list', 'relatedTools', 'allAppsRoute', 'rounded-lg border bg-white text-slate-500 shadow-sm')
+        ->and($shareWidget)
+        ->toContain('aria-label="Want to support us?"', 'fixed bottom-[4.75rem] right-5', 'bg-brand-primary', 'Popover', 'Share this tool', 'Share on ${link.label}', 'SocialFacebookIcon', 'SocialXIcon', 'SocialLinkedInIcon')
         ->and($sidebar)
         ->toContain('ToolResultSidebar', 'Keep editing', 'New task', 'Delete my files', 'Merged into one PDF')
         ->not->toContain('Download what you want to keep', 'Files here are removed after')

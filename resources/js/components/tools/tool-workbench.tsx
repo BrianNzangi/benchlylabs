@@ -31,19 +31,18 @@ export function ToolWorkbench({title, description, ads, actions, toolbar, sideba
 
     return <ToolWorkbenchProvider value={{ads, showTopAd: !hideAd && Boolean(sidebar)}}>
         <header className="sticky top-0 z-30">
-            <div className="border-b bg-white">
+            <div className="border-b border-brand-secondary bg-brand-secondary">
                 <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6">
-                    <Link href="/" aria-label="Benchly Labs home" className="shrink-0 justify-self-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-secondary">
-                        <img src="/brand/benchly-labs-logo.png" alt="Benchly Labs" className="h-5 w-auto dark:hidden sm:h-6"/>
-                        <img src="/brand/benchly-labs-logo-light.png" alt="Benchly Labs" className="hidden h-5 w-auto dark:block sm:h-6"/>
+                    <Link href="/" aria-label="Benchly Labs home" className="shrink-0 justify-self-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                        <img src="/brand/benchly-labs-logo-tools.png" alt="Benchly Labs" className="h-5 w-auto sm:h-6"/>
                     </Link>
                     <div className="min-w-0 text-center">
-                        <h1 className="truncate text-sm font-semibold text-brand-heading">{title}</h1>
+                        <h1 className="truncate text-sm font-semibold text-white">{title}</h1>
                         <p className="sr-only">{description}</p>
                     </div>
                     <div className="flex items-center gap-1 justify-self-end">
                         {actions}
-                        <ThemeToggle/>
+                        <ThemeToggle className="text-white hover:bg-white/10 hover:text-white"/>
                     </div>
                 </div>
             </div>

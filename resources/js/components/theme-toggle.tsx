@@ -1,9 +1,10 @@
 import {Moon, Sun} from '@/components/icons';
+import {cn} from '@/lib/utils';
 import {useState} from 'react';
 
 const storageKey = 'benchly-theme';
 
-export function ThemeToggle() {
+export function ThemeToggle({className}: {className?: string} = {}) {
     const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark');
 
     const toggle = () => {
@@ -24,7 +25,7 @@ export function ThemeToggle() {
         aria-pressed={dark}
         aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
         title={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-        className="grid size-10 place-items-center rounded-md text-slate-600 transition-colors hover:text-brand-secondary"
+        className={cn('grid size-10 place-items-center rounded-md text-slate-600 transition-colors hover:text-brand-secondary', className)}
     >
         {dark ? <Sun aria-hidden="true" size={19}/> : <Moon aria-hidden="true" size={19}/>}
     </button>;

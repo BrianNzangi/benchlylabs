@@ -48,7 +48,7 @@ it('builds the workbench from the shared layout primitives without ad rails', fu
     $source = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
 
     expect($source)
-        ->toContain('SiteContainer', 'ToolToolbar', '/brand/benchly-labs-logo.png')
+        ->toContain('SiteContainer', 'ToolToolbar', '/brand/benchly-labs-logo-tools.png', 'bg-brand-secondary')
         ->toContain('placement="tool-top"', 'sticky top-0', 'grid h-12 grid-cols-[1fr_auto_1fr]', 'px-4 sm:px-6')
         ->not->toContain('placement="tool-result"', 'showResultAd', 'AdRailLayout', 'tool-left', 'tool-right');
 });
@@ -73,7 +73,7 @@ it('shows the theme switcher in the tool header and hides the site footer on too
     $layout = file_get_contents(resource_path('js/layouts/app-layout.tsx'));
 
     expect($workbench)
-        ->toContain("import {ThemeToggle} from '@/components/theme-toggle';", '<ThemeToggle/>')
+        ->toContain("import {ThemeToggle} from '@/components/theme-toggle';", '<ThemeToggle')
         ->and($layout)
         ->toContain('showFooter = true', '{showFooter && <Footer/>}');
 

@@ -1,10 +1,10 @@
-import {Link, usePage} from '@inertiajs/react';
+import {Link} from '@inertiajs/react';
 import {AdSlot} from '@/components/ads/ad-slot';
 import {AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, Download, FileText, LayoutGrid, List, MoreHorizontal, PencilLine, RotateCcw, Search, Trash2, X} from '@/components/icons';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
-import {SocialFacebookIcon, SocialLinkedInIcon, SocialXIcon} from '@/components/social-icons';
 import {ResultFileActions} from '@/components/tools/result-file-actions';
 import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolShareWidget} from '@/components/tools/tool-share-widget';
 import {useOptionalToolWorkbench} from '@/components/tools/tool-workbench-context';
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
@@ -162,25 +162,10 @@ export function ToolResultWorkspace({
         return next;
     });
     const allAppsRoute = toolId.startsWith('document') ? '/documents' : '/pdf';
-    const page = usePage<{appUrl?: string}>();
     const workbench = useOptionalToolWorkbench();
-    const sharePath = page.url.split(/[?#]/, 1)[0];
-    const baseUrl = (page.props.appUrl ?? '').replace(/\/$/, '');
-    const shareUrl = encodeURIComponent(`${baseUrl}${sharePath}`);
-    const shareText = encodeURIComponent('Check out this free PDF tool on Benchly Labs.');
-    const shareLinks = [
-        {label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`, icon: <SocialFacebookIcon size={16}/>},
-        {label: 'X', href: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareText}`, icon: <SocialXIcon size={14} className="text-slate-900"/>},
-        {label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`, icon: <SocialLinkedInIcon size={15}/>},
-    ];
 
     return <div data-tool-result className="w-full text-left">
-        <div aria-label="Want to support us?" role="group" className="fixed bottom-[4.75rem] right-5 z-40 inline-flex h-12 items-center gap-1.5 rounded-full bg-primary pl-1.5 pr-1.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-ink sm:pl-4">
-            <span className="hidden pl-1 sm:inline">Share</span>
-            {shareLinks.map(link => <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${link.label}`} title={`Share on ${link.label}`} className="grid size-8 place-items-center rounded-full bg-white transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                {link.icon}
-            </a>)}
-        </div>
+        <ToolShareWidget/>
         <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border bg-white">
             <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', success ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')}>
@@ -193,16 +178,16 @@ export function ToolResultWorkspace({
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    {onKeepEditing && <button type="button" onClick={onKeepEditing} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                    {onKeepEditing && <button type="button" onClick={onKeepEditing} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
                         <PencilLine aria-hidden="true" size={14}/>Keep editing
                     </button>}
-                    {onNewTask && <button type="button" onClick={onNewTask} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                    {onNewTask && <button type="button" onClick={onNewTask} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
                         <RotateCcw aria-hidden="true" size={14}/>New task
                     </button>}
-                    {onDeleteFiles && <button type="button" onClick={onDeleteFiles} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                    {onDeleteFiles && <button type="button" onClick={onDeleteFiles} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
                         <Trash2 aria-hidden="true" size={14}/>Delete my files
                     </button>}
-                    {primaryUrl && <a href={primaryUrl} data-result-primary onClick={onDownload} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-secondary px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                    {primaryUrl && <a href={primaryUrl} data-result-primary onClick={onDownload} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-secondary px-3.5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
                         <Download aria-hidden="true" size={14}/>{primaryLabel}
                     </a>}
                 </div>
