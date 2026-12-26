@@ -12,6 +12,7 @@ import {MergeToolbar} from '@/components/tools/pdf/merge-toolbar';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
@@ -252,7 +253,17 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
 
     const submitLabel = stage === 'merging' ? 'Merging PDFs…' : stage === 'uploading' ? 'Uploading PDFs…' : 'Merge PDFs';
     const submitButton = <button type="submit" form="merge-form" disabled={!canMerge} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
-    const sidebar = <ToolSidebar
+    const sidebar = result && dialogResult ? <ToolResultSidebar
+        tool={tool}
+        toolId={toolId}
+        result={dialogResult}
+        relatedTools={relatedTools}
+        ttlMinutes={limits.ttlMinutes}
+        onDownload={downloadMerged}
+        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onNewTask={reset}
+        onDeleteFiles={reset}
+    /> : <ToolSidebar
         title={tool.name}
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
@@ -313,7 +324,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             description="Combine PDFs in the exact order you choose."
             ads={ads}
             feedbackToolId={toolId}
-            workspaceHeader={workspaceHeader}
+            workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
             formId="merge-form"
             onSubmit={submit}
@@ -332,6 +343,8 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                 errors={serverErrors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeProgress}
+                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                relatedTools={relatedTools}
                 onDownload={downloadMerged}
                 actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Merge more PDFs" onStartAgain={reset}/>}
                 readyTitle="Your merged PDF is ready"

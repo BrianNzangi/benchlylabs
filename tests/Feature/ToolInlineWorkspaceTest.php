@@ -48,17 +48,17 @@ it('keeps the inline panel free of modal behaviour and page-locking', function (
         ->not->toContain('createPortal', 'aria-modal', 'document.body.style.overflow', 'role="dialog"');
 });
 
-it('completes the success state with feedback and share cards', function () {
+it('completes the success state with the redesigned result workspace and result sidebar', function () {
     $workspace = file_get_contents(resource_path('js/components/tools/tool-result-workspace.tsx'));
+    $sidebar = file_get_contents(resource_path('js/components/tools/tool-result-sidebar.tsx'));
     $feedback = file_get_contents(resource_path('js/components/tools/tool-feedback-widget.tsx'));
-    $share = file_get_contents(resource_path('js/components/tools/tool-share-card.tsx'));
 
     expect($workspace)
-        ->toContain('ToolShareCard', 'data-tool-result', 'downloadAllUrl')
-        ->not->toContain('ToolFeedbackCard')
+        ->toContain('data-tool-result', 'data-result-primary', 'Select All', 'Keep editing', 'New task', 'Delete my files', 'Search result files', 'List view', 'Grid view', 'Open with', 'More apps', 'relatedTools')
+        ->not->toContain('ToolShareCard', 'ToolFeedbackCard')
+        ->and($sidebar)
+        ->toContain('ToolResultSidebar', 'Use the PDF in another app', 'Keep editing', 'New task', 'Delete my files', 'All apps', 'Download what you want to keep', 'relatedTools', 'Merged into one PDF')
         ->and($feedback)
         ->toContain('useForm', "'/tool-feedback'", 'rating', 'aria-pressed', 'fixed bottom-5 right-5', 'Give feedback', 'createPortal', 'Thanks for the feedback.')
-        ->not->toContain('Hide this button', 'Help us improve', 'Every note helps us make Benchly Labs')
-        ->and($share)
-        ->toContain('facebook.com/sharer', 'twitter.com/intent', 'linkedin.com/sharing');
+        ->not->toContain('Hide this button', 'Help us improve', 'Every note helps us make Benchly Labs');
 });

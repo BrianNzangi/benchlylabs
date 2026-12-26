@@ -10,6 +10,7 @@ import {JpgImageGrid, type JpgGridItem} from '@/components/tools/pdf/jpg-image-g
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
@@ -157,7 +158,17 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     } : null;
     const progressSummary = inspection ? `${inspection.images.length} images · ${formatFileSize(inspection.totalSize)}` : `${files.length} images · ${formatFileSize(total)}`;
     const interstitialVisible = itemCount > 0 && !result && stage === 'idle' && !process.processing && !upload.processing;
-    const sidebar = <ToolSidebar
+    const sidebar = result && dialogResult ? <ToolResultSidebar
+        tool={tool}
+        toolId={toolId}
+        result={dialogResult}
+        relatedTools={relatedTools}
+        ttlMinutes={limits.ttlMinutes}
+        onDownload={download}
+        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onNewTask={reset}
+        onDeleteFiles={reset}
+    /> : <ToolSidebar
         title={tool.name}
         description="Arrange JPG images in your preferred order and combine them into one PDF."
         icon={tool.icon}
@@ -220,7 +231,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             description="Arrange JPG images in your preferred order and combine them into one PDF."
             ads={ads}
             feedbackToolId={toolId}
-            workspaceHeader={workspaceHeader}
+            workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
             formId="from-jpg-form"
             onSubmit={submit}
@@ -239,6 +250,8 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeDialog}
+                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                relatedTools={relatedTools}
                 onDownload={download}
                 actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Create another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your PDF is ready"

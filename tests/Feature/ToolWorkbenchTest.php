@@ -88,7 +88,7 @@ it('moves standard pdf tool controls into the sidebar and removes the top toolba
         $source = file_get_contents(resource_path('js/pages/tools/pdf/'.$slug.'.tsx'));
 
         expect($source)
-            ->toContain('ToolSidebar', 'sidebar={sidebar}', 'formId="', 'onSubmit=', 'ToolWorkspaceHeader', 'workspaceHeader={workspaceHeader}', 'New task', 'settingsDisabled=')
+            ->toContain('ToolSidebar', 'ToolResultSidebar', 'sidebar={sidebar}', 'formId="', 'onSubmit=', 'ToolWorkspaceHeader', 'workspaceHeader={result ? undefined : workspaceHeader}', 'New task', 'settingsDisabled=')
             ->not->toContain('sidebar={progressOpen ? undefined : sidebar}', 'formId={progressOpen ? undefined :', 'actions={progressOpen', 'toolbar=', 'ToolToolbar', 'ToolSettingsSection');
     }
 });

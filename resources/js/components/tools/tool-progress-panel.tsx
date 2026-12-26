@@ -3,6 +3,7 @@ import {useEffect, useRef, type MouseEvent, type ReactNode} from 'react';
 import {ToolResultWorkspace, type ToolResultFile, type ToolResultMetric} from '@/components/tools/tool-result-workspace';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {cn} from '@/lib/utils';
+import type {Tool} from '@/types';
 
 export type ToolProgressResult = {
     tone?: 'success' | 'warning';
@@ -46,6 +47,8 @@ type Props = {
     ttlMinutes: number;
     onClose: () => void;
     onDownload?: (event: MouseEvent<HTMLAnchorElement>) => void;
+    onKeepEditing?: () => void;
+    relatedTools?: Tool[];
     /** Extra actions rendered under the success surface, such as FileWorkflowActions. */
     actions?: ReactNode;
     /** Hide the progress surface for success-only panels. */
@@ -71,6 +74,8 @@ export function ToolProgressPanel({
     ttlMinutes,
     onClose,
     onDownload,
+    onKeepEditing,
+    relatedTools = [],
     actions,
     readyTitle = 'Your file is ready',
     errorTitle = 'The file could not be processed',
@@ -129,6 +134,10 @@ export function ToolProgressPanel({
             savedPercent={result.savedPercent}
             ttlMinutes={ttlMinutes}
             onDownload={onDownload}
+            onKeepEditing={onKeepEditing}
+            onNewTask={onClose}
+            onDeleteFiles={onClose}
+            relatedTools={relatedTools}
             actions={actions}
             note={result.note}
         /> : <div className="overflow-hidden rounded-xl border bg-white shadow-sm">

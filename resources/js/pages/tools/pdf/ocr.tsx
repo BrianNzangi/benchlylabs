@@ -9,6 +9,7 @@ import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/too
 import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
@@ -114,7 +115,17 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${inspection.pagesNeedingOcr} needing OCR` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
-    const sidebar = <ToolSidebar
+    const sidebar = result && dialogResult ? <ToolResultSidebar
+        tool={tool}
+        toolId={toolId}
+        result={dialogResult}
+        relatedTools={relatedTools}
+        ttlMinutes={limits.ttlMinutes}
+        onDownload={download}
+        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onNewTask={reset}
+        onDeleteFiles={reset}
+    /> : <ToolSidebar
         title={tool.name}
         description="Make scanned PDF text searchable and selectable."
         icon={tool.icon}
@@ -166,7 +177,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
             description="Make scanned PDF text searchable."
             ads={ads}
             feedbackToolId={toolId}
-            workspaceHeader={workspaceHeader}
+            workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
             formId="ocr-form"
             onSubmit={run}
@@ -185,6 +196,8 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeDialog}
+                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                relatedTools={relatedTools}
                 onDownload={download}
                 actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="OCR another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your searchable PDF is ready"

@@ -8,6 +8,7 @@ import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/too
 import {ToolInlineNotice, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
@@ -87,7 +88,17 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
         {label: 'Headers / footers', value: inspection.hasHeadersOrFooters ? 'Yes' : 'No'},
     ] : [];
 
-    const sidebar = <ToolSidebar
+    const sidebar = result && dialogResult ? <ToolResultSidebar
+        tool={tool}
+        toolId={toolId}
+        result={dialogResult}
+        relatedTools={relatedTools}
+        ttlMinutes={limits.ttlMinutes}
+        onDownload={download}
+        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onNewTask={reset}
+        onDeleteFiles={reset}
+    /> : <ToolSidebar
         title={tool.name}
         description="Convert a DOCX document into a searchable PDF while preserving its layout."
         icon={tool.icon}
@@ -142,7 +153,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
             description="Convert a DOCX document into a searchable PDF while preserving its layout."
             ads={ads}
             feedbackToolId={toolId}
-            workspaceHeader={workspaceHeader}
+            workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
             formId="from-word-form"
             onSubmit={convert}
@@ -161,6 +172,8 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeDialog}
+                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                relatedTools={relatedTools}
                 onDownload={download}
                 actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Convert another DOCX" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your PDF is ready"

@@ -10,6 +10,7 @@ import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/too
 import {ToolField, ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
@@ -102,7 +103,17 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
     const position = positions.find(item => item.value === process.data.position) ?? positions[4];
     const previewText = process.data.format === 'page-number' ? `Page ${process.data.starting_number}` : process.data.format === 'number-of-total' ? `${process.data.starting_number} of ${numberedCount}` : process.data.format === 'page-number-of-total' ? `Page ${process.data.starting_number} of ${numberedCount}` : String(process.data.starting_number);
-    const sidebar = <ToolSidebar
+    const sidebar = result && dialogResult ? <ToolResultSidebar
+        tool={tool}
+        toolId={toolId}
+        result={dialogResult}
+        relatedTools={relatedTools}
+        ttlMinutes={limits.ttlMinutes}
+        onDownload={download}
+        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onNewTask={reset}
+        onDeleteFiles={reset}
+    /> : <ToolSidebar
         title={tool.name}
         description="Add page numbers to your PDF and choose where they appear."
         icon={tool.icon}
@@ -170,7 +181,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
             description="Add page numbers to your PDF and choose where they appear. Numbers stay selectable."
             ads={ads}
             feedbackToolId={toolId}
-            workspaceHeader={workspaceHeader}
+            workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
             formId="page-numbers-form"
             onSubmit={submit}
@@ -189,6 +200,8 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeDialog}
+                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                relatedTools={relatedTools}
                 onDownload={download}
                 actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Number another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your numbered PDF is ready"

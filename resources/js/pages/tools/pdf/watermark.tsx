@@ -10,6 +10,7 @@ import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/too
 import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
@@ -111,7 +112,17 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${watermarkedCount} watermarked` : 'Preparing your PDF';
     const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
-    const sidebar = <ToolSidebar
+    const sidebar = result && dialogResult ? <ToolResultSidebar
+        tool={tool}
+        toolId={toolId}
+        result={dialogResult}
+        relatedTools={relatedTools}
+        ttlMinutes={limits.ttlMinutes}
+        onDownload={download}
+        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onNewTask={reset}
+        onDeleteFiles={reset}
+    /> : <ToolSidebar
         title={tool.name}
         description="Add a controlled text watermark without rasterizing your PDF."
         icon={tool.icon}
@@ -181,7 +192,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             description="Add a controlled text watermark without rasterizing your PDF."
             ads={ads}
             feedbackToolId={toolId}
-            workspaceHeader={workspaceHeader}
+            workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
             formId="watermark-form"
             onSubmit={submit}
@@ -200,6 +211,8 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeDialog}
+                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                relatedTools={relatedTools}
                 onDownload={download}
                 actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Watermark another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your watermarked PDF is ready"
