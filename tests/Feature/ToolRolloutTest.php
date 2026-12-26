@@ -51,15 +51,32 @@ it('migrates compress to the shared level cards, toolbar popover and dialog retr
         ->toContain('/pdf/compress/inspect', '/pdf/compress/process');
 });
 
-it('migrates split with modes, range editing and dialog multi-file results', function () use ($read) {
+it('migrates split with a merge-style cut editor, toolbar and named multi-file results', function () use ($read) {
     $source = $read('split');
+    $toolbar = file_get_contents(resource_path('js/components/tools/pdf/split-toolbar.tsx'));
+    $editor = file_get_contents(resource_path('js/components/tools/pdf/split-page-editor.tsx'));
+    $card = file_get_contents(resource_path('js/components/tools/pdf/split-page-card.tsx'));
+    $tabs = file_get_contents(resource_path('js/components/tools/pdf/split-mode-tabs.tsx'));
 
     expect($source)
-        ->toContain('Split mode', 'Extract pages', 'Split by ranges', 'Every page')
+        ->toContain('SplitToolbar', 'SplitPageEditor', 'SplitModeTabs', 'Output file name', 'split-output-name', 'output_name')
+        ->toContain('How should this PDF be split?', 'keepEditing', 'preserveOnInspect')
+        ->not->toContain('Choose one page selection method.')
+        ->toContain('toggleCut', 'splitEveryPage', 'removeEveryCut', 'deleteSelected', 'clearSelection', 'toggleSelect')
+        ->toContain('undoStack', 'redoStack', 'zoomLevel', 'cardWidth', 'initialRange')
         ->toContain('downloadAllUrl', 'Download all', 'maxOutputs', 'files: result.files.map')
-        ->toContain('process.data.ranges', 'Add range', 'output ')
-        ->not->toContain('FileMultiResult')
-        ->toContain('/pdf/split/inspect', '/pdf/split/process');
+        ->toContain('data-split-editor', 'ToolSingleFileStage', 'parsePageRange')
+        ->not->toContain('FileMultiResult', 'UploadedDocumentTable', 'ToolOptionCards', 'FileWorkflowActions', 'Split another PDF', 'Change action')
+        ->toContain('/pdf/split/inspect', '/pdf/split/process')
+        ->and($toolbar)
+        ->toContain('role="toolbar"', 'aria-label="Split tools"', 'Delete selected pages', 'Deselect all pages', 'Put every page on its own file', 'Remove every cut', 'Undo', 'Redo', 'Zoom out', 'Zoom in', 'selected')
+        ->and($editor)
+        ->toContain('SplitPageCard', 'Add cut between page', 'Remove cut between page', 'border-dashed', 'onToggleCut', 'Split parts')
+        ->and($card)
+        ->toContain('Part {partNumber}', 'Select', 'Deselect', 'Delete page ${pageNumber}', 'Page {pageNumber}', 'PdfDocumentPreview', 'onSelect', 'onRemove')
+        ->and($tabs)
+        ->toContain('role="tablist"', 'role="tab"', 'role="tabpanel"', 'aria-selected', 'aria-controls', 'Extract pages', 'Split by ranges', 'Every page', 'Pages to extract', 'From', 'To', 'Add range', 'Remove range', 'This will create', 'output ', 'selected.')
+        ->toContain('FileOutput', 'Scissors', 'Files', 'Check', 'Range {index + 1}', 'grid grid-cols-3 gap-2');
 });
 
 it('migrates rotate with sidebar controls, scope options and preview rotation', function () use ($read) {

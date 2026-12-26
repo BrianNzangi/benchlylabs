@@ -18,13 +18,13 @@ final readonly class SplitPdf
 {
     public function __construct(private ToolOperationManager $operations, private PdfProcessor $processor, private PdfOutputValidator $validator) {}
 
-    /** @param list<array{from: int, to: int}> $ranges */
-    public function handle(string $operationId, string $capability, string $mode, ?string $selection, array $ranges): SplitPdfResult
+    /** @param list<array{from: int, to: int}> $ranges @param list<list<int>> $parts */
+    public function handle(string $operationId, string $capability, string $mode, ?string $selection, array $ranges, array $parts = [], string $outputName = 'split'): SplitPdfResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
         $pageCount = (int) ($metadata['page_count'] ?? 0);
-        $definitions = $this->definitions($mode, $selection, $ranges, $pageCount);
+        $definitions = $this->definitions($mode, $selection, $ranges, $parts, $pageCount, $outputName);
         $operation = $this->operations->authorizeProcessing($operationId, $capability);
 
         try {
@@ -41,7 +41,8 @@ final readonly class SplitPdf
             }
 
             if (count($outputs) > 1) {
-                $outputs = ['all' => $this->createZip($operation, $outputs), ...$outputs];
+                $zipName = $mode === 'parts' ? pathinfo($this->operations->safeDownloadName($outputName), PATHINFO_FILENAME).'.zip' : 'split-pdf.zip';
+                $outputs = ['all' => $this->createZip($operation, $outputs, $zipName), ...$outputs];
             }
             $token = $this->operations->completeOutputs($operation, $outputs);
             $files = [];
@@ -60,9 +61,44 @@ final readonly class SplitPdf
         }
     }
 
-    /** @param list<array{from: int, to: int}> $ranges @return list<array{pages: list<int>, name: string}> */
-    private function definitions(string $mode, ?string $selection, array $ranges, int $pageCount): array
+    /** @param list<array{from: int, to: int}> $ranges @param list<list<int>> $parts @return list<array{pages: list<int>, name: string}> */
+    private function definitions(string $mode, ?string $selection, array $ranges, array $parts, int $pageCount, string $outputName = 'split'): array
     {
+        if ($mode === 'parts') {
+            $partList = array_values($parts);
+            if ($partList === [] || count($partList) > config('pdf.split.max_outputs')) {
+                throw new PdfProcessingException('Enter at least one valid part.');
+            }
+
+            $base = pathinfo($this->operations->safeDownloadName($outputName), PATHINFO_FILENAME);
+            $multiple = count($partList) > 1;
+            $seen = [];
+            $definitions = [];
+
+            foreach ($partList as $partIndex => $part) {
+                if (! is_array($part) || $part === []) {
+                    throw new PdfProcessingException('Enter at least one page per part.');
+                }
+
+                $pages = [];
+                foreach ($part as $page) {
+                    $number = (int) $page;
+                    if ($number < 1 || $number > $pageCount) {
+                        throw new PdfProcessingException("The page {$number} is invalid.");
+                    }
+                    if (isset($seen[$number])) {
+                        throw new PdfProcessingException('Each page can only appear once.');
+                    }
+                    $seen[$number] = true;
+                    $pages[] = $number;
+                }
+
+                $definitions[] = ['pages' => $pages, 'name' => $multiple ? "{$base}-part-".($partIndex + 1).'.pdf' : "{$base}.pdf"];
+            }
+
+            return $definitions;
+        }
+
         if ($mode === 'extract') {
             $pages = PdfPageSelection::parse($selection ?? '', $pageCount)->pages;
 
@@ -91,9 +127,10 @@ final readonly class SplitPdf
     }
 
     /** @param array<string, array{path: string, name: string, type: string, size: int, pageCount: int|null}> $outputs @return array{path: string, name: string, type: string, size: int, pageCount: null} */
-    private function createZip(ToolOperation $operation, array $outputs): array
+    private function createZip(ToolOperation $operation, array $outputs, string $zipName = 'split-pdf.zip'): array
     {
-        $zipPath = Storage::disk('tools')->path($operation->outputPath('split-pdf.zip'));
+        $zipName = basename($zipName);
+        $zipPath = Storage::disk('tools')->path($operation->outputPath($zipName));
         $zip = new ZipArchive;
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new PdfProcessingException("We couldn't package the split PDFs.");
@@ -108,6 +145,6 @@ final readonly class SplitPdf
         }
         $check->close();
 
-        return ['path' => 'split-pdf.zip', 'name' => 'split-pdf.zip', 'type' => 'application/zip', 'size' => filesize($zipPath), 'pageCount' => null];
+        return ['path' => $zipName, 'name' => $zipName, 'type' => 'application/zip', 'size' => filesize($zipPath), 'pageCount' => null];
     }
 }

@@ -8,13 +8,13 @@ import {createPortal} from 'react-dom';
 const BASE_WIDTH = 780;
 const ZOOM_STEPS = [50, 75, 100, 125, 150, 200] as const;
 
-export function PdfDocumentPreview({file, onClose}: {file: File; onClose: () => void}) {
+export function PdfDocumentPreview({file, initialPage, onClose}: {file: File; initialPage?: number; onClose: () => void}) {
     const {getDocument} = usePdfPreview();
     const overlay = useRef<HTMLDivElement>(null);
     const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
     const [pageCount, setPageCount] = useState(0);
-    const [page, setPage] = useState(1);
-    const [pageInput, setPageInput] = useState('1');
+    const [page, setPage] = useState(Math.max(1, initialPage ?? 1));
+    const [pageInput, setPageInput] = useState(String(Math.max(1, initialPage ?? 1)));
     const [zoomIndex, setZoomIndex] = useState(2);
     const [source, setSource] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -24,12 +24,13 @@ export function PdfDocumentPreview({file, onClose}: {file: File; onClose: () => 
 
     useEffect(() => {
         let cancelled = false;
+        const startPage = Math.max(1, initialPage ?? 1);
         setPdf(null);
         setPageCount(0);
         setFailed(false);
         setLoading(true);
-        setPage(1);
-        setPageInput('1');
+        setPage(startPage);
+        setPageInput(String(startPage));
 
         getDocument(file)
             .then(document => {
@@ -37,8 +38,11 @@ export function PdfDocumentPreview({file, onClose}: {file: File; onClose: () => 
                     return;
                 }
 
+                const nextPage = Math.min(startPage, document.pdf.numPages);
                 setPdf(document.pdf);
                 setPageCount(document.pdf.numPages);
+                setPage(nextPage);
+                setPageInput(String(nextPage));
             })
             .catch(() => {
                 if (!cancelled) {
@@ -50,7 +54,7 @@ export function PdfDocumentPreview({file, onClose}: {file: File; onClose: () => 
         return () => {
             cancelled = true;
         };
-    }, [file, getDocument]);
+    }, [file, getDocument, initialPage]);
 
     useEffect(() => {
         if (!pdf) {

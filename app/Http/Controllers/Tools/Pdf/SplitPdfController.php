@@ -15,7 +15,7 @@ class SplitPdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $split->handle($data['operation'], $data['capability'], $data['mode'], $data['selection'] ?? null, $data['ranges'] ?? []);
+            $result = $split->handle($data['operation'], $data['capability'], $data['mode'], $data['selection'] ?? null, $data['ranges'] ?? [], $data['parts'] ?? [], $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['split' => $exception->getMessage()]);
         }
