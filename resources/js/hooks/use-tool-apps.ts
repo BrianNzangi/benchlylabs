@@ -105,11 +105,16 @@ export function useToolApps(currentApp?: CurrentToolApp | null) {
     }, []);
 
     useEffect(() => {
+        const stored = loadApps();
+
         if (!currentApp) {
+            appsRef.current = stored;
+            setApps(stored);
+
             return;
         }
 
-        writeApps(registerApp(loadApps(), currentApp));
+        writeApps(registerApp(stored, currentApp));
     }, [currentApp?.id, currentApp?.name, currentApp?.route, currentApp?.icon, writeApps]);
 
     const togglePin = useCallback((id: string) => {

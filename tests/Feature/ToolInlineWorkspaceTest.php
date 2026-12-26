@@ -65,7 +65,7 @@ it('completes the success state with the redesigned result workspace and result 
         ->and($resultActions)
         ->toContain('File actions', 'View', 'Info', 'Download', 'Open with', 'More apps', 'Remove from list', 'relatedTools', 'allAppsRoute', 'rounded-lg border bg-white text-slate-500 shadow-sm')
         ->and($shareWidget)
-        ->toContain('aria-label="Want to support us?"', 'fixed bottom-[4.75rem] right-5', 'bg-brand-primary', 'Popover', 'Share this tool', 'Share on ${link.label}', 'SocialFacebookIcon', 'SocialXIcon', 'SocialLinkedInIcon')
+        ->toContain('aria-label="Want to support us?"', 'fixed bottom-19 right-5', 'bg-brand-primary', 'Popover', 'Share this tool', 'Share on ${link.label}', 'SocialFacebookIcon', 'SocialXIcon', 'SocialLinkedInIcon')
         ->and($sidebar)
         ->toContain('ToolResultSidebar', 'Keep editing', 'New task', 'Delete my files', 'Merged into one PDF')
         ->not->toContain('Download what you want to keep', 'Files here are removed after')

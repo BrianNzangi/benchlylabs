@@ -47,7 +47,18 @@ final class PublicPageController extends Controller
 
     public function pdf(): InertiaResponse
     {
-        return $this->categoryPage(ToolCategory::Pdf);
+        $metadata = $this->categoryMetadata(ToolCategory::Pdf);
+
+        return Inertia::render('tools/pdf/apps', [
+            'groups' => $this->toolGroups(ToolCategory::Pdf),
+            'seo' => $this->seo($metadata['seoTitle'], $metadata['description'], '/pdf', jsonLd: [
+                StructuredData::collectionPage($metadata['name'], $metadata['description'], url('/pdf')),
+                StructuredData::breadcrumbs([
+                    ['name' => 'Home', 'url' => url('/')],
+                    ['name' => $metadata['name'], 'url' => url('/pdf')],
+                ]),
+            ]),
+        ]);
     }
 
     public function documents(): InertiaResponse
@@ -129,6 +140,7 @@ final class PublicPageController extends Controller
         $props = [
             'tool' => $tool,
             'relatedTools' => $this->tools->related($tool),
+            'appGroups' => $this->toolGroups(ToolCategory::Pdf),
             'fileActionManifest' => $this->fileActions->manifest(),
             'seo' => $this->seo(
                 $tool->seoTitle ?? $tool->name.' | Benchly Labs',

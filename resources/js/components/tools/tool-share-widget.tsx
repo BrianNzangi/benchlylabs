@@ -22,7 +22,7 @@ export function ToolShareWidget() {
     return <div
         aria-label="Want to support us?"
         role="group"
-        className="fixed bottom-[4.75rem] right-5 z-40 flex items-center"
+        className="fixed bottom-19 right-5 z-40 flex items-center"
         onMouseEnter={() => setExpanded(true)}
         onMouseLeave={() => {
             if (!open) {

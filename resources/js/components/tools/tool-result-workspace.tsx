@@ -242,7 +242,7 @@ export function ToolResultWorkspace({
             </div>
 
             {view === 'list' ? <div className="overflow-x-auto">
-                <div className="hidden min-w-[640px] grid-cols-[minmax(0,1fr)_180px_80px_90px_36px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
+                <div className="hidden min-w-160 grid-cols-[minmax(0,1fr)_180px_80px_90px_36px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
                     <span>Name</span>
                     <span>Size</span>
                     <span>Type</span>
@@ -251,7 +251,7 @@ export function ToolResultWorkspace({
                 </div>
                 <ul className="divide-y">
                     {filteredFiles.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-500">No files match your search or file type filter.</li>}
-                    {filteredFiles.map(file => <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-[640px] sm:grid-cols-[minmax(0,1fr)_180px_80px_90px_36px]">
+                    {filteredFiles.map(file => <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-160 sm:grid-cols-[minmax(0,1fr)_180px_80px_90px_36px]">
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                             <input type="checkbox" checked={selected.has(file.id)} onChange={() => toggleFile(file.id)} aria-label={`Select ${file.filename}`} className="size-4 shrink-0 rounded border-slate-300 accent-brand-secondary"/>
                             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={19}/></span>
@@ -272,7 +272,7 @@ export function ToolResultWorkspace({
             </div> : <div className="grid gap-4 p-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                 {filteredFiles.length === 0 && <p className="col-span-full py-8 text-center text-sm text-slate-500">No files match your search or file type filter.</p>}
                 {filteredFiles.map(file => <div key={file.id} className="relative flex flex-col rounded-xl border bg-white p-2.5">
-                    <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-lg border bg-slate-50 text-brand-secondary">
+                    <div className="relative grid aspect-4/3 place-items-center overflow-hidden rounded-lg border bg-slate-50 text-brand-secondary">
                         <FileText aria-hidden="true" size={42}/>
                         {success && <span className="absolute bottom-2 right-2 grid size-5 place-items-center rounded-full bg-emerald-600 text-white"><CheckCircle2 aria-hidden="true" size={13}/></span>}
                     </div>

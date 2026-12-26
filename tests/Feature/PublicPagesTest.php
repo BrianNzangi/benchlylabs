@@ -27,11 +27,10 @@ it('links only PDF tools from the header navigation', function () {
         ->not->toContain('href="/register"', 'href="/login"', '>Create Account<', '>Sign in<', 'href="/pricing"');
 });
 
-it('renders the PDF category and metadata', function () {
+it('renders the PDF apps workspace and metadata', function () {
     $this->get('/pdf')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('tools/category')
+        ->component('tools/pdf/apps')
         ->where('seo.title', 'PDF Tools | Benchly Labs')
-        ->where('category.toolCount', 16)
         ->has('groups', 6));
 });
 

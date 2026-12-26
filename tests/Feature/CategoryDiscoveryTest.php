@@ -2,18 +2,27 @@
 
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('renders the PDF category from the shared directory contract', function () {
+it('renders the apps workspace at the PDF url from the shared directory contract', function () {
     $this->get('/pdf')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('tools/category')
-        ->where('category.id', 'pdf')
-        ->where('category.name', 'PDF Tools')
-        ->where('category.route', '/pdf')
-        ->where('category.toolCount', 16)
-        ->where('category.privacy', fn (string $privacy): bool => str_contains($privacy, 'temporary processing'))
-        ->has('groups')
+        ->component('tools/pdf/apps')
+        ->where('seo.title', 'PDF Tools | Benchly Labs')
+        ->where('seo.canonical', url('/pdf'))
+        ->has('groups', 6)
+        ->missing('category')
         ->missing('otherCategories')
-        ->where('ads.placements.category-inline.min_height', 90)
-        ->where('seo.canonical', url('/pdf')));
+        ->missing('ads'));
+});
+
+it('renders the apps workspace page instead of the category directory at the PDF url', function () {
+    $source = file_get_contents(resource_path('js/pages/tools/pdf/apps.tsx'));
+    $controller = file_get_contents(app_path('Http/Controllers/PublicPageController.php'));
+
+    expect($source)
+        ->toContain('ToolAppsRail', 'ToolAppsSidebar', 'ToolAppsWorkspace', 'useToolApps(null)', 'data-tool-apps-page')
+        ->not->toContain('ToolCatalog', 'Breadcrumbs', 'category-inline', 'Browse PDF tools')
+        ->and($controller)
+        ->toContain("Inertia::render('tools/pdf/apps'")
+        ->not->toContain("return \$this->categoryPage(ToolCategory::Pdf);");
 });
 
 it('groups PDF tools by function in deterministic order without duplicates', function () {
