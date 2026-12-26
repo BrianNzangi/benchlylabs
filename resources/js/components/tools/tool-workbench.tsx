@@ -21,15 +21,11 @@ type Props = PropsWithChildren<{
     onSubmit?: FormEventHandler<HTMLFormElement>;
     privacyTtlMinutes: number;
     privacyNote?: ReactNode;
-    showResultAd?: boolean;
     toolbarScroll?: boolean;
 }>;
 
-export function ToolWorkbench({title, description, ads, actions, toolbar, sidebar, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, showResultAd = true, toolbarScroll = true, children}: Props) {
-    const trailing = <>
-        {showResultAd && <div className="mt-8"><AdSlot placement="tool-result" config={ads}/></div>}
-        <div className="mt-5"><PrivacyNotice ttlMinutes={privacyTtlMinutes} note={privacyNote}/></div>
-    </>;
+export function ToolWorkbench({title, description, ads, actions, toolbar, sidebar, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, toolbarScroll = true, children}: Props) {
+    const trailing = <div className="mt-5"><PrivacyNotice ttlMinutes={privacyTtlMinutes} note={privacyNote}/></div>;
 
     return <>
         <header className="sticky top-0 z-30">
@@ -62,8 +58,8 @@ export function ToolWorkbench({title, description, ads, actions, toolbar, sideba
                 <div className="min-w-0 bg-(--background)">
                     <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
                         {workspaceHeader}
+                        <div className="-mt-4"><AdSlot placement="tool-top" config={ads}/></div>
                         {children}
-                        {showResultAd && <div className="sticky bottom-0 z-10 mt-auto bg-(--background) pb-2 pt-8"><AdSlot placement="tool-result" config={ads}/></div>}
                     </div>
                 </div>
             </form> : <>

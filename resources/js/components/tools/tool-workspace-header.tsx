@@ -1,4 +1,4 @@
-import {LoaderCircleIcon, RotateCcw, X} from '@/components/icons';
+import {LoaderCircleIcon, RotateCcw, Upload, X} from '@/components/icons';
 import {ToolIcon} from '@/components/tools/tool-icon';
 import {cn} from '@/lib/utils';
 import {useEffect, useState, type ReactNode} from 'react';
@@ -7,6 +7,7 @@ type Props = {
     title: string;
     icon: string;
     summary?: ReactNode;
+    emptySummary?: ReactNode;
     busy?: boolean;
     busyLabel?: string;
     detail?: ReactNode;
@@ -22,6 +23,7 @@ export function ToolWorkspaceHeader({
     title,
     icon,
     summary,
+    emptySummary = 'Takes PDF · add one file',
     busy = false,
     busyLabel,
     detail,
@@ -48,23 +50,30 @@ export function ToolWorkspaceHeader({
     }, [busy]);
 
     const boundedProgress = progress == null ? null : Math.max(4, Math.min(100, progress));
+    const progressPercent = progress == null ? null : Math.max(0, Math.min(100, Math.round(progress)));
+    const empty = !busy && !hasTask;
+    const heading = empty ? 'Add files to start' : busy ? busyLabel ?? `${title}…` : title;
+    const subtitle = empty ? emptySummary : busy ? progressPercent != null ? `${progressPercent}%` : <>{detail}{detail ? ' · ' : ''}{elapsed}s elapsed</> : summary;
 
-    return <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border bg-white">
-        <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink">
-                {busy ? <LoaderCircleIcon aria-hidden="true" size={18} className="animate-spin"/> : <ToolIcon icon={icon} size={18}/>}
+    return <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border-2 bg-white shadow-lg">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:px-5">
+            <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', empty ? 'bg-brand-soft text-brand-secondary' : 'bg-brand-soft text-brand-ink')}>
+                {empty ? <Upload aria-hidden="true" size={18}/> : busy ? <LoaderCircleIcon aria-hidden="true" size={19} className="animate-spin"/> : <ToolIcon icon={icon} size={19}/>}
             </span>
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <h2 className="truncate text-sm font-bold text-brand-heading">{busy ? busyLabel ?? `${title}…` : title}</h2>
-                    {!busy && summary && <span className="truncate text-xs text-slate-500">{summary}</span>}
+                    <h2 className="truncate text-base font-bold text-brand-heading">{heading}</h2>
+                    {!busy && !empty && summary && <span className="truncate text-xs text-slate-500">{summary}</span>}
                 </div>
-                {busy && <p className="mt-0.5 truncate text-xs text-slate-500">{detail}{detail ? ' · ' : ''}{elapsed}s elapsed</p>}
+                {subtitle && <p className="mt-0.5 truncate text-xs text-slate-500 sm:text-sm">{subtitle}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-                {busy ? <button type="button" onClick={onCancel} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
-                    <X aria-hidden="true" size={14}/>Cancel
-                </button> : <>
+                {busy ? <>
+                    {onCancel && <button type="button" onClick={onCancel} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                        <X aria-hidden="true" size={14}/>Cancel
+                    </button>}
+                    {primaryAction}
+                </> : <>
                     {hasTask && onNewTask && <button type="button" onClick={onNewTask} disabled={newTaskDisabled} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border bg-white px-3.5 text-xs font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40">
                         <RotateCcw aria-hidden="true" size={14}/>New task
                     </button>}

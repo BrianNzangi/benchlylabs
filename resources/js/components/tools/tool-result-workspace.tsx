@@ -162,6 +162,12 @@ export function ToolResultWorkspace({
     ];
 
     return <div data-tool-result className="w-full text-left">
+        <div aria-label="Want to support us?" role="group" className="fixed bottom-[4.75rem] right-5 z-40 flex items-center gap-1 rounded-full border bg-white p-1 shadow-lg">
+            <span className="hidden pl-2 pr-1 text-xs font-semibold text-slate-500 sm:inline">Share</span>
+            {shareLinks.map(link => <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${link.label}`} title={`Share on ${link.label}`} className="grid size-9 place-items-center rounded-full transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                {link.icon}
+            </a>)}
+        </div>
         <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border bg-white">
             <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', success ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')}>
@@ -295,7 +301,7 @@ export function ToolResultWorkspace({
 
         <section aria-label="Use the PDF in another app" className="rounded-xl border bg-white p-4">
             <h2 className="text-sm font-bold text-brand-heading">Continue to...</h2>
-            <div className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
                 {relatedTools.slice(0, 5).map((related, index) => {
                     const tone = suggestionTones[index % suggestionTones.length];
 
@@ -310,18 +316,6 @@ export function ToolResultWorkspace({
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 group-hover:text-brand-ink">All apps</span>
                     <ArrowRight aria-hidden="true" size={14} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
                 </Link>
-            </div>
-        </section>
-
-        <section aria-labelledby="share-tool-heading" className="rounded-xl border bg-white p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                    <h2 id="share-tool-heading" className="text-sm font-bold text-brand-heading">Want to support us?</h2>
-                    <p className="mt-0.5 text-xs leading-5 text-slate-500">Let friends in on the secret and share your new favorite tool.</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {shareLinks.map(link => <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border bg-white px-3.5 text-xs font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">{link.icon}{link.label}</a>)}
-                </div>
             </div>
         </section>
         </div>

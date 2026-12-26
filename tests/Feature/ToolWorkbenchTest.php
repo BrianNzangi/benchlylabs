@@ -49,8 +49,8 @@ it('builds the workbench from the shared layout primitives without ad rails', fu
 
     expect($source)
         ->toContain('SiteContainer', 'ToolToolbar', '/brand/benchly-labs-logo.png')
-        ->toContain('placement="tool-top"', 'placement="tool-result"', 'showResultAd', 'sticky top-0', 'grid h-12 grid-cols-[1fr_auto_1fr]', 'px-4 sm:px-6')
-        ->not->toContain('AdRailLayout', 'tool-left', 'tool-right');
+        ->toContain('placement="tool-top"', 'sticky top-0', 'grid h-12 grid-cols-[1fr_auto_1fr]', 'px-4 sm:px-6')
+        ->not->toContain('placement="tool-result"', 'showResultAd', 'AdRailLayout', 'tool-left', 'tool-right');
 });
 
 it('renders a sticky full-height tool sidebar beside the workspace', function () {
@@ -60,6 +60,7 @@ it('renders a sticky full-height tool sidebar beside the workspace', function ()
     expect($workbench)
         ->toContain('sidebar?: ReactNode', 'formId?: string', 'onSubmit?: FormEventHandler<HTMLFormElement>')
         ->toContain('lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]', '{sidebar}', 'feedbackToolId?: string', '{feedbackToolId && <ToolFeedbackWidget toolId={feedbackToolId}/>}')
+        ->not->toContain('hideSidebar')
         ->toContain('{workspaceHeader}')
         ->and($sidebar)
         ->toContain('lg:sticky', 'lg:top-12', 'lg:h-[calc(100vh-3rem)]', 'lg:border-r', 'lg:overflow-y-auto', 'aria-label={`${title} controls`}')
@@ -123,12 +124,12 @@ it('persists uploaded tool files and state in IndexedDB across refreshes', funct
         ->and(file_get_contents(resource_path('js/pages/tools/pdf/unlock.tsx')))->toContain("password: ''");
 });
 
-it('omits related tools and supporting content and keeps the bottom ad at page end', function () {
+it('omits related tools and supporting content and places the top ad after the workspace header', function () {
     $workbench = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
 
     expect($workbench)
-        ->not->toContain('related?: ReactNode', '{related &&', 'supporting?: ReactNode', '{supporting &&')
-        ->toContain('placement="tool-result"', 'min-h-[calc(100vh-3rem)]', 'sticky bottom-0', 'mt-auto');
+        ->not->toContain('related?: ReactNode', '{related &&', 'supporting?: ReactNode', '{supporting &&', 'placement="tool-result"', 'sticky bottom-0')
+        ->toContain('{workspaceHeader}', '<AdSlot placement="tool-top" config={ads}/>', 'min-h-[calc(100vh-3rem)]');
 
     foreach (glob(resource_path('js/pages/tools/pdf/*.tsx')) as $page) {
         expect(file_get_contents($page))

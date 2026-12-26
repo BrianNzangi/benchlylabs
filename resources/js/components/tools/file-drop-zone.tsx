@@ -26,15 +26,15 @@ export function FileDropZone({onFiles, isDragging = false, className, accept, di
     const resolvedActionLabel = actionLabel ?? (hero ? 'Upload your file' : 'Choose File');
     const resolvedHint = hint ?? (hero ? 'drop or paste a file here' : undefined);
     const resolvedMedia = media ?? (hero
-        ? <img src="/images/upload-file.png" alt="" width={428} height={233} className="h-20 w-auto sm:h-24"/>
+        ? <img src="/images/upload-file.png" alt="" width={428} height={233} className="h-28 w-auto sm:h-36"/>
         : <UploadCloud aria-hidden="true" className="text-brand-secondary" size={36}/>);
-    const resolvedActionIcon = actionIcon ?? (hero ? <Upload aria-hidden="true" size={17}/> : undefined);
+    const resolvedActionIcon = actionIcon ?? (hero ? <Upload aria-hidden="true" size={18}/> : undefined);
     const resolvedShowOr = showOr ?? !hero;
     const drop = (event: DragEvent<HTMLLabelElement>) => { event.preventDefault(); if (!disabled) onFiles(Array.from(event.dataTransfer.files)); };
 
-    return <label onDragOver={event => event.preventDefault()} onDrop={drop} className={cn('flex min-h-72 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed bg-white p-6 text-center transition-colors focus-within:outline-2 focus-within:outline-brand-secondary', hero && 'border-brand-secondary', isDragging && 'border-brand-secondary bg-brand-soft', disabled && 'cursor-not-allowed opacity-60', className)}>
+    return <label onDragOver={event => event.preventDefault()} onDrop={drop} className={cn('flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed bg-white/70 p-6 text-center transition-colors hover:border-brand-secondary focus-within:outline-2 focus-within:outline-brand-secondary', hero ? 'min-h-[24rem] w-full border-slate-300 lg:min-h-[calc(100vh-15rem)]' : 'min-h-72 border-slate-300', isDragging && 'border-brand-secondary bg-brand-soft', disabled && 'cursor-not-allowed opacity-60', className)}>
         {resolvedMedia}
-        {resolvedTitle && <strong className={cn('text-lg', media || hero ? 'mt-1' : 'mt-3')}>{resolvedTitle}</strong>}{description && <span className="mt-1 max-w-md text-sm text-slate-500">{description}</span>}{resolvedShowOr && <span className="mt-2 text-sm text-slate-500">or</span>}<span className="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand-secondary px-5 py-3 font-semibold text-white transition-colors hover:bg-brand-primary">{resolvedActionIcon}{resolvedActionLabel}</span>{resolvedHint && <span className="mt-4 text-sm text-slate-600">{resolvedHint}</span>}
+        {resolvedTitle && <strong className={cn('text-lg', media || hero ? 'mt-1' : 'mt-3')}>{resolvedTitle}</strong>}{description && <span className="mt-1 max-w-md text-sm text-slate-500">{description}</span>}{resolvedShowOr && <span className="mt-2 text-sm text-slate-500">or</span>}<span className={cn('inline-flex items-center gap-2 font-semibold transition-colors', hero ? 'mt-6 min-h-12 rounded-full bg-brand-secondary px-7 text-base text-white shadow-sm hover:bg-brand-primary' : 'mt-3 rounded-lg bg-brand-secondary px-5 py-3 text-white hover:bg-brand-primary')}>{resolvedActionIcon}{resolvedActionLabel}</span>{resolvedHint && <span className={cn(hero ? 'mt-3 text-sm text-slate-500' : 'mt-4 text-sm text-slate-600')}>{resolvedHint}</span>}
         <input {...props} type="file" accept={accept} disabled={disabled} multiple={multiple} className="sr-only" onChange={event => {
             const files = Array.from(event.target.files ?? []);
             event.currentTarget.value = '';

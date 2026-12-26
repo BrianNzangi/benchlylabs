@@ -303,6 +303,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        emptySummary={`Takes PDF · add ${limits.minFiles} or more`}
         hasTask={files.length > 0}
         summary={files.length > 0 ? `${files.length} ${files.length === 1 ? 'file' : 'files'} · ${formatFileSize(total)}` : undefined}
         busy={form.processing}
@@ -360,7 +361,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                         addFiles(Array.from(event.dataTransfer.files));
                     }}
                 >
-                        {files.length === 0 ? <div data-merge-upload tabIndex={-1} className="mx-auto max-w-2xl outline-none">
+                        {files.length === 0 ? <div data-merge-upload tabIndex={-1} className="w-full outline-none">
                             <FileDropZone variant="hero" onFiles={addFiles} accept="application/pdf,.pdf" multiple disabled={form.processing} aria-label="Upload PDF files"/>
                             <p className="mt-3 text-center text-xs text-slate-500">PDF only · up to {limits.maxFiles} files · {formatFileSize(limits.maxFileSizeBytes)} each</p>
                         </div> : <>

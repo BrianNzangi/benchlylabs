@@ -210,6 +210,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        emptySummary="Takes JPG or JPEG · add one or more"
         hasTask={itemCount > 0}
         summary={itemCount > 0 ? `${itemCount} ${itemCount === 1 ? 'image' : 'images'} · ${formatFileSize(total)}` : undefined}
         busy={busy}
@@ -259,7 +260,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             />
             ) : <>
                         {!inspection ? <>
-                            {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="mx-auto max-w-3xl outline-none">
+                            {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="w-full outline-none">
                                 <FileDropZone variant="hero" onFiles={addFiles} accept="image/jpeg,.jpg,.jpeg" multiple disabled={upload.processing} aria-label="Upload JPG images"/>
                                 <p className="mt-3 text-center text-xs text-slate-500">JPG or JPEG · up to {limits.maxImages} images · {formatFileSize(limits.maxFileSizeBytes)} each</p>
                             </div> : <div data-tool-upload tabIndex={-1} className="outline-none">

@@ -133,6 +133,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        emptySummary="Takes DOCX · add one file"
         hasTask={Boolean(inspection)}
         summary={inspection ? `${inspection.characterCount.toLocaleString()} characters` : undefined}
         busy={process.processing}
@@ -181,7 +182,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
             />
             ) : <>
             <PdfPreviewProvider>
-                {!inspection ? <div className="mx-auto max-w-3xl">
+                {!inspection ? <div className="w-full">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept={accept} disabled={upload.processing} onChoose={files => choose(files[0])} onReplace={file => choose(file)} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`DOCX only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}

@@ -53,7 +53,7 @@ export function ToolSingleFileStage({
     children,
 }: Props) {
     if (!file && !inspection) {
-        return <div data-tool-upload tabIndex={-1} className={cn('mx-auto max-w-2xl outline-none', className)}>
+        return <div data-tool-upload tabIndex={-1} className={cn('w-full outline-none', className)}>
             <FileDropZone variant="hero" onFiles={onChoose} accept={accept} disabled={disabled} aria-label="Upload your file"/>
             {notes && <p className="mt-3 text-center text-xs text-slate-500">{notes}</p>}
             {children}

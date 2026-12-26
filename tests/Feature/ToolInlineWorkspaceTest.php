@@ -55,7 +55,8 @@ it('completes the success state with the redesigned result workspace and result 
 
     expect($workspace)
         ->toContain('data-tool-result', 'data-result-primary', 'Select All', 'Keep editing', 'New task', 'Delete my files', 'Search result files', 'List view', 'Grid view', 'Open with', 'More apps', 'relatedTools')
-        ->toContain('max-w-4xl', 'Want to support us?', 'Let friends in on the secret and share your new favorite tool.', "'Facebook'", "'X'", "'LinkedIn'", 'SocialFacebookIcon', 'SocialXIcon', 'SocialLinkedInIcon')
+        ->toContain('max-w-4xl', 'aria-label="Want to support us?"', 'fixed bottom-[4.75rem] right-5', "'Facebook'", "'X'", "'LinkedIn'", 'SocialFacebookIcon', 'SocialXIcon', 'SocialLinkedInIcon')
+        ->not->toContain('Let friends in on the secret and share your new favorite tool.')
         ->toContain('aria-label="Use the PDF in another app"', 'Continue to...', 'File type', "'All types'", "'Images'", "'Vector'", "'Videos'", "'Audio'", "'Documents'", "'Fonts'", "'Other'", 'suggestionTones', 'rounded-lg border bg-white text-slate-500 shadow-sm')
         ->not->toContain('ToolShareCard', 'ToolFeedbackCard', 'See every app that works with your document', 'See more', '>Action<')
         ->and($sidebar)
