@@ -195,6 +195,7 @@ export default function Protect({tool, relatedTools, seo, ads, limits, fileActio
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="protect-form"

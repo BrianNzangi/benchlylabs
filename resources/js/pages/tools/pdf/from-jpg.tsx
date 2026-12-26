@@ -236,6 +236,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={itemCount === 0}
             formId="from-jpg-form"

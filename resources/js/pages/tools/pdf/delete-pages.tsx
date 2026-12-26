@@ -148,6 +148,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="delete-pages-form"

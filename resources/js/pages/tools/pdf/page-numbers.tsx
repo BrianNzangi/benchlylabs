@@ -182,6 +182,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="page-numbers-form"

@@ -146,6 +146,7 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, file
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="extract-pages-form"

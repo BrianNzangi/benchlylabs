@@ -165,6 +165,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="to-jpg-form"

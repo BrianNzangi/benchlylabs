@@ -59,13 +59,29 @@ it('renders a sticky full-height tool sidebar beside the workspace', function ()
 
     expect($workbench)
         ->toContain('sidebar?: ReactNode', 'formId?: string', 'onSubmit?: FormEventHandler<HTMLFormElement>')
-        ->toContain('lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]', '{sidebar}', 'feedbackToolId?: string', '{feedbackToolId && <ToolFeedbackWidget toolId={feedbackToolId}/>}')
+        ->toContain("cn('lg:grid'", 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]', 'lg:grid-cols-[80px_300px_minmax(0,1fr)] xl:grid-cols-[80px_320px_minmax(0,1fr)]', '{sidebar}', 'feedbackToolId?: string', '{feedbackToolId && <ToolFeedbackWidget toolId={feedbackToolId}/>}')
         ->not->toContain('hideSidebar')
         ->toContain('{workspaceHeader}')
         ->and($sidebar)
-        ->toContain('lg:sticky', 'lg:top-12', 'lg:h-[calc(100vh-3rem)]', 'lg:border-r', 'lg:overflow-y-auto', 'aria-label={`${title} controls`}')
+        ->toContain('lg:sticky', 'lg:top-12', 'lg:h-[calc(100vh-3rem)]', 'lg:border-r', 'lg:overflow-y-auto', 'aria-label={`${title} controls`}', 'bg-white')
         ->toContain('ToolSidebarPrimaryButton', 'ToolSidebarSecondaryButton', 'ToolSidebarSection', 'ToolSidebarFileSummary')
         ->not->toContain('rounded-2xl shadow-sm');
+});
+
+it('renders persistent sidebar apps below a permanent apps link', function () {
+    $workbench = file_get_contents(resource_path('js/components/tools/tool-workbench.tsx'));
+    $rail = file_get_contents(resource_path('js/components/tools/tool-apps-rail.tsx'));
+    $hook = file_get_contents(resource_path('js/hooks/use-tool-apps.ts'));
+    $resultSidebar = file_get_contents(resource_path('js/components/tools/tool-result-sidebar.tsx'));
+
+    expect($workbench)
+        ->toContain("import {ToolAppsRail} from '@/components/tools/tool-apps-rail';", 'app?: CurrentToolApp', 'const showAppsRail = Boolean(sidebar && app)', '{showAppsRail && <ToolAppsRail currentApp={app}/>}')
+        ->and($rail)
+        ->toContain('aria-label="Apps"', 'href="/pdf"', '>Apps<', 'useToolApps(currentApp)', 'bg-(--background)', 'ToolIcon', 'aria-current', "app.pinned ? 'Unpin app' : 'Pin app'", 'Remove app', 'PinOff')
+        ->and($hook)
+        ->toContain("TOOL_APPS_STORAGE_KEY = 'benchly.tool-apps.v1'", 'window.localStorage.setItem', 'loadApps', 'registerApp', 'togglePin', 'removeApp', 'pinned: false', 'Number(second.pinned) - Number(first.pinned)')
+        ->and($resultSidebar)
+        ->toContain('bg-white');
 });
 
 it('shows the theme switcher in the tool header and hides the site footer on tool editor pages', function () {
@@ -89,7 +105,7 @@ it('moves standard pdf tool controls into the sidebar and removes the top toolba
         $source = file_get_contents(resource_path('js/pages/tools/pdf/'.$slug.'.tsx'));
 
         expect($source)
-            ->toContain('ToolSidebar', 'ToolResultSidebar', 'sidebar={sidebar}', 'formId="', 'onSubmit=', 'ToolWorkspaceHeader', 'workspaceHeader={result ? undefined : workspaceHeader}', 'New task', 'settingsDisabled=')
+            ->toContain('ToolSidebar', 'ToolResultSidebar', 'app={tool}', 'sidebar={sidebar}', 'formId="', 'onSubmit=', 'ToolWorkspaceHeader', 'workspaceHeader={result ? undefined : workspaceHeader}', 'New task', 'settingsDisabled=')
             ->not->toContain('sidebar={progressOpen ? undefined : sidebar}', 'formId={progressOpen ? undefined :', 'actions={progressOpen', 'toolbar=', 'ToolToolbar', 'ToolSettingsSection');
     }
 });

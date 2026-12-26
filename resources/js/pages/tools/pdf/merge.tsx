@@ -330,6 +330,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={files.length === 0}
             formId="merge-form"

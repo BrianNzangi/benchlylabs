@@ -158,6 +158,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="from-word-form"

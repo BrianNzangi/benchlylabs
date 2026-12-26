@@ -193,6 +193,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="watermark-form"

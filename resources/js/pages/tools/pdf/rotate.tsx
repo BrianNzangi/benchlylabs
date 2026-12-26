@@ -165,6 +165,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="rotate-form"

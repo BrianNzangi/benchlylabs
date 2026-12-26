@@ -174,6 +174,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, fileActionM
             ads={ads}
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
+            app={tool}
             sidebar={sidebar}
             hideAd={!inspection && !upload.data.file}
             formId="split-form"

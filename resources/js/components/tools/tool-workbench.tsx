@@ -3,16 +3,20 @@ import type {FormEventHandler, PropsWithChildren, ReactNode} from 'react';
 import {AdSlot} from '@/components/ads/ad-slot';
 import {SiteContainer} from '@/components/layout/site-container';
 import {ThemeToggle} from '@/components/theme-toggle';
+import {ToolAppsRail} from '@/components/tools/tool-apps-rail';
 import {ToolFeedbackWidget} from '@/components/tools/tool-feedback-widget';
 import {PrivacyNotice} from '@/components/tools/privacy-notice';
 import {ToolToolbar} from '@/components/tools/tool-toolbar';
 import {ToolWorkbenchProvider} from '@/components/tools/tool-workbench-context';
+import type {CurrentToolApp} from '@/hooks/use-tool-apps';
+import {cn} from '@/lib/utils';
 import type {AdConfig} from '@/types';
 
 type Props = PropsWithChildren<{
     title: string;
     description: string;
     ads: AdConfig;
+    app?: CurrentToolApp;
     actions?: ReactNode;
     toolbar?: ReactNode;
     sidebar?: ReactNode;
@@ -26,8 +30,9 @@ type Props = PropsWithChildren<{
     toolbarScroll?: boolean;
 }>;
 
-export function ToolWorkbench({title, description, ads, actions, toolbar, sidebar, hideAd = false, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, toolbarScroll = true, children}: Props) {
+export function ToolWorkbench({title, description, ads, app, actions, toolbar, sidebar, hideAd = false, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, toolbarScroll = true, children}: Props) {
     const trailing = <div className="mt-5"><PrivacyNotice ttlMinutes={privacyTtlMinutes} note={privacyNote}/></div>;
+    const showAppsRail = Boolean(sidebar && app);
 
     return <ToolWorkbenchProvider value={{ads, showTopAd: !hideAd && Boolean(sidebar)}}>
         <header className="sticky top-0 z-30">
@@ -54,7 +59,8 @@ export function ToolWorkbench({title, description, ads, actions, toolbar, sideba
         </header>
 
         <main>
-            {sidebar ? <form id={formId} onSubmit={onSubmit} className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
+            {sidebar ? <form id={formId} onSubmit={onSubmit} className={cn('lg:grid', showAppsRail ? 'lg:grid-cols-[80px_300px_minmax(0,1fr)] xl:grid-cols-[80px_320px_minmax(0,1fr)]' : 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]')}>
+                {showAppsRail && <ToolAppsRail currentApp={app}/>}
                 {sidebar}
                 <div className="min-w-0 bg-(--background)">
                     <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
