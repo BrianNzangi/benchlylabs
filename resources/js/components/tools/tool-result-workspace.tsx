@@ -1,8 +1,10 @@
 import {Link, usePage} from '@inertiajs/react';
+import {AdSlot} from '@/components/ads/ad-slot';
 import {AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, Download, FileText, LayoutGrid, List, MoreHorizontal, PencilLine, RotateCcw, Search, Trash2} from '@/components/icons';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {SocialFacebookIcon, SocialLinkedInIcon, SocialXIcon} from '@/components/social-icons';
 import {ToolIcon} from '@/components/tools/tool-icon';
+import {useOptionalToolWorkbench} from '@/components/tools/tool-workbench-context';
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
 import type {MouseEvent, ReactNode} from 'react';
@@ -151,6 +153,7 @@ export function ToolResultWorkspace({
     });
     const allAppsRoute = toolId.startsWith('document') ? '/documents' : '/pdf';
     const page = usePage<{appUrl?: string}>();
+    const workbench = useOptionalToolWorkbench();
     const sharePath = page.url.split(/[?#]/, 1)[0];
     const baseUrl = (page.props.appUrl ?? '').replace(/\/$/, '');
     const shareUrl = encodeURIComponent(`${baseUrl}${sharePath}`);
@@ -193,6 +196,8 @@ export function ToolResultWorkspace({
                 </div>
             </div>
         </div>
+
+        {workbench?.showTopAd && <div className="-mt-4"><AdSlot placement="tool-top" config={workbench.ads}/></div>}
 
         <div className="mx-auto w-full max-w-4xl space-y-5">
         {fileCount > 0 && <section aria-labelledby="tool-result-files-heading" className="overflow-hidden rounded-xl border bg-white">

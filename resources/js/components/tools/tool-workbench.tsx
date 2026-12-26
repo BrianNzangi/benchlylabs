@@ -6,6 +6,7 @@ import {ThemeToggle} from '@/components/theme-toggle';
 import {ToolFeedbackWidget} from '@/components/tools/tool-feedback-widget';
 import {PrivacyNotice} from '@/components/tools/privacy-notice';
 import {ToolToolbar} from '@/components/tools/tool-toolbar';
+import {ToolWorkbenchProvider} from '@/components/tools/tool-workbench-context';
 import type {AdConfig} from '@/types';
 
 type Props = PropsWithChildren<{
@@ -15,6 +16,7 @@ type Props = PropsWithChildren<{
     actions?: ReactNode;
     toolbar?: ReactNode;
     sidebar?: ReactNode;
+    hideAd?: boolean;
     workspaceHeader?: ReactNode;
     feedbackToolId?: string;
     formId?: string;
@@ -24,10 +26,10 @@ type Props = PropsWithChildren<{
     toolbarScroll?: boolean;
 }>;
 
-export function ToolWorkbench({title, description, ads, actions, toolbar, sidebar, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, toolbarScroll = true, children}: Props) {
+export function ToolWorkbench({title, description, ads, actions, toolbar, sidebar, hideAd = false, workspaceHeader, feedbackToolId, formId, onSubmit, privacyTtlMinutes, privacyNote, toolbarScroll = true, children}: Props) {
     const trailing = <div className="mt-5"><PrivacyNotice ttlMinutes={privacyTtlMinutes} note={privacyNote}/></div>;
 
-    return <>
+    return <ToolWorkbenchProvider value={{ads, showTopAd: !hideAd && Boolean(sidebar)}}>
         <header className="sticky top-0 z-30">
             <div className="border-b bg-white">
                 <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6">
@@ -58,7 +60,7 @@ export function ToolWorkbench({title, description, ads, actions, toolbar, sideba
                 <div className="min-w-0 bg-(--background)">
                     <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
                         {workspaceHeader}
-                        <div className="-mt-4"><AdSlot placement="tool-top" config={ads}/></div>
+                        {!hideAd && workspaceHeader && <div className="-mt-4"><AdSlot placement="tool-top" config={ads}/></div>}
                         {children}
                     </div>
                 </div>
@@ -79,5 +81,5 @@ export function ToolWorkbench({title, description, ads, actions, toolbar, sideba
             </>}
         </main>
         {feedbackToolId && <ToolFeedbackWidget toolId={feedbackToolId}/>}
-    </>;
+    </ToolWorkbenchProvider>;
 }

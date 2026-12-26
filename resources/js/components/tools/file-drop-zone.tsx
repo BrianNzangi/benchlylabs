@@ -1,5 +1,5 @@
 import type {DragEvent, InputHTMLAttributes, ReactNode} from 'react';
-import {Upload, UploadCloud} from '@/components/icons';
+import {TickDouble04, Upload, UploadCloud} from '@/components/icons';
 import {cn} from '@/lib/utils';
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> & {
@@ -9,6 +9,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> & 
     actionLabel?: string;
     description?: ReactNode;
     hint?: ReactNode;
+    notes?: string[];
     media?: ReactNode;
     showOr?: boolean;
     actionIcon?: ReactNode;
@@ -20,7 +21,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> & 
     variant?: 'hero' | 'default';
 };
 
-export function FileDropZone({onFiles, isDragging = false, className, accept, disabled, multiple, title, actionLabel, description, hint, media, showOr, actionIcon, variant = 'default', ...props}: Props) {
+export function FileDropZone({onFiles, isDragging = false, className, accept, disabled, multiple, title, actionLabel, description, hint, notes, media, showOr, actionIcon, variant = 'default', ...props}: Props) {
     const hero = variant === 'hero';
     const resolvedTitle = title ?? (hero ? '' : 'Drop your file here');
     const resolvedActionLabel = actionLabel ?? (hero ? 'Upload your file' : 'Choose File');
@@ -35,6 +36,9 @@ export function FileDropZone({onFiles, isDragging = false, className, accept, di
     return <label onDragOver={event => event.preventDefault()} onDrop={drop} className={cn('flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed bg-white/70 p-6 text-center transition-colors hover:border-brand-secondary focus-within:outline-2 focus-within:outline-brand-secondary', hero ? 'min-h-[24rem] w-full border-slate-300 lg:min-h-[calc(100vh-15rem)]' : 'min-h-72 border-slate-300', isDragging && 'border-brand-secondary bg-brand-soft', disabled && 'cursor-not-allowed opacity-60', className)}>
         {resolvedMedia}
         {resolvedTitle && <strong className={cn('text-lg', media || hero ? 'mt-1' : 'mt-3')}>{resolvedTitle}</strong>}{description && <span className="mt-1 max-w-md text-sm text-slate-500">{description}</span>}{resolvedShowOr && <span className="mt-2 text-sm text-slate-500">or</span>}<span className={cn('inline-flex items-center gap-2 font-semibold transition-colors', hero ? 'mt-6 min-h-12 rounded-xl border border-brand-secondary bg-white px-7 text-base text-brand-secondary shadow-sm hover:bg-brand-soft' : 'mt-3 rounded-lg bg-brand-secondary px-5 py-3 text-white hover:bg-brand-primary')}>{resolvedActionIcon}{resolvedActionLabel}</span>{resolvedHint && <span className={cn(hero ? 'mt-3 text-sm text-slate-500' : 'mt-4 text-sm text-slate-600')}>{resolvedHint}</span>}
+        {hero && notes && notes.length > 0 && <span className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-slate-500 sm:text-sm">
+            {notes.map(note => <span key={note} className="inline-flex items-center gap-1.5"><TickDouble04 aria-hidden="true" size={15} className="shrink-0 text-brand-secondary"/>{note}</span>)}
+        </span>}
         <input {...props} type="file" accept={accept} disabled={disabled} multiple={multiple} className="sr-only" onChange={event => {
             const files = Array.from(event.target.files ?? []);
             event.currentTarget.value = '';

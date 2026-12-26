@@ -88,6 +88,7 @@ import TextAlignCenterIconGlyph from '@hugeicons/core-free-icons/TextAlignCenter
 import TextAlignEndIconGlyph from '@hugeicons/core-free-icons/TextAlignEndIcon';
 import TextAlignJustifyIconGlyph from '@hugeicons/core-free-icons/TextAlignJustifyIcon';
 import TextAlignStartIconGlyph from '@hugeicons/core-free-icons/TextAlignStartIcon';
+import TickDouble04IconGlyph from '@hugeicons/core-free-icons/TickDouble04Icon';
 import TypeIconGlyph from '@hugeicons/core-free-icons/TypeIcon';
 import UserRoundIconGlyph from '@hugeicons/core-free-icons/UserRoundIcon';
 import UsersIconGlyph from '@hugeicons/core-free-icons/UsersIcon';
@@ -245,6 +246,7 @@ export const TextAlignCenter = createIcon(TextAlignCenterIconGlyph);
 export const TextAlignEnd = createIcon(TextAlignEndIconGlyph);
 export const TextAlignJustify = createIcon(TextAlignJustifyIconGlyph);
 export const TextAlignStart = createIcon(TextAlignStartIconGlyph);
+export const TickDouble04 = createIcon(TickDouble04IconGlyph);
 export const Type = createIcon(TypeIconGlyph);
 export const UserRound = createIcon(UserRoundIconGlyph);
 export const Users = createIcon(UsersIconGlyph);

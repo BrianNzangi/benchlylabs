@@ -140,7 +140,7 @@ export function ToolProgressPanel({
             relatedTools={relatedTools}
             actions={actions}
             note={result.note}
-        /> : <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
+        /> : <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border bg-white shadow-sm">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3">
                 <p className="text-sm font-semibold text-brand-heading">{hasError ? errorTitle : label}</p>
                 <p className="text-xs text-slate-500">{summary}</p>

@@ -1,6 +1,7 @@
-import {ChevronLeft, ChevronRight, X} from '@/components/icons';
+import {ChevronLeft, ChevronRight, X, ZoomIn} from '@/components/icons';
 import {useState} from 'react';
 import {MergeFilePreview} from '@/components/tools/pdf/merge-file-preview';
+import {PdfDocumentPreview} from '@/components/tools/pdf/pdf-document-preview';
 import {cn} from '@/lib/utils';
 import {formatFileSize} from '@/lib/format-file-size';
 
@@ -18,6 +19,7 @@ type Props = {
 
 export function MergeFileCard({file, index, total, disabled, selected, cardWidth, onSelect, onMove, onRemove}: Props) {
     const [dragging, setDragging] = useState(false);
+    const [previewOpen, setPreviewOpen] = useState(false);
 
     return <li
         draggable={!disabled}
@@ -55,7 +57,11 @@ export function MergeFileCard({file, index, total, disabled, selected, cardWidth
             <button type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={`Remove ${file.name}`} className="absolute right-2 top-2 grid size-6 place-items-center rounded-md bg-white/95 text-slate-500 shadow-sm transition-colors hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40">
                 <X aria-hidden="true" size={13}/>
             </button>
+            <button type="button" onClick={() => setPreviewOpen(true)} aria-label={`Preview ${file.name}`} title={`Preview ${file.name}`} className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full border bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                <ZoomIn aria-hidden="true" size={15}/>
+            </button>
         </div>
+        {previewOpen && <PdfDocumentPreview file={file} onClose={() => setPreviewOpen(false)}/>}
 
         <div className="mt-2 flex min-w-0 items-center gap-1.5">
             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-slate-900 text-[10px] font-bold text-white">{index + 1}</span>

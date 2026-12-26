@@ -16,7 +16,7 @@ import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
-import {formatFileSize} from '@/lib/format-file-size';
+import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -110,7 +110,6 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
         description="Rotate all pages or selected pages in a PDF."
         empty={!inspection && !upload.data.file}
         icon={tool.icon}
-        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
@@ -167,6 +166,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
+            hideAd={!inspection && !upload.data.file}
             formId="rotate-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
@@ -194,7 +194,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
             ) : <>
             <PdfPreviewProvider>
                 {!inspection ? <div className="w-full">
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatNoteFileSize(limits.maxFileSizeBytes)} · deleted after ${limits.ttlMinutes} min`} >
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div> : <>

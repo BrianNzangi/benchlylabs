@@ -14,7 +14,7 @@ import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
-import {formatFileSize} from '@/lib/format-file-size';
+import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
@@ -109,7 +109,6 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         description="Turn PDF pages into JPG images and download them instantly."
         empty={!inspection && !upload.data.file}
         icon={tool.icon}
-        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
@@ -167,6 +166,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
+            hideAd={!inspection && !upload.data.file}
             formId="to-jpg-form"
             onSubmit={convert}
             privacyTtlMinutes={limits.ttlMinutes}
@@ -194,7 +194,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             ) : <>
             <PdfPreviewProvider>
                 {!inspection ? <div className="w-full">
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatFileSize(limits.maxFileSizeBytes)} · max ${limits.maxRenderPages} pages`}>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatNoteFileSize(limits.maxFileSizeBytes)} · max ${limits.maxRenderPages} pages · deleted after ${limits.ttlMinutes} min`} >
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div> : <>

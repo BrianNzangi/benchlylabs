@@ -169,6 +169,7 @@ it('renders real page previews lazily from the local PDF files', function () {
     $cardPreview = file_get_contents(resource_path('js/components/tools/pdf/merge-file-preview.tsx'));
     $provider = file_get_contents(resource_path('js/components/tools/pdf/pdf-preview-provider.tsx'));
     $card = file_get_contents(resource_path('js/components/tools/pdf/merge-file-card.tsx'));
+    $documentPreview = file_get_contents(resource_path('js/components/tools/pdf/pdf-document-preview.tsx'));
 
     expect($pages)
         ->toContain('usePdfPreview', 'pageCount', 'MergePageThumbnail')
@@ -181,6 +182,8 @@ it('renders real page previews lazily from the local PDF files', function () {
         ->and($provider)
         ->toContain('openPdfDocument', 'getDocument')
         ->and($card)
-        ->toContain('MergeFilePreview')
-        ->not->toContain('pageCount', 'numPages');
+        ->toContain('MergeFilePreview', 'PdfDocumentPreview', 'Preview ${file.name}', 'ZoomIn')
+        ->not->toContain('pageCount', 'numPages')
+        ->and($documentPreview)
+        ->toContain('createPortal', 'aria-modal', 'Previous page', 'Next page', 'Zoom out', 'Zoom in', 'Fullscreen', 'Close preview', 'renderPdfPage');
 });

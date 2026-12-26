@@ -17,7 +17,7 @@ import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
-import {formatFileSize} from '@/lib/format-file-size';
+import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -269,7 +269,6 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         emptyTitle="Add two files to start"
         emptyDescription={`Merge PDF works on PDF files. Add at least ${limits.minFiles} to begin. Your settings appear here once a file is in.`}
         icon={tool.icon}
-        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={form.processing || Boolean(result)}
         actions={<>
             {files.length === 0
@@ -284,7 +283,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         </>}
     >
         {files.length > 0 && <>
-            <ToolSidebarSection title="Output file name" description="Name the merged PDF that downloads.">
+            <ToolSidebarSection title="Output file name">
                 <label htmlFor="merge-output-name" className="sr-only">Output file name</label>
                 <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                     <input
@@ -297,6 +296,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                     />
                     <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>
                 </div>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">Name the merged PDF that downloads.</p>
             </ToolSidebarSection>
             <ToolSidebarSection title="More actions">
                 <Link href="/pdf/rotate" className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><RotateCw aria-hidden="true" size={15}/>Rotate pages in a PDF</Link>
@@ -331,6 +331,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
+            hideAd={files.length === 0}
             formId="merge-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
@@ -366,8 +367,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                     }}
                 >
                         {files.length === 0 ? <div data-merge-upload tabIndex={-1} className="w-full outline-none">
-                            <FileDropZone variant="hero" onFiles={addFiles} accept="application/pdf,.pdf" multiple disabled={form.processing} aria-label="Upload PDF files"/>
-                            <p className="mt-3 text-center text-xs text-slate-500">PDF only · up to {limits.maxFiles} files · {formatFileSize(limits.maxFileSizeBytes)} each</p>
+                            <FileDropZone variant="hero" onFiles={addFiles} accept="application/pdf,.pdf" multiple disabled={form.processing} notes={['PDF only', `up to ${limits.maxFiles} files`, `${formatNoteFileSize(limits.maxFileSizeBytes)} each`, `deleted after ${limits.ttlMinutes} min`]} aria-label="Upload PDF files"/>
                         </div> : <>
                             <MergeToolbar
                                 selectedCount={selectedIndices.length}

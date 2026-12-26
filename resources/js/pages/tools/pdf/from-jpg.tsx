@@ -15,7 +15,7 @@ import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
-import {formatFileSize} from '@/lib/format-file-size';
+import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -175,7 +175,6 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
         emptyTitle="Add JPG images to start"
         emptyDescription="JPG to PDF works on JPG and JPEG images. Your settings appear here once a file is in."
         icon={tool.icon}
-        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={upload.processing || process.processing || Boolean(result)}
         actions={<>
             {itemCount === 0
@@ -238,6 +237,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
+            hideAd={itemCount === 0}
             formId="from-jpg-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
@@ -265,8 +265,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
             ) : <>
                         {!inspection ? <>
                             {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="w-full outline-none">
-                                <FileDropZone variant="hero" onFiles={addFiles} accept="image/jpeg,.jpg,.jpeg" multiple disabled={upload.processing} aria-label="Upload JPG images"/>
-                                <p className="mt-3 text-center text-xs text-slate-500">JPG or JPEG · up to {limits.maxImages} images · {formatFileSize(limits.maxFileSizeBytes)} each</p>
+                                <FileDropZone variant="hero" onFiles={addFiles} accept="image/jpeg,.jpg,.jpeg" multiple disabled={upload.processing} notes={['JPG or JPEG', `up to ${limits.maxImages} images`, `${formatNoteFileSize(limits.maxFileSizeBytes)} each`, `deleted after ${limits.ttlMinutes} min`]} aria-label="Upload JPG images"/>
                             </div> : <div data-tool-upload tabIndex={-1} className="outline-none">
                                 <p className="text-xs text-slate-500">Press and move your images to set the page order.</p>
                                 <div className="mt-3"><JpgImageGrid items={localItems} disabled={upload.processing} onMove={moveFiles} onRemove={index => { clearErrors(); upload.setData('files', files.filter((_, position) => position !== index)); setSortMode(''); }} onAdd={openPicker} addLabel="Add more images"/></div>

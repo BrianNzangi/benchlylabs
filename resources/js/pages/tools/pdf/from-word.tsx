@@ -15,7 +15,7 @@ import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
-import {formatFileSize} from '@/lib/format-file-size';
+import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {claimFileHandoff, type FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, Seo, Tool, WordToPdfInspection, WordToPdfLimits, WordToPdfResult} from '@/types';
@@ -105,7 +105,6 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
         emptyTitle="Add a Word document to start"
         emptyDescription="Word to PDF works on DOCX documents. Your settings appear here once a file is in."
         icon={tool.icon}
-        footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
@@ -160,6 +159,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
             feedbackToolId={toolId}
             workspaceHeader={result ? undefined : workspaceHeader}
             sidebar={sidebar}
+            hideAd={!inspection && !upload.data.file}
             formId="from-word-form"
             onSubmit={convert}
             privacyTtlMinutes={limits.ttlMinutes}
@@ -187,11 +187,11 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
             ) : <>
             <PdfPreviewProvider>
                 {!inspection ? <div className="w-full">
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept={accept} disabled={upload.processing} onChoose={files => choose(files[0])} onReplace={file => choose(file)} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`DOCX only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept={accept} disabled={upload.processing} onChoose={files => choose(files[0])} onReplace={file => choose(file)} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`DOCX only · up to ${formatNoteFileSize(limits.maxFileSizeBytes)} · deleted after ${limits.ttlMinutes} min`} >
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div> : <>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept={accept} disabled={process.processing} inspection={inspection} showActions={false} onChoose={files => choose(files[0])} onReplace={file => choose(file)} onRemove={reset} notes={`DOCX only · up to ${formatFileSize(limits.maxFileSizeBytes)}`}>
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept={accept} disabled={process.processing} inspection={inspection} showActions={false} onChoose={files => choose(files[0])} onReplace={file => choose(file)} onRemove={reset} notes={`DOCX only · up to ${formatNoteFileSize(limits.maxFileSizeBytes)} · deleted after ${limits.ttlMinutes} min`} >
                             <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}

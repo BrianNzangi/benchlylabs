@@ -46,7 +46,7 @@ export function ToolResultSidebar({
     const retention = ttlMinutes === 60 ? 'about an hour' : `${ttlMinutes} minutes`;
 
     return <aside aria-label="Download options" className="flex min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r">
-        <div className="shrink-0 border-b p-4">
+        <div className="relative shrink-0 p-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-slate-200">
             <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><CheckCircle2 aria-hidden="true" size={20}/></span>
                 <div className="min-w-0 flex-1">
@@ -72,7 +72,7 @@ export function ToolResultSidebar({
             </div>
         </div>
 
-        <div className="mt-auto flex shrink-0 items-start gap-2 border-t px-4 py-3 text-[11px] leading-5 text-slate-500">
+        <div className="relative mt-auto flex shrink-0 items-start gap-2 px-4 py-3 text-[11px] leading-5 text-slate-500 before:absolute before:inset-x-4 before:top-0 before:h-px before:bg-slate-200">
             <AlertCircle aria-hidden="true" size={14} className="mt-0.5 shrink-0"/>
             <span>Files here are removed after {retention}. Download what you want to keep.</span>
         </div>
