@@ -1,5 +1,5 @@
-import {AlertTriangle, Download, FileText, LoaderCircleIcon} from '@/components/icons';
-import {useEffect, useRef, type MouseEvent, type ReactNode} from 'react';
+import {Download, FileText, LoaderCircleIcon, X} from '@/components/icons';
+import {useEffect, useRef, useState, type MouseEvent, type ReactNode} from 'react';
 import {ToolResultWorkspace, type ToolResultFile, type ToolResultMetric} from '@/components/tools/tool-result-workspace';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {cn} from '@/lib/utils';
@@ -82,11 +82,16 @@ export function ToolProgressPanel({
 }: Props) {
     const panel = useRef<HTMLElement>(null);
     const backButton = useRef<HTMLButtonElement>(null);
+    const [errorDismissed, setErrorDismissed] = useState(false);
     const processing = stage === 'uploading' || stage === 'processing';
     const ready = Boolean(result);
     const hasError = errors.length > 0 && !ready && !processing;
     const rowCount = items.length || 1;
     const statusLabel = hasError ? 'Needs attention' : processing ? stage === 'uploading' ? 'Uploading…' : 'Processing…' : 'Waiting';
+
+    useEffect(() => {
+        setErrorDismissed(false);
+    }, [errors, open]);
 
     useEffect(() => {
         if (!open) {
@@ -140,53 +145,61 @@ export function ToolProgressPanel({
             relatedTools={relatedTools}
             actions={actions}
             note={result.note}
-        /> : <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border bg-white shadow-sm">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3">
-                <p className="text-sm font-semibold text-brand-heading">{hasError ? errorTitle : label}</p>
-                <p className="text-xs text-slate-500">{summary}</p>
-            </div>
-
-            <ul className="divide-y">
-                {items.length > 0 ? items.map((item, index) => <li key={`${item.name}-${index}`} className="flex items-center gap-3 px-4 py-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={17}/></span>
+        /> : <>
+            {hasError && !errorDismissed && <div role="alert" className="mx-auto mb-4 max-w-4xl rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-brand-strong" title={item.name}>{item.name}</p>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">{[item.meta, hasError ? 'Not processed' : statusLabel].filter(Boolean).join(' · ')}</p>
+                        <p className="font-semibold">{errorTitle}.</p>
+                        <ul className="mt-1 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul>
                     </div>
-                    {hasError ? <AlertTriangle aria-hidden="true" size={16} className="shrink-0 text-red-600"/> : <LoaderCircleIcon aria-hidden="true" size={17} className="shrink-0 animate-spin text-brand-secondary"/>}
-                    <button type="button" disabled className="hidden min-h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold text-slate-400 sm:inline-flex">
-                        <Download aria-hidden="true" size={13}/>Download
+                    <button type="button" onClick={() => setErrorDismissed(true)} aria-label="Dismiss error" className="grid size-8 shrink-0 place-items-center rounded-lg text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                        <X aria-hidden="true" size={16}/>
                     </button>
-                </li>) : <li className="flex items-center gap-3 px-4 py-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={17}/></span>
-                    <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-brand-strong">{summary}</p>
-                        <p className="mt-0.5 text-xs text-slate-500">{statusLabel}</p>
-                    </div>
-                    {hasError ? <AlertTriangle aria-hidden="true" size={16} className="shrink-0 text-red-600"/> : <LoaderCircleIcon aria-hidden="true" size={17} className="shrink-0 animate-spin text-brand-secondary"/>}
-                </li>}
-            </ul>
-
-            {stage === 'uploading' && progress != null && <div className="border-t px-4 py-3">
-                <Progress value={progress} className="w-full">
-                    <ProgressLabel>Upload progress</ProgressLabel>
-                    <ProgressValue/>
-                </Progress>
+                </div>
             </div>}
+            <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border bg-white shadow-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3">
+                    <p className="text-sm font-semibold text-brand-heading">{label}</p>
+                    <p className="text-xs text-slate-500">{summary}</p>
+                </div>
 
-            {hasError && <div role="alert" className="m-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                <p className="font-semibold">{errorTitle}.</p>
-                <ul className="mt-1 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul>
-            </div>}
+                <ul className="divide-y">
+                    {items.length > 0 ? items.map((item, index) => <li key={`${item.name}-${index}`} className="flex items-center gap-3 px-4 py-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={17}/></span>
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-brand-strong" title={item.name}>{item.name}</p>
+                            <p className="mt-0.5 truncate text-xs text-slate-500">{[item.meta, hasError ? null : statusLabel].filter(Boolean).join(' · ')}</p>
+                        </div>
+                        {!hasError && <LoaderCircleIcon aria-hidden="true" size={17} className="shrink-0 animate-spin text-brand-secondary"/>}
+                        {!hasError && <button type="button" disabled className="hidden min-h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold text-slate-400 sm:inline-flex">
+                            <Download aria-hidden="true" size={13}/>Download
+                        </button>}
+                    </li>) : <li className="flex items-center gap-3 px-4 py-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={17}/></span>
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-brand-strong">{summary}</p>
+                            {!hasError && <p className="mt-0.5 text-xs text-slate-500">{statusLabel}</p>}
+                        </div>
+                        {!hasError && <LoaderCircleIcon aria-hidden="true" size={17} className="shrink-0 animate-spin text-brand-secondary"/>}
+                    </li>}
+                </ul>
 
-            {hasError && <div className="border-t px-4 py-3">
-                <button ref={backButton} type="button" onClick={onClose} className="inline-flex min-h-9 items-center justify-center rounded-lg border bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Back to the file</button>
-            </div>}
+                {stage === 'uploading' && progress != null && <div className="border-t px-4 py-3">
+                    <Progress value={progress} className="w-full">
+                        <ProgressLabel>Upload progress</ProgressLabel>
+                        <ProgressValue/>
+                    </Progress>
+                </div>}
 
-            {!hasError && <footer className={cn('flex items-center justify-between border-t px-4 py-2.5 text-xs text-slate-500', ready && 'text-emerald-700')}>
-                <span>{rowCount} {rowCount === 1 ? 'file' : 'files'} · {ready ? rowCount : 0} done</span>
-                <span>{hasError ? 'Stopped' : processing ? 'In progress' : 'Queued'}</span>
-            </footer>}
-        </div>}
+                {hasError && <div className="border-t px-4 py-3">
+                    <button ref={backButton} type="button" onClick={onClose} className="inline-flex min-h-9 items-center justify-center rounded-lg border bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Back to the file</button>
+                </div>}
+
+                {!hasError && <footer className={cn('flex items-center justify-between border-t px-4 py-2.5 text-xs text-slate-500', ready && 'text-emerald-700')}>
+                    <span>{rowCount} {rowCount === 1 ? 'file' : 'files'} · {ready ? rowCount : 0} done</span>
+                    <span>{processing ? 'In progress' : 'Queued'}</span>
+                </footer>}
+            </div>
+        </>}
     </section>;
 }

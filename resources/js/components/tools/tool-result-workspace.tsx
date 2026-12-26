@@ -1,14 +1,15 @@
 import {Link, usePage} from '@inertiajs/react';
 import {AdSlot} from '@/components/ads/ad-slot';
-import {AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, Download, FileText, LayoutGrid, List, MoreHorizontal, PencilLine, RotateCcw, Search, Trash2} from '@/components/icons';
+import {AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, Download, FileText, LayoutGrid, List, MoreHorizontal, PencilLine, RotateCcw, Search, Trash2, X} from '@/components/icons';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {SocialFacebookIcon, SocialLinkedInIcon, SocialXIcon} from '@/components/social-icons';
+import {ResultFileActions} from '@/components/tools/result-file-actions';
 import {ToolIcon} from '@/components/tools/tool-icon';
 import {useOptionalToolWorkbench} from '@/components/tools/tool-workbench-context';
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
 import type {MouseEvent, ReactNode} from 'react';
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import type {Tool} from '@/types';
 
 export type ToolResultMetric = {label: string; value: string};
@@ -100,13 +101,22 @@ export function ToolResultWorkspace({
     onNewTask,
     onDeleteFiles,
     relatedTools = [],
+    savedBytes,
+    savedPercent,
+    actions,
+    note,
 }: Props) {
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [query, setQuery] = useState('');
     const [sortAsc, setSortAsc] = useState(true);
     const [fileType, setFileType] = useState<FileTypeFilter>('all');
     const [view, setView] = useState<'list' | 'grid'>('list');
+    const [warningDismissed, setWarningDismissed] = useState(false);
     const success = tone === 'success';
+
+    useEffect(() => {
+        setWarningDismissed(false);
+    }, [title, summary, tone]);
     const StatusIcon = success ? CheckCircle2 : AlertTriangle;
     const statusTone = success ? 'text-emerald-700' : 'text-amber-700';
     const primaryUrl = downloadAllUrl ?? downloadUrl;
@@ -160,14 +170,14 @@ export function ToolResultWorkspace({
     const shareText = encodeURIComponent('Check out this free PDF tool on Benchly Labs.');
     const shareLinks = [
         {label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`, icon: <SocialFacebookIcon size={16}/>},
-        {label: 'X', href: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareText}`, icon: <SocialXIcon size={14} className="text-slate-900 dark:text-white"/>},
+        {label: 'X', href: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareText}`, icon: <SocialXIcon size={14} className="text-slate-900"/>},
         {label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`, icon: <SocialLinkedInIcon size={15}/>},
     ];
 
     return <div data-tool-result className="w-full text-left">
-        <div aria-label="Want to support us?" role="group" className="fixed bottom-[4.75rem] right-5 z-40 flex items-center gap-1 rounded-full border bg-white p-1 shadow-lg">
-            <span className="hidden pl-2 pr-1 text-xs font-semibold text-slate-500 sm:inline">Share</span>
-            {shareLinks.map(link => <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${link.label}`} title={`Share on ${link.label}`} className="grid size-9 place-items-center rounded-full transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+        <div aria-label="Want to support us?" role="group" className="fixed bottom-[4.75rem] right-5 z-40 inline-flex h-12 items-center gap-1.5 rounded-full bg-primary pl-1.5 pr-1.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-ink sm:pl-4">
+            <span className="hidden pl-1 sm:inline">Share</span>
+            {shareLinks.map(link => <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${link.label}`} title={`Share on ${link.label}`} className="grid size-8 place-items-center rounded-full bg-white transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 {link.icon}
             </a>)}
         </div>
@@ -178,7 +188,9 @@ export function ToolResultWorkspace({
                 </span>
                 <div className="min-w-0 flex-1">
                     <h2 data-result-heading tabIndex={-1} className="truncate text-sm font-bold text-brand-heading outline-none" title={title}>{primaryFilename}</h2>
-                    <p className="mt-0.5 truncate text-xs text-slate-500">{summary ?? formatFileSize(size ?? 0)}</p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                        <p className="truncate text-xs text-slate-500">{success ? summary ?? formatFileSize(size ?? 0) : formatFileSize(size ?? 0)}</p>
+                    </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {onKeepEditing && <button type="button" onClick={onKeepEditing} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
@@ -200,6 +212,17 @@ export function ToolResultWorkspace({
         {workbench?.showTopAd && <div className="-mt-4"><AdSlot placement="tool-top" config={workbench.ads}/></div>}
 
         <div className="mx-auto w-full max-w-4xl space-y-5">
+        {!success && !warningDismissed && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{title}</p>
+                    {summary && <p className="mt-1">{summary}</p>}
+                </div>
+                <button type="button" onClick={() => setWarningDismissed(true)} aria-label="Dismiss warning" className="grid size-8 shrink-0 place-items-center rounded-lg text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                    <X aria-hidden="true" size={16}/>
+                </button>
+            </div>
+        </div>}
         {fileCount > 0 && <section aria-labelledby="tool-result-files-heading" className="overflow-hidden rounded-xl border bg-white">
             <h2 id="tool-result-files-heading" className="sr-only">Result files</h2>
             <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
@@ -234,49 +257,31 @@ export function ToolResultWorkspace({
             </div>
 
             {view === 'list' ? <div className="overflow-x-auto">
-                <div className="hidden min-w-[640px] grid-cols-[minmax(0,1fr)_100px_80px_90px_140px_36px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
+                <div className="hidden min-w-[640px] grid-cols-[minmax(0,1fr)_180px_80px_90px_36px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
                     <span>Name</span>
                     <span>Size</span>
                     <span>Type</span>
                     <span>Status</span>
                     <span/>
-                    <span/>
                 </div>
                 <ul className="divide-y">
                     {filteredFiles.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-500">No files match your search or file type filter.</li>}
-                    {filteredFiles.map(file => <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-[640px] sm:grid-cols-[minmax(0,1fr)_100px_80px_90px_140px_36px]">
+                    {filteredFiles.map(file => <li key={file.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-[640px] sm:grid-cols-[minmax(0,1fr)_180px_80px_90px_36px]">
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                             <input type="checkbox" checked={selected.has(file.id)} onChange={() => toggleFile(file.id)} aria-label={`Select ${file.filename}`} className="size-4 shrink-0 rounded border-slate-300 accent-brand-secondary"/>
                             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={19}/></span>
                             <div className="min-w-0">
                                 <p className="truncate text-sm font-semibold text-brand-strong" title={file.filename}>{file.filename}</p>
-                                <p className={cn('mt-0.5 text-xs font-medium', statusTone)}>{success ? 'Complete' : 'Needs attention'}</p>
+                                {success && <p className={cn('mt-0.5 text-xs font-medium', statusTone)}>Complete</p>}
                             </div>
                         </div>
-                        {file.fileSize != null && <span className="text-xs text-slate-500">{formatFileSize(file.fileSize)}</span>}
-                        <span className="text-xs font-semibold text-slate-600">{extensionOf(file.filename)}</span>
-                        <span className={cn('inline-flex items-center gap-1.5 text-xs font-semibold', statusTone)}><StatusIcon aria-hidden="true" size={16}/>{success ? 'Complete' : 'Warning'}</span>
-                        <div className="flex justify-end">
-                            {file.downloadUrl && <a href={file.downloadUrl} className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg bg-brand-secondary px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                                <Download aria-hidden="true" size={13}/>Download
-                            </a>}
+                        <div className="flex min-w-0 flex-col items-start gap-1">
+                            {file.fileSize != null && <span className="text-xs text-slate-500">{formatFileSize(file.fileSize)}</span>}
+                            {fileCount === 1 && savedPercent != null && savedBytes != null && savedPercent > 0 && savedBytes > 0 && <span data-result-saved className="inline-flex max-w-full items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">-{savedPercent}% · {formatFileSize(savedBytes)} saved</span>}
                         </div>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <button type="button" aria-label={`File actions for ${file.filename}`} className="grid size-8 place-items-center rounded-lg border bg-white text-slate-500 shadow-sm transition-colors hover:border-brand-secondary hover:bg-brand-soft hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><MoreHorizontal aria-hidden="true" size={16}/></button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-64 p-1.5" align="end">
-                                <p className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">File actions</p>
-                                {file.downloadUrl && <a href={file.downloadUrl} className="flex min-h-9 items-center gap-2 rounded-md px-2 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-soft"><Download aria-hidden="true" size={15}/>Download {file.filename}</a>}
-                                {relatedTools.length > 0 && <>
-                                    <div className="my-1.5 h-px bg-slate-200"/>
-                                    <p className="px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Open with</p>
-                                    {relatedTools.slice(0, 4).map(related => <Link key={related.id} href={related.route} className="flex min-h-9 items-center gap-2 rounded-md px-2 text-sm font-medium text-slate-700 transition-colors hover:bg-brand-soft hover:text-brand-ink"><span className="text-brand-ink">{related.name}</span><ArrowRight aria-hidden="true" size={13} className="ml-auto"/></Link>)}
-                                </>}
-                                <div className="my-1.5 h-px bg-slate-200"/>
-                                <Link href={allAppsRoute} className="flex min-h-9 items-center gap-2 rounded-md px-2 text-sm font-medium text-slate-700 transition-colors hover:bg-brand-soft hover:text-brand-ink"><LayoutGrid aria-hidden="true" size={15}/>More apps</Link>
-                            </PopoverContent>
-                        </Popover>
+                        <span className="text-xs font-semibold text-slate-600">{extensionOf(file.filename)}</span>
+                        {success ? <span className={cn('inline-flex items-center gap-1.5 text-xs font-semibold', statusTone)}><StatusIcon aria-hidden="true" size={16}/>Complete</span> : <span className="text-xs text-slate-400">—</span>}
+                        <ResultFileActions file={file} relatedTools={relatedTools} allAppsRoute={allAppsRoute} onRemove={onDeleteFiles}/>
                     </li>)}
                 </ul>
             </div> : <div className="grid gap-4 p-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
@@ -284,7 +289,7 @@ export function ToolResultWorkspace({
                 {filteredFiles.map(file => <div key={file.id} className="relative flex flex-col rounded-xl border bg-white p-2.5">
                     <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-lg border bg-slate-50 text-brand-secondary">
                         <FileText aria-hidden="true" size={42}/>
-                        <span className="absolute bottom-2 right-2 grid size-5 place-items-center rounded-full bg-emerald-600 text-white"><CheckCircle2 aria-hidden="true" size={13}/></span>
+                        {success && <span className="absolute bottom-2 right-2 grid size-5 place-items-center rounded-full bg-emerald-600 text-white"><CheckCircle2 aria-hidden="true" size={13}/></span>}
                     </div>
                     <p className="mt-2 truncate text-xs font-semibold text-brand-strong" title={file.filename}>{file.filename}</p>
                     <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
@@ -303,6 +308,9 @@ export function ToolResultWorkspace({
                 </div>
             </footer>
         </section>}
+
+        {actions && <div className="rounded-xl border bg-white p-4">{actions}</div>}
+        {note}
 
         <section aria-label="Use the PDF in another app" className="rounded-xl border bg-white p-4">
             <h2 className="text-sm font-bold text-brand-heading">Continue to...</h2>

@@ -43,7 +43,7 @@ it('migrates compress to the shared level cards, toolbar popover and dialog retr
     $source = $read('compress');
 
     expect($source)
-        ->toContain('Compression level', 'ToolOptionCards', 'ToolSingleFileStage')
+        ->toContain('Compression level', 'ToolOptionCards', 'ToolSingleFileStage', 'UploadedDocumentTable', 'FileDropZone', 'actionLabel="Add files"')
         ->toContain('compression_level', 'noReduction', 'retryLevel', 'compression_retry')
         ->toContain('Compressing and verifying', 'Try {capitalize(result.retryLevel)}')
         ->toContain("tone: result.success ? 'success' : 'warning'", 'successActions')

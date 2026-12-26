@@ -28,26 +28,38 @@ type ToolOptionCardsProps = {
     columns?: 1 | 2 | 3 | 4;
     disabled?: boolean;
     hideLabel?: boolean;
+    variant?: 'cards' | 'radio';
 };
 
-export function ToolOptionCards({label, name, value, options, onChange, columns = 3, disabled = false, hideLabel = false}: ToolOptionCardsProps) {
+export function ToolOptionCards({label, name, value, options, onChange, columns = 3, disabled = false, hideLabel = false, variant = 'cards'}: ToolOptionCardsProps) {
     const grid = {1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4'}[columns];
 
     return <fieldset disabled={disabled} className="min-w-0">
         <legend className={hideLabel ? 'sr-only' : 'font-medium text-slate-800'}>{label}</legend>
-        <div className={cn('mt-2 grid gap-2', grid)}>
+        <div className={cn('mt-2 grid gap-2.5', grid)}>
             {options.map(option => {
                 const active = option.value === value;
 
                 return <label key={option.value} aria-label={option.ariaLabel} className={cn(
-                    'relative flex cursor-pointer flex-col rounded-lg border p-3 text-sm transition-colors',
+                    'relative flex cursor-pointer rounded-lg border text-sm transition-colors',
                     'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-secondary',
-                    active ? 'border-brand-secondary bg-brand-soft text-brand-ink' : 'bg-white hover:border-slate-300',
+                    variant === 'radio' ? 'items-start gap-3 bg-white px-4 py-3' : 'flex-col p-3',
+                    active ? (variant === 'radio' ? 'border-brand-secondary ring-2 ring-brand-secondary/20' : 'border-brand-secondary bg-brand-soft text-brand-ink') : 'border-slate-200 bg-white hover:border-slate-300',
                     option.disabled && 'cursor-not-allowed opacity-50',
                 )}>
                     <input type="radio" name={name} value={option.value} checked={active} disabled={option.disabled} onChange={() => onChange(option.value)} className="sr-only"/>
-                    <span className="flex items-center gap-1.5 font-semibold">{option.icon}{option.label}</span>
-                    {option.description && <span className="mt-1 text-slate-500">{option.description}</span>}
+                    {variant === 'radio' ? <>
+                        <span aria-hidden="true" className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors', active ? 'border-brand-secondary' : 'border-slate-400')}>
+                            {active && <span className="size-2.5 rounded-full bg-brand-secondary"/>}
+                        </span>
+                        <span className="min-w-0">
+                            <span className="flex items-center gap-1.5 font-semibold text-brand-heading">{option.icon}{option.label}</span>
+                            {option.description && <span className="mt-0.5 block text-sm leading-5 text-slate-500">{option.description}</span>}
+                        </span>
+                    </> : <>
+                        <span className="flex items-center gap-1.5 font-semibold">{option.icon}{option.label}</span>
+                        {option.description && <span className="mt-1 text-slate-500">{option.description}</span>}
+                    </>}
                 </label>;
             })}
         </div>

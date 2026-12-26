@@ -68,10 +68,11 @@ it('compresses a real image-heavy PDF and serves a private smaller download', fu
         ->assertRedirect('/pdf/compress')->assertSessionHasNoErrors()->assertSessionHas('compressPdfResult');
     $result = session('compressPdfResult');
     expect($result['success'])->toBeTrue()->and($result['compressedSize'])->toBeLessThan($result['originalSize'])->and($result['pageCount'])->toBe(3);
-    $this->get($result['downloadUrl'])->assertDownload('compressed.pdf')->assertHeader('content-type', 'application/pdf')->assertHeader('cache-control', 'no-store, private')->assertHeader('x-content-type-options', 'nosniff');
+    $this->get($result['downloadUrl'])->assertDownload('compress-image-heavy - compressed.pdf')->assertHeader('content-type', 'application/pdf')->assertHeader('cache-control', 'no-store, private')->assertHeader('x-content-type-options', 'nosniff');
 });
 
 it('returns bounded stronger retries without reuploading an already optimized PDF', function () {
+    config(['pdf.compressor.min_savings_bytes' => 1_000_000, 'pdf.compressor.min_savings_percent' => 50]);
     $inspection = inspectCompressionOperation($this, 'compress-already-optimized.pdf');
     $payload = ['operation' => $inspection['operation'], 'capability' => $inspection['capability'], 'compression_level' => 'balanced'];
     $this->from('/pdf/compress')->post('/pdf/compress/process', $payload)->assertSessionHasNoErrors();

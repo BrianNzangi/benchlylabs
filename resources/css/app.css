@@ -10,6 +10,8 @@
 
 /* Brand utilities resolve against the runtime variables so dark mode can retint them. */
 @theme inline {
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
     --color-brand-primary: var(--brand-primary);
     --color-brand-heading: var(--brand-heading);
     --color-brand-strong: var(--brand-strong);

@@ -76,7 +76,7 @@ it('completes inspection, compression, download and success analytics for a real
         ->and($result['pageCount'])->toBe(3);
 
     $this->get($result['downloadUrl'])
-        ->assertDownload('compressed.pdf')
+        ->assertDownload('compress-image-heavy - compressed.pdf')
         ->assertHeader('content-type', 'application/pdf')
         ->assertHeader('cache-control', 'no-store, private');
 

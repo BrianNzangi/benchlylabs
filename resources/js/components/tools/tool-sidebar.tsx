@@ -18,27 +18,27 @@ type ToolSidebarProps = PropsWithChildren<{
 export function ToolSidebar({title, description, empty = false, emptyTitle, emptyDescription, icon, actions, footer, settingsDisabled = false, className, children}: ToolSidebarProps) {
     const heading = title;
     const emptyHeading = emptyTitle ?? 'Add a PDF to start';
-    const body = empty ? emptyDescription ?? `${title} works on PDF files. Your settings appear here once a file is in.` : description;
+    const fallbackDescription = description ?? `${title} works on PDF files.`;
+    const body = empty ? emptyDescription ?? `${fallbackDescription} Your settings appear here once a file is in.` : description;
 
-    return <aside aria-label={`${title} controls`} className={cn('flex min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r', className)}>
-        <div className={cn('relative shrink-0 p-4', !empty && 'after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-slate-200')}>
+    return <aside aria-label={`${title} controls`} className={cn('flex w-full min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r', className)}>
+        <div className={cn('relative w-full min-w-0 shrink-0 p-4', !empty && 'after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-slate-200')}>
             <div className="flex items-start gap-3">
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-ink"><ToolIcon icon={icon} size={21}/></span>
                 <div className="min-w-0">
                     <h2 className="text-lg font-bold text-brand-heading">{heading}</h2>
-                    {!empty && body && <p className="mt-1 text-sm leading-6 text-slate-600">{body}</p>}
                 </div>
             </div>
-            <div className="mt-4 grid gap-2">{actions}</div>
+            <div className="mt-4 grid w-full min-w-0 gap-2">{actions}</div>
             {empty && <div className="mt-3 space-y-1">
                 <p className="text-base font-semibold text-brand-heading">{emptyHeading}</p>
                 {body && <p className="text-sm leading-6 text-slate-600">{body}</p>}
             </div>}
         </div>
 
-        {children && <fieldset disabled={settingsDisabled} className={cn('min-h-0 flex-1 space-y-5 p-4 lg:overflow-y-auto lg:overscroll-contain', settingsDisabled && 'opacity-60')}>{children}</fieldset>}
+        {children && <fieldset disabled={settingsDisabled} className={cn('min-h-0 w-full min-w-0 flex-1 space-y-5 p-4 lg:overflow-y-auto lg:overscroll-contain', settingsDisabled && 'opacity-60')}>{children}</fieldset>}
 
-        {footer && <div className="mt-auto shrink-0 border-t px-4 py-3 text-xs leading-5 text-slate-500">{footer}</div>}
+        {footer && <div className="mt-auto w-full min-w-0 shrink-0 border-t px-4 py-3 text-xs leading-5 text-slate-500">{footer}</div>}
     </aside>;
 }
 
@@ -59,7 +59,7 @@ export function ToolSidebarSection({title, description, className, children}: Pr
 }
 
 export function ToolSidebarFileSummary({filename, children}: PropsWithChildren<{filename: string}>) {
-    return <div className="rounded-lg bg-(--background) px-3 py-2">
+    return <div className="min-w-0 rounded-lg bg-(--background) px-3 py-2">
         <p className="truncate text-sm font-semibold text-brand-strong" title={filename}>{filename}</p>
         {children && <p className="mt-0.5 text-xs leading-5 text-slate-500">{children}</p>}
     </div>;

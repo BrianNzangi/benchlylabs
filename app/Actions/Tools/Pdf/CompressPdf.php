@@ -9,6 +9,7 @@ use App\Services\Pdf\PdfCompressionOptions;
 use App\Services\Tools\ToolOperationManager;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 final readonly class CompressPdf
@@ -68,9 +69,12 @@ final readonly class CompressPdf
                 return new CompressPdfResult(false, true, null, $newCapability, $retry, $sourceSize, null, 0, 0.0, $pageCount, $level, $engine->durationMilliseconds, (string) $metadata['expires_at']);
             }
 
+            $sourceName = basename(str_replace(["\r", "\n", '\\', '/'], '', (string) ($metadata['source_name'] ?? 'document.pdf')));
+            $baseName = pathinfo($sourceName, PATHINFO_FILENAME) ?: 'document';
+            $downloadName = Str::limit($baseName, 100, '').' - compressed.pdf';
             $finalRelative = $operation->outputPath('compressed.pdf');
             $disk->move($candidateRelative, $finalRelative);
-            $token = $this->operations->completeOutputs($operation, ['result-1' => ['path' => 'compressed.pdf', 'name' => 'compressed.pdf', 'type' => 'application/pdf', 'size' => $candidateSize, 'pageCount' => $pageCount]]);
+            $token = $this->operations->completeOutputs($operation, ['result-1' => ['path' => 'compressed.pdf', 'name' => $downloadName, 'type' => 'application/pdf', 'size' => $candidateSize, 'pageCount' => $pageCount]]);
 
             return new CompressPdfResult(true, false, route('tools.download.output', [$operation->id, $token, 'result-1']), null, null, $sourceSize, $candidateSize, $saved, $percent, $pageCount, $level, $engine->durationMilliseconds, (string) $metadata['expires_at']);
         } catch (Throwable $exception) {

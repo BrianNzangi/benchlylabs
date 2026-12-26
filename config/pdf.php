@@ -22,7 +22,7 @@ return [
         'timeout_seconds' => (int) env('PDF_COMPRESS_TIMEOUT', 90), 'max_pages' => (int) env('PDF_COMPRESS_MAX_PAGES', 100),
         'max_output_size_mb' => (int) env('PDF_COMPRESS_MAX_OUTPUT_SIZE_MB', 100), 'min_savings_bytes' => (int) env('PDF_COMPRESS_MIN_SAVINGS_BYTES', 10240),
         'min_savings_percent' => (float) env('PDF_COMPRESS_MIN_SAVINGS_PERCENT', 1),
-        'presets' => ['balanced' => ['dpi' => 150, 'jpeg_quality' => 82], 'strong' => ['dpi' => 120, 'jpeg_quality' => 68], 'maximum' => ['dpi' => 96, 'jpeg_quality' => 52]],
+        'presets' => ['balanced' => ['dpi' => 150, 'jpeg_quality' => 80], 'strong' => ['dpi' => 110, 'jpeg_quality' => 60], 'maximum' => ['dpi' => 84, 'jpeg_quality' => 42]],
     ],
     'ocr' => [
         'engine' => env('PDF_OCR_ENGINE', 'ocrmypdf'), 'binary' => env('PDF_OCR_BINARY', 'ocrmypdf'), 'tesseract_directory' => env('PDF_OCR_TESSERACT_DIRECTORY', ''),

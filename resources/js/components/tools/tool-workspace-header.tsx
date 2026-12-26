@@ -55,7 +55,9 @@ export function ToolWorkspaceHeader({
     const progressPercent = progress == null ? null : Math.max(0, Math.min(100, Math.round(progress)));
     const empty = !busy && !hasTask;
     const heading = empty ? emptyTitle : busy ? busyLabel ?? `${title}…` : title;
-    const subtitle = empty ? emptySummary : busy ? progressPercent != null ? `${progressPercent}%` : <>{detail}{detail ? ' · ' : ''}{elapsed}s elapsed</> : summary;
+    const subtitle = empty ? <span className="truncate">{emptySummary}</span>
+        : busy ? <span className="truncate">{progressPercent != null ? `${progressPercent}%` : <>{detail}{detail ? ' · ' : ''}{elapsed}s elapsed</>}</span>
+            : (summary || detail) ? <span className="truncate">{summary ?? detail}</span> : undefined;
 
     return <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border-2 bg-white shadow-lg">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
@@ -65,9 +67,8 @@ export function ToolWorkspaceHeader({
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <h2 className="truncate text-lg font-bold text-brand-heading">{heading}</h2>
-                    {!busy && !empty && summary && <span className="truncate text-sm text-slate-500">{summary}</span>}
                 </div>
-                {subtitle && <p className="mt-0.5 truncate text-sm text-slate-500 sm:text-base">{subtitle}</p>}
+                {subtitle && <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-slate-500 sm:text-base">{subtitle}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 {busy ? <>
