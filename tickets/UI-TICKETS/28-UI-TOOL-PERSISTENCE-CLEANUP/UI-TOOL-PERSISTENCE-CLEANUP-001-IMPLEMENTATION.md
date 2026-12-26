@@ -23,7 +23,7 @@ Integration:
 - Removed `related` from `ToolWorkbench`.
 - Removed all supporting content sections from all 16 pages and deleted `tool-supporting-content.tsx` and `merge-supporting-content.tsx`.
 - Removed `supporting` from `ToolWorkbench`.
-- Bottom `tool-result` ad remains at the end of the workspace with `mt-10 pb-4 sm:mt-12 sm:pb-6` spacing.
+- Bottom `tool-result` ad now sits in a full-height flex workspace column and uses `sticky bottom-0 mt-auto` so it rests at the bottom of the viewport for short pages and stays pinned while a long workspace scrolls.
 - Existing sidebar footer deletion notice remains.
 
 ## Verification

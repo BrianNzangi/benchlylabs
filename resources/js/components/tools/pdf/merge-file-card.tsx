@@ -9,11 +9,14 @@ type Props = {
     index: number;
     total: number;
     disabled: boolean;
+    selected: boolean;
+    cardWidth: number;
+    onSelect: (index: number) => void;
     onMove: (from: number, to: number) => void;
     onRemove: (index: number) => void;
 };
 
-export function MergeFileCard({file, index, total, disabled, onMove, onRemove}: Props) {
+export function MergeFileCard({file, index, total, disabled, selected, cardWidth, onSelect, onMove, onRemove}: Props) {
     const [dragging, setDragging] = useState(false);
 
     return <li
@@ -36,10 +39,19 @@ export function MergeFileCard({file, index, total, disabled, onMove, onRemove}: 
                 onMove(from, index);
             }
         }}
-        className={cn('group flex w-[148px] shrink-0 flex-col', dragging && 'opacity-60')}
+        style={{width: cardWidth}}
+        className={cn('group flex shrink-0 flex-col', dragging && 'opacity-60')}
     >
-        <div className={cn('relative overflow-hidden rounded-lg border bg-white p-1.5 shadow-sm transition', dragging && 'ring-2 ring-brand-secondary')}>
-            <MergeFilePreview file={file}/>
+        <div className={cn('relative overflow-hidden rounded-lg border bg-white p-1.5 shadow-sm transition', dragging && 'ring-2 ring-brand-secondary', selected && 'border-brand-secondary ring-2 ring-brand-secondary/60 ring-offset-2')}>
+            <button
+                type="button"
+                onClick={() => onSelect(index)}
+                aria-pressed={selected}
+                aria-label={`${selected ? 'Deselect' : 'Select'} ${file.name}`}
+                className="block w-full rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+            >
+                <MergeFilePreview file={file} width={Math.max(260, Math.round(cardWidth * 1.9))}/>
+            </button>
             <button type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={`Remove ${file.name}`} className="absolute right-2 top-2 grid size-6 place-items-center rounded-md bg-white/95 text-slate-500 shadow-sm transition-colors hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40">
                 <X aria-hidden="true" size={13}/>
             </button>

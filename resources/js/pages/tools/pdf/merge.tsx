@@ -1,17 +1,16 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {Link, router, useForm} from '@inertiajs/react';
-import {LayoutGrid, Layers, Plus, RotateCcw, RotateCw} from '@/components/icons';
+import {Plus, RotateCcw, RotateCw} from '@/components/icons';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {MergeFileGrid} from '@/components/tools/pdf/merge-file-grid';
 import {MergePagesView} from '@/components/tools/pdf/merge-pages-view';
+import {MergeToolbar} from '@/components/tools/pdf/merge-toolbar';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolSegmentedControl} from '@/components/tools/tool-toolbar';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
@@ -34,10 +33,13 @@ const sortOptions = [
 
 type SortValue = typeof sortOptions[number]['value'];
 type View = 'files' | 'pages';
+type MergeProcess = {files: File[]; output_name: string};
 const toolId = 'merge-pdf';
+const zoomWidths = [148, 188, 236, 296, 368, 456] as const;
+const maxZoom = zoomWidths.length - 1;
 
 export default function Merge({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
-    const form = useForm<{files: File[]}>({files: []});
+    const form = useForm<MergeProcess>({files: [], output_name: 'merged'});
     const [clientError, setClientError] = useState('');
     const [serverErrors, setServerErrors] = useState<string[]>([]);
     const [result, setResult] = useState<MergeResult | null>(flash?.mergeResult ?? null);
@@ -45,22 +47,30 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const [progressOpen, setProgressOpen] = useState(false);
     const [view, setView] = useState<View>('files');
     const [sortMode, setSortMode] = useState<SortValue | ''>('');
+    const [sortOpen, setSortOpen] = useState(false);
+    const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
+    const [zoomLevel, setZoomLevel] = useState(0);
+    const [undoStack, setUndoStack] = useState<File[][]>([]);
+    const [redoStack, setRedoStack] = useState<File[][]>([]);
     const [announcement, setAnnouncement] = useState('');
     const fileInput = useRef<HTMLInputElement>(null);
     const files = form.data.files;
     const total = files.reduce((sum, file) => sum + file.size, 0);
     const canMerge = files.length >= limits.minFiles && !form.processing;
     const interstitialVisible = !result && files.length > 0 && stage === 'idle' && !form.processing;
+    const cardWidth = zoomWidths[Math.min(maxZoom, Math.max(0, zoomLevel))];
 
-    useToolPersistence<{files: File[]; view: View; sortMode: SortValue | ''; result: MergeResult | null}>({
+    useToolPersistence<{files: File[]; view: View; sortMode: SortValue | ''; result: MergeResult | null; outputName?: string; zoomLevel?: number}>({
         storageKey: 'tool:merge',
         ttlMinutes: limits.ttlMinutes,
         expiresAt: result?.expiresAt ?? null,
-        snapshot: files.length > 0 || result ? {files, view, sortMode, result} : null,
+        snapshot: files.length > 0 || result ? {files, view, sortMode, result, outputName: form.data.output_name, zoomLevel} : null,
         restore: snapshot => {
             form.setData('files', snapshot.files);
+            form.setData('output_name', snapshot.outputName ?? 'merged');
             setView(snapshot.view);
             setSortMode(snapshot.sortMode);
+            setZoomLevel(snapshot.zoomLevel ?? 0);
             setResult(snapshot.result);
             setProgressOpen(Boolean(snapshot.result));
         },
@@ -71,6 +81,16 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     useEffect(() => { if (files.length === 0 && view === 'pages') setView('files'); }, [files.length, view]);
 
     const clearFeedback = () => { setClientError(''); setServerErrors([]); form.clearErrors(); };
+    const commitFiles = (next: File[], message?: string) => {
+        setUndoStack(stack => [...stack.slice(-49), files]);
+        setRedoStack([]);
+        form.setData('files', next);
+        setSortMode('');
+        setSelectedIndices([]);
+        if (message) {
+            setAnnouncement(message);
+        }
+    };
     const addFiles = (incoming: File[]) => {
         if (incoming.length === 0) {
             return;
@@ -84,9 +104,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         if (incoming.some(file => file.size > limits.maxFileSizeBytes)) return setClientError(`Each PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`);
         if (next.length > limits.maxFiles) return setClientError(`You can merge up to ${limits.maxFiles} PDFs at once.`);
         if (next.reduce((sum, file) => sum + file.size, 0) > limits.maxOperationSizeBytes) return setClientError(`The combined size must not exceed ${formatFileSize(limits.maxOperationSizeBytes)}.`);
-        form.setData('files', next);
-        setSortMode('');
-        setAnnouncement(`${incoming.length} ${incoming.length === 1 ? 'file' : 'files'} added to the merge order.`);
+        commitFiles(next, `${incoming.length} ${incoming.length === 1 ? 'file' : 'files'} added to the merge order.`);
     };
     const move = (from: number, to: number) => {
         if (from === to || from < 0 || to < 0 || from >= files.length || to >= files.length) {
@@ -96,16 +114,12 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         const next = [...files];
         const [item] = next.splice(from, 1);
         next.splice(to, 0, item);
-        form.setData('files', next);
-        setSortMode('');
-        setAnnouncement(`Moved ${item.name} to position ${to + 1} of ${next.length}.`);
+        commitFiles(next, `Moved ${item.name} to position ${to + 1} of ${next.length}.`);
     };
     const removeFile = (index: number) => {
         const removed = files[index];
         clearFeedback();
-        form.setData('files', files.filter((_, position) => position !== index));
-        setSortMode('');
-        setAnnouncement(`${removed?.name ?? 'File'} removed from the merge order.`);
+        commitFiles(files.filter((_, position) => position !== index), `${removed?.name ?? 'File'} removed from the merge order.`);
     };
     const applySort = (mode: SortValue) => {
         clearFeedback();
@@ -116,9 +130,72 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
 
             return second.size - first.size;
         });
-        form.setData('files', next);
+        commitFiles(next, `Files sorted by ${sortOptions.find(option => option.value === mode)?.label ?? mode}.`);
         setSortMode(mode);
-        setAnnouncement(`Files sorted by ${sortOptions.find(option => option.value === mode)?.label ?? mode}.`);
+    };
+    const toggleSelection = (index: number) => setSelectedIndices(current => current.includes(index) ? current.filter(selected => selected !== index) : [...current, index]);
+    const duplicateSelected = () => {
+        if (selectedIndices.length === 0) {
+            return;
+        }
+
+        clearFeedback();
+        setResult(null);
+        const indices = [...new Set(selectedIndices)].sort((first, second) => first - second);
+        if (files.length + indices.length > limits.maxFiles) {
+            setClientError(`You can merge up to ${limits.maxFiles} PDFs at once.`);
+            return;
+        }
+
+        const next = [...files];
+        [...indices].reverse().forEach(index => {
+            const original = files[index];
+            if (original) {
+                next.splice(index + 1, 0, new File([original], original.name, {type: original.type, lastModified: original.lastModified}));
+            }
+        });
+        commitFiles(next, `${indices.length} ${indices.length === 1 ? 'document' : 'documents'} duplicated.`);
+    };
+    const deleteSelected = () => {
+        if (selectedIndices.length === 0) {
+            return;
+        }
+
+        clearFeedback();
+        setResult(null);
+        const removeSet = new Set(selectedIndices);
+        const removedCount = removeSet.size;
+        commitFiles(files.filter((_, index) => !removeSet.has(index)), `${removedCount} ${removedCount === 1 ? 'document' : 'documents'} removed.`);
+    };
+    const undo = () => {
+        if (undoStack.length === 0) {
+            return;
+        }
+
+        clearFeedback();
+        setResult(null);
+        const previous = undoStack[undoStack.length - 1];
+        setUndoStack(stack => stack.slice(0, -1));
+        setRedoStack(stack => [...stack, files]);
+        form.setData('files', previous);
+        setSortMode('');
+        setSelectedIndices([]);
+        setAnnouncement('Undid the last document change.');
+    };
+    const redo = () => {
+        if (redoStack.length === 0) {
+            return;
+        }
+
+        clearFeedback();
+        setResult(null);
+        const next = redoStack[redoStack.length - 1];
+        setRedoStack(stack => stack.slice(0, -1));
+        setUndoStack(stack => [...stack, files]);
+        form.setData('files', next);
+        setSortMode('');
+        setSelectedIndices([]);
+        setAnnouncement('Redid the document change.');
     };
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -130,7 +207,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         track('tool_started', {tool: 'pdf_merge', file_count: String(files.length)});
         form.post('/pdf/merge', {forceFormData: true, preserveScroll: true, onStart: () => setStage('uploading'), onProgress: progress => { if ((progress?.percentage ?? 0) >= 100) setStage('merging'); }, onSuccess: page => { const value = (page.props.flash as {mergeResult?: MergeResult})?.mergeResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_merge', file_count: String(value.pageCount), page_count: String(value.pageCount)}); } else { setServerErrors(['The server completed the request but did not return a merged PDF. Please try again.']); } }, onError: errors => { const messages = Object.values(errors).filter((message): message is string => typeof message === 'string'); setServerErrors(messages.length ? Array.from(new Set(messages)) : ['We could not merge these PDFs. Please try again.']); track('tool_failed', {tool: 'pdf_merge', failure_category: 'validation_or_processing'}); }, onFinish: () => setStage('idle')});
     };
-    const reset = () => { form.reset(); form.setData('files', []); form.clearErrors(); clearFeedback(); setResult(null); setStage('idle'); setProgressOpen(false); setView('files'); setSortMode(''); setAnnouncement(''); window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-merge-upload]')?.focus()); };
+    const reset = () => { form.reset(); form.setData('files', []); form.clearErrors(); clearFeedback(); setResult(null); setStage('idle'); setProgressOpen(false); setView('files'); setSortMode(''); setSelectedIndices([]); setZoomLevel(0); setUndoStack([]); setRedoStack([]); setSortOpen(false); setAnnouncement(''); window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-merge-upload]')?.focus()); };
     const closeProgress = () => {
         if (form.processing) {
             router.cancelAll();
@@ -177,7 +254,6 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const submitButton = <button type="submit" form="merge-form" disabled={!canMerge} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const sidebar = <ToolSidebar
         title={tool.name}
-        description="Combine PDFs in the order you choose."
         icon={tool.icon}
         footer={<>Files are deleted automatically after {limits.ttlMinutes} minutes.</>}
         settingsDisabled={form.processing || Boolean(result)}
@@ -194,17 +270,19 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         </>}
     >
         {files.length > 0 && <>
-            <ToolSidebarSection title="View">
-                <ToolSegmentedControl label="File view" value={view} onChange={value => setView(value as View)} options={[
-                    {value: 'files', label: 'Files', icon: <Layers aria-hidden="true" size={15}/>},
-                    {value: 'pages', label: 'Pages', icon: <LayoutGrid aria-hidden="true" size={15}/>},
-                ]}/>
-            </ToolSidebarSection>
-            <ToolSidebarSection title="File order" description="Sort all files at once or drag cards manually.">
-                <Select value={sortMode} onValueChange={value => applySort(value as SortValue)} disabled={form.processing || files.length < 2}>
-                    <SelectTrigger aria-label="Sort files"><SelectValue placeholder="Choose an order"/></SelectTrigger>
-                    <SelectContent>{sortOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-                </Select>
+            <ToolSidebarSection title="Output file name" description="Name the merged PDF that downloads.">
+                <label htmlFor="merge-output-name" className="sr-only">Output file name</label>
+                <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
+                    <input
+                        id="merge-output-name"
+                        value={form.data.output_name}
+                        onChange={event => form.setData('output_name', event.target.value)}
+                        maxLength={100}
+                        placeholder="merged"
+                        className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
+                    />
+                    <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>
+                </div>
             </ToolSidebarSection>
             <ToolSidebarSection title="More actions">
                 <Link href="/pdf/rotate" className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><RotateCw aria-hidden="true" size={15}/>Rotate pages in a PDF</Link>
@@ -272,12 +350,39 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                         {files.length === 0 ? <div data-merge-upload tabIndex={-1} className="mx-auto max-w-2xl outline-none">
                             <FileDropZone variant="hero" onFiles={addFiles} accept="application/pdf,.pdf" multiple disabled={form.processing} aria-label="Upload PDF files"/>
                             <p className="mt-3 text-center text-xs text-slate-500">PDF only · up to {limits.maxFiles} files · {formatFileSize(limits.maxFileSizeBytes)} each</p>
-                        </div> : view === 'pages' ? <MergePagesView files={files}/> : <>
-                            <p className="text-xs text-slate-500">Press and move your files to rearrange them in the order you need.</p>
-                            <div className="mt-3">
-                                <MergeFileGrid files={files} disabled={form.processing} maxFiles={limits.maxFiles} maxFileSizeBytes={limits.maxFileSizeBytes} onAdd={openPicker} onMove={move} onRemove={removeFile}/>
-                            </div>
-                            <p className="mt-4 text-center text-xs text-slate-500">PDF only · up to {limits.maxFiles} files · {formatFileSize(limits.maxFileSizeBytes)} each</p>
+                        </div> : <>
+                            <MergeToolbar
+                                selectedCount={selectedIndices.length}
+                                onDuplicate={duplicateSelected}
+                                onDeleteSelected={deleteSelected}
+                                onClearSelection={() => setSelectedIndices([])}
+                                view={view}
+                                onViewChange={value => { setView(value); setSelectedIndices([]); }}
+                                sortMode={sortMode}
+                                sortOpen={sortOpen}
+                                onSortOpenChange={setSortOpen}
+                                onSort={applySort}
+                                canUndo={undoStack.length > 0}
+                                canRedo={redoStack.length > 0}
+                                onUndo={undo}
+                                onRedo={redo}
+                                zoomLevel={zoomLevel}
+                                onZoomOut={() => setZoomLevel(level => Math.max(0, level - 1))}
+                                onZoomIn={() => setZoomLevel(level => Math.min(maxZoom, level + 1))}
+                                disabled={form.processing}
+                            />
+                            {view === 'pages' ? <MergePagesView files={files} zoomLevel={zoomLevel}/> : <MergeFileGrid
+                                files={files}
+                                disabled={form.processing}
+                                maxFiles={limits.maxFiles}
+                                maxFileSizeBytes={limits.maxFileSizeBytes}
+                                selectedIndices={selectedIndices}
+                                cardWidth={cardWidth}
+                                onSelect={toggleSelection}
+                                onAdd={openPicker}
+                                onMove={move}
+                                onRemove={removeFile}
+                            />}
                         </>}
 
                         {(clientError || serverErrors.length > 0) && <div aria-live="assertive" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><p className="font-semibold">The PDFs were not merged.</p>{clientError && <p className="mt-1">{clientError}</p>}{serverErrors.length > 0 && <ul className="mt-1 list-disc space-y-1 pl-5">{serverErrors.map(message => <li key={message}>{message}</li>)}</ul>}</div>}

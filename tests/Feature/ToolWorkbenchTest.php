@@ -4,10 +4,17 @@ it('renders the merge workbench with the reference toolbar and floating ad', fun
     $source = file_get_contents(resource_path('js/pages/tools/pdf/merge.tsx'));
 
     expect($source)
-        ->toContain('ToolWorkbench', 'MergeFileGrid', 'MergePagesView', 'ToolSegmentedControl', 'PdfPreviewProvider')
-        ->toContain('Add files', 'Sort', 'Rotate', 'Pages', 'Files')
+        ->toContain('ToolWorkbench', 'MergeFileGrid', 'MergePagesView', 'MergeToolbar', 'PdfPreviewProvider')
+        ->toContain('Add files', 'Rotate', 'Output file name', 'output_name', 'duplicateSelected', 'deleteSelected', 'toggleSelection', 'zoomLevel', 'cardWidth', 'undoStack', 'redoStack', 'const undo =', 'const redo =')
         ->toContain('FloatingInterstitial', 'tool-interstitial', 'showHeader={false}', 'privacyTtlMinutes={limits.ttlMinutes}')
-        ->not->toContain('showResultAd={false}', 'ToolPageShell', 'AdRailLayout', 'AdSlot', 'content-inline', 'PrivacyNotice');
+        ->not->toContain('showResultAd={false}', 'ToolPageShell', 'AdRailLayout', 'AdSlot', 'content-inline', 'PrivacyNotice', 'ToolSegmentedControl', 'Press and move your files');
+
+    $toolbar = file_get_contents(resource_path('js/components/tools/pdf/merge-toolbar.tsx'));
+
+    expect($toolbar)
+        ->toContain('role="toolbar"', 'aria-label="Merge tools"', 'Duplicate selected files', 'Delete selected files', 'Deselect all files', 'Files view', 'Pages view', 'File order', 'Undo', 'Redo', 'Zoom out', 'Zoom in', 'selected')
+        ->toContain('strokeWidth={2}', 'Undo2', 'Redo2', 'canUndo', 'canRedo')
+        ->not->toContain('strokeWidth={1');
 });
 
 it('omits supporting guidance below the merge workspace', function () {

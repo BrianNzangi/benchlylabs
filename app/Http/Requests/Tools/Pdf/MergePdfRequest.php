@@ -23,6 +23,7 @@ class MergePdfRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'output_name' => ['nullable', 'string', 'max:100'],
             'files' => ['required', 'array', 'min:2', 'max:'.config('tools.max_files_per_operation')],
             'files.*' => [
                 'required',
@@ -69,6 +70,13 @@ class MergePdfRequest extends FormRequest
                 }
             }
         }];
+    }
+
+    public function outputName(): string
+    {
+        $name = trim((string) $this->string('output_name'));
+
+        return $name !== '' ? $name : 'merged';
     }
 
     /** @return list<UploadedFile> */

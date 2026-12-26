@@ -14,7 +14,7 @@ class MergePdfController extends Controller
     public function __invoke(MergePdfRequest $request, MergePdf $merge): RedirectResponse
     {
         try {
-            $result = $merge->handle($request->orderedFiles(), $request->inspections());
+            $result = $merge->handle($request->orderedFiles(), $request->inspections(), $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['files' => $exception->getMessage()]);
         }

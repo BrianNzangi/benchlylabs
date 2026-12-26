@@ -3,7 +3,7 @@ import {useEffect, useRef, useState} from 'react';
 import {usePdfPreview} from '@/components/tools/pdf/pdf-preview-provider';
 import {renderPdfPage} from '@/lib/pdf-preview';
 
-export function MergeFilePreview({file}: {file: File}) {
+export function MergeFilePreview({file, width = 260}: {file: File; width?: number}) {
     const {getDocument} = usePdfPreview();
     const frame = useRef<HTMLDivElement>(null);
     const [visible, setVisible] = useState(false);
@@ -36,12 +36,12 @@ export function MergeFilePreview({file}: {file: File}) {
 
         let cancelled = false;
         getDocument(file)
-            .then(document => renderPdfPage(document.pdf, 1, 260))
+            .then(document => renderPdfPage(document.pdf, 1, width))
             .then(thumbnail => { if (!cancelled) setSource(thumbnail); })
             .catch(() => { if (!cancelled) setFailed(true); });
 
         return () => { cancelled = true; };
-    }, [visible, file, getDocument]);
+    }, [visible, file, getDocument, width]);
 
     return <div ref={frame} className="grid aspect-[3/4] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
         {source

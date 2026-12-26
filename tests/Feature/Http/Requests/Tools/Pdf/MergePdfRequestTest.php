@@ -17,6 +17,13 @@ it('requires between two and twenty PDF files', function () {
         ->assertSessionHasErrors('files');
 });
 
+it('limits the optional output file name', function () {
+    $this->post('/pdf/merge', [
+        'output_name' => str_repeat('a', 101),
+        'files' => [mergePdfUpload(), mergePdfUpload()],
+    ])->assertSessionHasErrors('output_name');
+});
+
 it('rejects non PDFs and oversized aggregate uploads', function () {
     $this->post('/pdf/merge', ['files' => [
         UploadedFile::fake()->createWithContent('notes.txt', 'not a pdf'),
