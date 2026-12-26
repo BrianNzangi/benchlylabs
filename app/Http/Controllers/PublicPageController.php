@@ -51,6 +51,8 @@ final class PublicPageController extends Controller
 
         return Inertia::render('tools/pdf/apps', [
             'groups' => $this->toolGroups(ToolCategory::Pdf),
+            'fileActionManifest' => $this->fileActions->manifest(),
+            'ads' => $this->advertisements->payload(),
             'seo' => $this->seo($metadata['seoTitle'], $metadata['description'], '/pdf', jsonLd: [
                 StructuredData::collectionPage($metadata['name'], $metadata['description'], url('/pdf')),
                 StructuredData::breadcrumbs([

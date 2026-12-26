@@ -8,14 +8,17 @@ import {ToolAppsWorkspace} from '@/components/tools/tool-apps-workspace';
 import type {ToolGroup} from '@/components/tools/tool-catalog';
 import {useToolApps} from '@/hooks/use-tool-apps';
 import {AppLayout} from '@/layouts/app-layout';
-import type {Seo} from '@/types';
+import type {FileActionManifest} from '@/lib/file-router';
+import type {AdConfig, Seo} from '@/types';
 
 type Props = {
     groups: ToolGroup[];
+    fileActionManifest: FileActionManifest;
+    ads: AdConfig;
     seo: Seo;
 };
 
-export default function PdfApps({groups, seo}: Props) {
+export default function PdfApps({groups, fileActionManifest, ads, seo}: Props) {
     const {apps, togglePin, removeApp} = useToolApps(null);
     const [query, setQuery] = useState('');
     const [activeGroup, setActiveGroup] = useState<string | null>(null);
@@ -64,6 +67,8 @@ export default function PdfApps({groups, seo}: Props) {
                 <div className="min-w-0 bg-(--background)">
                     <ToolAppsWorkspace
                         groups={groups}
+                        manifest={fileActionManifest}
+                        ads={ads}
                         query={query}
                         activeGroup={activeGroup}
                         onQueryChange={setQuery}

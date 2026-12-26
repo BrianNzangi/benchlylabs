@@ -12,6 +12,7 @@ import {PrivacyNotice} from '@/components/tools/privacy-notice';
 import {ToolToolbar} from '@/components/tools/tool-toolbar';
 import {ToolWorkbenchProvider} from '@/components/tools/tool-workbench-context';
 import {useToolApps, type CurrentToolApp} from '@/hooks/use-tool-apps';
+import type {FileActionManifest} from '@/lib/file-router';
 import {cn} from '@/lib/utils';
 import type {AdConfig} from '@/types';
 
@@ -37,6 +38,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
     const trailing = <div className="mt-5"><PrivacyNotice ttlMinutes={privacyTtlMinutes} note={privacyNote}/></div>;
     const showAppsRail = Boolean(sidebar && app);
     const appGroups = usePage<{appGroups?: ToolGroup[]}>().props.appGroups ?? [];
+    const fileActionManifest = usePage<{fileActionManifest?: FileActionManifest}>().props.fileActionManifest ?? {};
     const {apps, togglePin, removeApp} = useToolApps(showAppsRail ? app : null);
     const [appsOpen, setAppsOpen] = useState(false);
     const [appsQuery, setAppsQuery] = useState('');
@@ -120,6 +122,8 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
                     </div>
                     {appsOpen && showAppsRail && <ToolAppsWorkspace
                         groups={appGroups}
+                        manifest={fileActionManifest}
+                        ads={ads}
                         currentAppId={app?.id}
                         query={appsQuery}
                         activeGroup={activeAppGroup}

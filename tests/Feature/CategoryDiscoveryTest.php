@@ -8,9 +8,11 @@ it('renders the apps workspace at the PDF url from the shared directory contract
         ->where('seo.title', 'PDF Tools | Benchly Labs')
         ->where('seo.canonical', url('/pdf'))
         ->has('groups', 6)
+        ->has('fileActionManifest.pdf.groups')
         ->missing('category')
         ->missing('otherCategories')
-        ->missing('ads'));
+        ->where('ads.placements.category-inline.min_height', 90)
+        ->where('ads.placements.homepage-inline.min_height', 90));
 });
 
 it('renders the apps workspace page instead of the category directory at the PDF url', function () {
@@ -18,7 +20,7 @@ it('renders the apps workspace page instead of the category directory at the PDF
     $controller = file_get_contents(app_path('Http/Controllers/PublicPageController.php'));
 
     expect($source)
-        ->toContain('ToolAppsRail', 'ToolAppsSidebar', 'ToolAppsWorkspace', 'useToolApps(null)', 'data-tool-apps-page')
+        ->toContain('ToolAppsRail', 'ToolAppsSidebar', 'ToolAppsWorkspace', 'useToolApps(null)', 'data-tool-apps-page', 'fileActionManifest', 'manifest={fileActionManifest}')
         ->not->toContain('ToolCatalog', 'Breadcrumbs', 'category-inline', 'Browse PDF tools')
         ->and($controller)
         ->toContain("Inertia::render('tools/pdf/apps'")
