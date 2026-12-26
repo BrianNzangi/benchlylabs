@@ -148,12 +148,12 @@ import Wrench01IconGlyph from '@hugeicons/core-free-icons/Wrench01Icon';
  * App icon set backed by Hugeicons Free (https://hugeicons.com).
  *
  * Exports keep the identifiers the application already uses so call sites do
- * not change. The renderer defaults to Hugeicons' native 1.5 stroke width.
+ * not change. All icons render with a heavier 2px stroke by default.
  */
 export type IconComponent = ForwardRefExoticComponent<Omit<HugeiconsIconProps, 'icon'> & RefAttributes<SVGSVGElement>>;
 
 function createIcon(icon: IconSvgElement): IconComponent {
-    return forwardRef<SVGSVGElement, Omit<HugeiconsIconProps, 'icon'>>(({strokeWidth = 1.5, ...props}, ref) => (
+    return forwardRef<SVGSVGElement, Omit<HugeiconsIconProps, 'icon'>>(({strokeWidth = 2, ...props}, ref) => (
         <HugeiconsIcon ref={ref} icon={icon} strokeWidth={strokeWidth} {...props}/>
     ));
 }
@@ -264,6 +264,7 @@ export const BookOpen = createIcon(BookOpen01IconGlyph);
 export const Calendar = createIcon(Calendar03IconGlyph);
 export const CheckCircle2 = createIcon(CheckmarkCircle02IconGlyph);
 export const CheckIcon = createIcon(CheckIconGlyph);
+export const AlertCircle = createIcon(AlertCircleIconGlyph);
 export const CircleAlert = createIcon(AlertCircleIconGlyph);
 export const Clock = createIcon(Clock01IconGlyph);
 export const Clock3 = createIcon(Clock03IconGlyph);

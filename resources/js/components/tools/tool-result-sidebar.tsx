@@ -1,7 +1,5 @@
-import {Link} from '@inertiajs/react';
-import {ArrowRight, CheckCircle2, Download, LayoutGrid, PencilLine, RotateCcw, Trash2} from '@/components/icons';
+import {AlertCircle, CheckCircle2, Download, PencilLine, RotateCcw, Trash2} from '@/components/icons';
 import type {ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolIcon} from '@/components/tools/tool-icon';
 import type {Tool} from '@/types';
 import type {MouseEvent} from 'react';
 
@@ -24,20 +22,18 @@ const resultTitles: Record<string, string> = {
 };
 
 export function ToolResultSidebar({
-    tool,
     toolId,
     result,
-    relatedTools,
     ttlMinutes,
     onDownload,
     onKeepEditing,
     onNewTask,
     onDeleteFiles,
 }: {
-    tool: Tool;
+    tool?: Tool;
     toolId: string;
     result: ToolProgressResult;
-    relatedTools: Tool[];
+    relatedTools?: Tool[];
     ttlMinutes: number;
     onDownload?: (event: MouseEvent<HTMLAnchorElement>) => void;
     onKeepEditing: () => void;
@@ -47,7 +43,6 @@ export function ToolResultSidebar({
     const title = result.title ?? resultTitles[toolId] ?? 'Your file is ready';
     const downloadUrl = result.downloadUrl ?? result.downloadAllUrl ?? null;
     const downloadLabel = result.downloadAllUrl ? (result.downloadAllLabel ?? 'Download all') : (result.downloadLabel ?? 'Download PDF');
-    const allToolsRoute = tool.category === 'documents' ? '/documents' : '/pdf';
     const retention = ttlMinutes === 60 ? 'about an hour' : `${ttlMinutes} minutes`;
 
     return <aside aria-label="Download options" className="flex min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r">
@@ -77,34 +72,9 @@ export function ToolResultSidebar({
             </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4 lg:overscroll-contain">
-            <h3 className="px-1 text-xs font-bold uppercase tracking-[0.14em] text-brand-ink">Use the PDF in another app</h3>
-            <ul className="grid gap-1">
-                {relatedTools.slice(0, 4).map(related => <li key={related.id}>
-                    <Link href={related.route} className="group flex min-h-12 items-center gap-3 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-secondary text-white"><ToolIcon icon={related.icon} size={15}/></span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-slate-700 group-hover:text-brand-ink">{related.name}</span>
-                            <span className="block truncate text-[11px] text-slate-500">{related.shortDescription}</span>
-                        </span>
-                        <ArrowRight aria-hidden="true" size={14} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
-                    </Link>
-                </li>)}
-                <li>
-                    <Link href={allToolsRoute} className="group flex min-h-12 items-center gap-3 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><LayoutGrid aria-hidden="true" size={15}/></span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-semibold text-slate-700 group-hover:text-brand-ink">All apps</span>
-                            <span className="block truncate text-[11px] text-slate-500">See every app that works with your document</span>
-                        </span>
-                        <ArrowRight aria-hidden="true" size={14} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
-                    </Link>
-                </li>
-            </ul>
-        </div>
-
-        <div className="mt-auto shrink-0 border-t px-4 py-3 text-[11px] leading-5 text-slate-500">
-            Files here are removed after {retention}. Download what you want to keep.
+        <div className="mt-auto flex shrink-0 items-start gap-2 border-t px-4 py-3 text-[11px] leading-5 text-slate-500">
+            <AlertCircle aria-hidden="true" size={14} className="mt-0.5 shrink-0"/>
+            <span>Files here are removed after {retention}. Download what you want to keep.</span>
         </div>
     </aside>;
 }

@@ -44,6 +44,30 @@ New `resources/js/components/tools/tool-result-sidebar.tsx`:
   - Sidebar showed `Merged into one PDF`, actions, Split PDF/Compress PDF/OCR PDF/All apps suggestions and retention footer.
   - No console errors.
 
+## Follow-up: horizontal extras below results
+
+- Moved `Want to support us?` share links (Facebook, X, LinkedIn) out of the sidebar into a horizontal card below the results table.
+- Moved `Use the PDF in another app` suggestions (related tools + All apps) below the share card as a responsive horizontal 4-column grid; wraps on smaller widths with no horizontal overflow.
+- Results card, share card and app suggestions are centered at `max-w-4xl` under the full-width success bar to reduce result-section width.
+- Sidebar result view now contains only the success summary, Download, Keep editing, New task, Delete my files and retention footer.
+- Changed global icon default stroke width from `1.5` to `2` in `icons.tsx`, so all project icons use heavy 2px strokes.
+- Affected tests: 53 passed, 1,022 assertions; build passed; headless result check showed no horizontal overflow.
+
+## Follow-up: file type filter, Continue-to redesign and sidebar info icon
+
+- Replaced the static `All types` label with a functional File type popover containing: All types, Images, Vector, Videos, Audio, Documents, Fonts and Other. Filtering combines with search and shows an empty state when nothing matches.
+- Redesigned the `Use the PDF in another app` card to match the `Continue to...` reference: 3-column link grid with soft coloured icon tiles, labels, chevrons, All apps entry and a `See more` link.
+- Removed the long app descriptions from that card to match the compact reference.
+- Sidebar retention footer now starts with the AlertCircle icon and matching compact text.
+- Affected tests: 53 passed, 1,035 assertions; build passed; headless result check passed.
+
+## Follow-up: social logos
+
+- Added `resources/js/components/social-icons.tsx` containing the supplied Facebook, LinkedIn and X SVG marks.
+- Facebook and LinkedIn keep their brand blues; X uses `currentColor` so it adapts in dark mode.
+- Share buttons now render logo + label for Facebook, X and LinkedIn.
+- Affected tests: 31 passed, 644 assertions; build passed; no TypeScript errors in changed files.
+
 ## Limitations and deviations
 
 - Result rows use document icon tiles rather than live page thumbnails because only the download URL is returned for generated results.

@@ -93,6 +93,14 @@ it('moves standard pdf tool controls into the sidebar and removes the top toolba
     }
 });
 
+it('renders all shared icons with a 2px stroke by default', function () {
+    $icons = file_get_contents(resource_path('js/components/icons.tsx'));
+
+    expect($icons)
+        ->toContain('strokeWidth = 2')
+        ->not->toContain('strokeWidth = 1.5', 'strokeWidth = 1,');
+});
+
 it('persists uploaded tool files and state in IndexedDB across refreshes', function () {
     $persistence = file_get_contents(resource_path('js/lib/tool-persistence.ts'));
     $multiFile = ['from-jpg', 'merge'];
