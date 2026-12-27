@@ -13,6 +13,34 @@ final class ContactMessageController extends Controller
 {
     public function index(Request $request): Response
     {
+        return Inertia::render('admin/messages/index', [
+            'admin' => $request->user(),
+            ...$this->inboxData($request),
+        ]);
+    }
+
+    public function show(Request $request, ContactMessage $message): Response
+    {
+        return Inertia::render('admin/messages/show', [
+            'admin' => $request->user(),
+            ...$this->inboxData($request),
+            'message' => [
+                'id' => $message->getKey(),
+                'name' => $message->name,
+                'email' => $message->email,
+                'subject' => $message->subject,
+                'message' => $message->message,
+                'status' => $message->status,
+                'read_at' => $message->read_at?->toIso8601String(),
+                'replied_at' => $message->replied_at?->toIso8601String(),
+                'created_at' => $message->created_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function inboxData(Request $request): array
+    {
         $status = $request->string('status')->toString();
         $search = trim($request->string('q')->toString());
 
@@ -39,32 +67,24 @@ final class ContactMessageController extends Controller
                 'created_at' => $message->created_at?->toIso8601String(),
             ]);
 
-        return Inertia::render('admin/messages/index', [
-            'admin' => $request->user(),
+        $statusCounts = ContactMessage::query()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status')
+            ->map(fn (mixed $value): int => (int) $value)
+            ->all();
+
+        return [
             'messages' => $messages,
             'filters' => ['status' => $status, 'q' => $search],
             'counts' => [
-                'new' => ContactMessage::query()->where('status', ContactMessage::STATUS_NEW)->count(),
+                'total' => array_sum($statusCounts),
+                'new' => $statusCounts[ContactMessage::STATUS_NEW] ?? 0,
+                'read' => $statusCounts[ContactMessage::STATUS_READ] ?? 0,
+                'replied' => $statusCounts[ContactMessage::STATUS_REPLIED] ?? 0,
+                'archived' => $statusCounts[ContactMessage::STATUS_ARCHIVED] ?? 0,
             ],
-        ]);
-    }
-
-    public function show(Request $request, ContactMessage $message): Response
-    {
-        return Inertia::render('admin/messages/show', [
-            'admin' => $request->user(),
-            'message' => [
-                'id' => $message->getKey(),
-                'name' => $message->name,
-                'email' => $message->email,
-                'subject' => $message->subject,
-                'message' => $message->message,
-                'status' => $message->status,
-                'read_at' => $message->read_at?->toIso8601String(),
-                'replied_at' => $message->replied_at?->toIso8601String(),
-                'created_at' => $message->created_at?->toIso8601String(),
-            ],
-        ]);
+        ];
     }
 
     public function markRead(ContactMessage $message): RedirectResponse

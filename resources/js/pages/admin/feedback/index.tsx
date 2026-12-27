@@ -1,7 +1,7 @@
 import {Link, router} from '@inertiajs/react';
-import {Star} from '@/components/icons';
+import {CheckCircle2, CircleAlert, Message01, Search, Star, Trash2, Wrench} from '@/components/icons';
 import {useState, type FormEvent} from 'react';
-import {Button} from '@/components/ui/button';
+import {AdminButton, AdminEmptyState, AdminPageHeader, AdminPagination, IdentityCell, MiniBars, RowActions, SectionCard, SummaryCard, SummaryStrip} from '@/components/admin/admin-ui';
 import {Input} from '@/components/ui/input';
 import {SelectField} from '@/components/ui/select-field';
 import {AdminLayout} from '@/layouts/admin-layout';
@@ -60,76 +60,79 @@ export default function FeedbackIndex({admin, feedback, tools, filters, summary}
     const hasFilters = filters.tool !== '' || filters.rating !== '' || filters.q !== '';
     const toolLabels = Object.fromEntries(tools.map(tool => [tool.value, tool.label]));
     const positive = (summary.distribution['4'] ?? 0) + (summary.distribution['5'] ?? 0);
+    const critical = (summary.distribution['1'] ?? 0) + (summary.distribution['2'] ?? 0);
     const positiveShare = summary.total > 0 ? Math.round((positive / summary.total) * 100) : 0;
+    const criticalShare = summary.total > 0 ? Math.round((critical / summary.total) * 100) : 0;
 
     return <AdminLayout admin={admin} title="Feedback">
-        <h1 className="text-2xl font-bold text-brand-heading">Feedback</h1>
-        <p className="mt-1 text-sm text-slate-600">Ratings and comments submitted from completed PDF tools. Comments are optional.</p>
+        <AdminPageHeader title="Feedback" description="Ratings and comments submitted from completed PDF tools. Comments are optional."/>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <section className="rounded-xl border bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total responses</p>
-                <p className="mt-1 text-2xl font-bold text-brand-strong">{summary.total}</p>
-            </section>
-            <section className="rounded-xl border bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Average rating</p>
-                <p className="mt-1 flex items-center gap-2 text-2xl font-bold text-brand-strong">{summary.average.toFixed(1)}<Star aria-hidden="true" size={18} className="fill-brand-accent text-brand-accent"/></p>
-            </section>
-            <section className="rounded-xl border bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">4 or 5 stars</p>
-                <p className="mt-1 text-2xl font-bold text-brand-strong">{positiveShare}%</p>
-            </section>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-4 rounded-xl border bg-white p-4 lg:flex-row lg:items-end">
-            <form onSubmit={search} className="flex min-w-0 flex-1 items-end gap-2">
-                <label htmlFor="feedback-search" className="sr-only">Search comments</label>
-                <Input id="feedback-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search comments"/>
-                <Button type="submit" variant="outline">Search</Button>
-            </form>
-            <div className="w-full shrink-0 lg:w-56">
-                <SelectField id="feedback-tool" label="Tool" value={filters.tool || 'all'} onValueChange={value => applyFilters({tool: value === 'all' ? '' : value})} options={[{value: 'all', label: 'All tools'}, ...tools]}/>
+        <SectionCard
+            className="mt-4"
+            headingId="feedback-table-heading"
+            title="Tool feedback"
+            description={`${feedback.total} ${feedback.total === 1 ? 'response' : 'responses'} matching the current view`}
+            actions={feedback.total > 0 && <span className="text-[11px] text-[var(--admin-text-muted)]">Showing {feedback.from ?? 0}–{feedback.to ?? 0}</span>}
+        >
+            <div className="p-3 sm:p-4">
+                <SummaryStrip>
+                    <SummaryCard label="Total responses" value={summary.total.toLocaleString()} note="From completed PDF tools" icon={Message01} tone="blue"/>
+                    <SummaryCard label="Average rating" value={summary.average.toFixed(1)} note="Out of 5 stars" icon={Star} tone="amber" visual={<MiniBars values={[1, 2, 3, 4, 5].map(value => summary.distribution[String(value)] ?? 0)} tone="amber"/>}/>
+                    <SummaryCard label="4 or 5 stars" value={`${positiveShare}%`} note={`${positive.toLocaleString()} positive ratings`} icon={CheckCircle2} tone="green"/>
+                    <SummaryCard label="1 or 2 stars" value={`${criticalShare}%`} note={`${critical.toLocaleString()} low ratings`} icon={CircleAlert} tone={critical > 0 ? 'red' : 'neutral'}/>
+                </SummaryStrip>
             </div>
-            <div className="w-full shrink-0 lg:w-44">
-                <SelectField id="feedback-rating" label="Rating" value={filters.rating === '' ? 'all' : String(filters.rating)} onValueChange={value => applyFilters({rating: value === 'all' ? '' : Number(value)})} options={[{value: 'all', label: 'All ratings'}, ...['5', '4', '3', '2', '1'].map(value => ({value, label: `${value} stars`}))]}/>
-            </div>
-        </div>
 
-        <div className="mt-6 overflow-x-auto rounded-xl border bg-white">
-            <table className="w-full min-w-[48rem] text-left text-sm">
-                <thead className="border-b bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th className="px-4 py-3">Tool</th>
-                        <th className="px-4 py-3">Rating</th>
-                        <th className="px-4 py-3">Comment</th>
-                        <th className="px-4 py-3">Received</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {feedback.data.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-slate-500">{hasFilters ? <>No feedback matches these filters. <Link href="/admin/feedback" className="font-semibold text-[var(--link)] underline underline-offset-2">Clear filters</Link></> : 'No feedback yet. Ratings submitted from completed tools will appear here.'}</td></tr>}
-                    {feedback.data.map(item => <tr key={item.id} className="border-b last:border-0">
-                        <td className="px-4 py-3"><span className="font-semibold text-brand-strong">{toolLabels[item.tool] ?? item.tool}</span><p className="mt-0.5 text-xs text-slate-500">{item.tool}</p></td>
-                        <td className="px-4 py-3">
-                            <span className="inline-flex items-center gap-0.5" aria-label={`${item.rating} out of 5 stars`}>
-                                {[1, 2, 3, 4, 5].map(value => <Star key={value} aria-hidden="true" size={14} className={value <= item.rating ? 'fill-brand-accent text-brand-accent' : 'text-slate-300'}/>)}
-                            </span>
-                        </td>
-                        <td className="max-w-md px-4 py-3 text-slate-700">{item.comment ? <span className="break-words">{item.comment}</span> : <span className="text-slate-400">No comment</span>}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">{item.created_at ? dateTime.format(new Date(item.created_at)) : '—'}</td>
-                        <td className="px-4 py-3 text-right"><Button type="button" variant="outline" size="sm" onClick={() => destroy(item)}>Remove</Button></td>
-                    </tr>)}
-                </tbody>
-            </table>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
-            <p>{feedback.total === 0 ? 'No feedback' : `Showing ${feedback.from ?? 0}–${feedback.to ?? 0} of ${feedback.total}`}</p>
-            <div className="flex flex-wrap gap-1">
-                {feedback.links.map((link, index) => link.url
-                    ? <Link key={`${link.label}-${index}`} href={link.url} preserveScroll className={`rounded-lg border px-3 py-1.5 ${link.active ? 'border-brand-secondary bg-brand-secondary text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`} dangerouslySetInnerHTML={{__html: link.label}}/>
-                    : <span key={`${link.label}-${index}`} className="rounded-lg border px-3 py-1.5 text-slate-400" dangerouslySetInnerHTML={{__html: link.label}}/>)}
+            <div className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 py-2.5 sm:px-4">
+                <form onSubmit={search} className="flex min-w-0 flex-1 basis-56 items-center gap-2 sm:max-w-sm">
+                    <label htmlFor="feedback-search" className="sr-only">Search comments</label>
+                    <span className="relative min-w-0 flex-1">
+                        <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-text-muted)]"/>
+                        <Input id="feedback-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search comments" className="h-9 min-h-0 py-1.5 pl-8 text-[13px]"/>
+                    </span>
+                    <AdminButton type="submit" variant="outline">Search</AdminButton>
+                </form>
+                <SelectField ariaLabel="Tool" value={filters.tool || 'all'} onValueChange={value => applyFilters({tool: value === 'all' ? '' : value})} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[9.5rem] shrink-0" options={[{value: 'all', label: 'All tools'}, ...tools]}/>
+                <SelectField ariaLabel="Rating" value={filters.rating === '' ? 'all' : String(filters.rating)} onValueChange={value => applyFilters({rating: value === 'all' ? '' : Number(value)})} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[7.5rem] shrink-0" options={[{value: 'all', label: 'All ratings'}, ...['5', '4', '3', '2', '1'].map(value => ({value, label: `${value} stars`}))]}/>
             </div>
-        </div>
+
+            {feedback.data.length === 0
+                ? <AdminEmptyState
+                    icon={Message01}
+                    title={hasFilters ? 'No feedback matches these filters.' : 'No feedback yet.'}
+                    description={hasFilters ? 'Clear the filters to see all feedback.' : 'Ratings submitted from completed tools will appear here.'}
+                    action={hasFilters ? <Link href="/admin/feedback" className="text-xs font-medium text-[var(--admin-accent)] hover:underline">Clear filters</Link> : undefined}
+                />
+                : <div className="admin-table-scroll">
+                    <table className="admin-table min-w-[54rem] text-left">
+                        <thead>
+                            <tr>
+                                <th>Tool</th>
+                                <th>Rating</th>
+                                <th>Comment</th>
+                                <th>Received</th>
+                                <th className="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>{feedback.data.map(item => <tr key={item.id}>
+                            <th scope="row" className="max-w-56">
+                                <IdentityCell name={toolLabels[item.tool] ?? item.tool} meta={item.tool} icon={Wrench} tone="blue"/>
+                            </th>
+                            <td>
+                                <span className="inline-flex items-center gap-0.5" aria-label={`${item.rating} out of 5 stars`}>
+                                    {[1, 2, 3, 4, 5].map(value => <Star key={value} aria-hidden="true" size={13} className={value <= item.rating ? 'fill-[var(--admin-chart-warning)] text-[var(--admin-chart-warning)]' : 'text-[var(--admin-text-faint)]'}/>)}
+                                </span>
+                            </td>
+                            <td className="max-w-lg">{item.comment ? <span className="line-clamp-2 text-xs leading-5 text-[var(--admin-text-secondary)]">{item.comment}</span> : <span className="text-xs italic text-[var(--admin-text-faint)]">No comment</span>}</td>
+                            <td className="whitespace-nowrap text-xs text-[var(--admin-text-muted)]">{item.created_at ? dateTime.format(new Date(item.created_at)) : '—'}</td>
+                            <td className="text-right">
+                                <RowActions label={`Actions for ${toolLabels[item.tool] ?? item.tool} feedback`} actions={[{label: 'Remove feedback', icon: Trash2, tone: 'danger', onClick: () => destroy(item)}]}/>
+                            </td>
+                        </tr>)}</tbody>
+                    </table>
+                </div>}
+
+            <AdminPagination label="Feedback pagination" links={feedback.links} summary={feedback.total === 0 ? 'No feedback' : `Showing ${feedback.from ?? 0}–${feedback.to ?? 0} of ${feedback.total}`}/>
+        </SectionCard>
     </AdminLayout>;
 }

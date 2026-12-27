@@ -20,6 +20,10 @@ it('allows administrators to list users with private safe paginated props', func
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/users/index')
             ->has('users.data', 2)
+            ->where('summary.total', 2)
+            ->where('summary.verified', 2)
+            ->where('summary.pro', 0)
+            ->where('summary.admins', 1)
             ->where('users.per_page', 20)
             ->where('users.data.0.id', $user->id)
             ->where('users.data.0.name', 'Amina Example')

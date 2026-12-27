@@ -2,7 +2,8 @@ import {Link, useForm, usePage} from '@inertiajs/react';
 import {ExternalLink} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {MarkdownEditor} from '@/components/admin/markdown-editor';
-import {Button} from '@/components/ui/button';
+import {AdminButton, AdminNotice, AdminPageHeader, SectionCard} from '@/components/admin/admin-ui';
+import {StatusBadge, type StatusTone} from '@/components/admin/status-badge';
 import {Field} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {SelectField} from '@/components/ui/select-field';
@@ -64,6 +65,13 @@ const statuses: {value: ContentStatusValue; label: string}[] = [
     {value: 'scheduled', label: 'Scheduled'},
     {value: 'archived', label: 'Archived'},
 ];
+
+const statusTones: Record<ContentStatusValue, StatusTone> = {
+    draft: 'slate',
+    published: 'green',
+    scheduled: 'amber',
+    archived: 'rose',
+};
 
 const dateTime = new Intl.DateTimeFormat('en', {dateStyle: 'medium', timeStyle: 'short'});
 const formatDate = (value: string | null | undefined) => value ? dateTime.format(new Date(value)) : null;
@@ -198,90 +206,86 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
     const updatedAt = formatDate(record?.updated_at);
     const currentImage = imagePreview ?? (!form.data.remove_featured_image ? record?.featured_image_url : null);
     const saveLabel = mode === 'create' ? 'Save' : 'Save changes';
+    const statusLabel = statuses.find(item => item.value === form.data.status)?.label ?? form.data.status;
 
     return <AdminLayout admin={admin} title={`${mode === 'create' ? 'Create' : 'Edit'} ${config.label}`}>
-        <nav aria-label="Breadcrumb" className="text-sm text-slate-500"><Link href={config.base} className="hover:text-slate-800">{config.plural}</Link> <span aria-hidden="true">/</span> <span aria-current="page">{mode === 'create' ? 'Create' : 'Edit'}</span></nav>
+        <div className="mx-auto w-full max-w-5xl">
+        <AdminPageHeader
+            title={mode === 'create' ? `Create ${config.label.toLowerCase()}` : `Edit ${config.label.toLowerCase()}`}
+            description={mode === 'create' ? `Write a new ${config.label.toLowerCase()}, then save it as a draft or publish it.` : 'Update content, search metadata, and publishing settings.'}
+            actions={<>
+                {mode === 'edit' && record && <AdminButton asChild variant="outline"><Link href={`${config.base}/${record.id}/preview`}><ExternalLink aria-hidden="true" size={15}/>Preview</Link></AdminButton>}
+                <AdminButton asChild variant="outline"><Link href={config.base}>Cancel</Link></AdminButton>
+                <AdminButton type="submit" form="content-form" disabled={form.processing}>{form.processing ? 'Saving…' : saveLabel}</AdminButton>
+            </>}
+        />
 
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <h1 className="text-2xl font-bold text-brand-heading">{mode === 'create' ? `Create ${config.label.toLowerCase()}` : `Edit ${config.label.toLowerCase()}`}</h1>
-                <p className="mt-1 text-sm text-slate-600">{mode === 'create' ? `Write a new ${config.label.toLowerCase()}, then save it as a draft or publish it.` : `Update content, search metadata, and publishing settings.`}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-                {mode === 'edit' && record && <Button asChild variant="outline"><Link href={`${config.base}/${record.id}/preview`}><ExternalLink aria-hidden="true" size={16}/>Preview</Link></Button>}
-                <Button asChild variant="outline"><Link href={config.base}>Cancel</Link></Button>
-                <Button type="submit" form="content-form" disabled={form.processing}>{form.processing ? 'Saving…' : saveLabel}</Button>
-            </div>
-        </div>
+        <AdminNotice status={status} error={hasErrors ? 'Please fix the highlighted fields and try again.' : null} className="mt-4"/>
 
-        {status && <p role="status" className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{status}</p>}
-        {hasErrors && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">Please fix the highlighted fields and try again.</p>}
-
-        <form id="content-form" onSubmit={event => { event.preventDefault(); submit(); }} className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="space-y-6">
-                <section aria-labelledby="content-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="content-heading" className="text-lg font-bold text-brand-heading">Content</h2>
-                    <div className="mt-4 grid gap-5">
+        <form id="content-form" onSubmit={event => { event.preventDefault(); submit(); }} className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid gap-3">
+                <SectionCard headingId="content-heading" title="Content" description="The title, URL, summary, and body visitors will see." bodyClassName="p-4 sm:p-5">
+                    <div className="grid gap-4">
                         <Field label="Title" htmlFor="content-title" error={form.errors.title}><Input id="content-title" value={form.data.title} onChange={event => updateTitle(event.target.value)} required maxLength={180} placeholder="A clear, descriptive title"/></Field>
                         <Field label="Slug" htmlFor="content-slug" error={form.errors.slug} hint={`Public URL: ${config.publicPath}/${form.data.slug || 'your-slug'}`}><Input id="content-slug" value={form.data.slug} onChange={event => { setSlugTouched(true); form.setData('slug', event.target.value); }} required maxLength={180} placeholder="your-slug"/></Field>
-                        <Field label="Excerpt" htmlFor="content-excerpt" error={form.errors.excerpt} hint={`${form.data.excerpt.length}/300 · Used in listings and as a fallback description.`}><Textarea id="content-excerpt" value={form.data.excerpt} onChange={event => form.setData('excerpt', event.target.value)} rows={3} maxLength={300} placeholder="A short summary of this content"/></Field>
+                        <Field label="Excerpt" htmlFor="content-excerpt" error={form.errors.excerpt} hint={`${form.data.excerpt.length}/300 · Used in listings and as a fallback description.`}><Textarea id="content-excerpt" value={form.data.excerpt} onChange={event => form.setData('excerpt', event.target.value)} rows={3} maxLength={300} placeholder="A short summary of this content" className="min-h-0 text-[13px]"/></Field>
                         <MarkdownEditor id="content-body" value={form.data.body} onChange={value => form.setData('body', value)} error={form.errors.body}/>
                     </div>
-                </section>
+                </SectionCard>
 
-                <section aria-labelledby="seo-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="seo-heading" className="text-lg font-bold text-brand-heading">Search appearance</h2>
-                    <div className="mt-4 grid gap-5">
+                <SectionCard headingId="seo-heading" title="Search appearance" description="Control how this page is titled and described in search results." bodyClassName="p-4 sm:p-5">
+                    <div className="grid gap-4">
                         <Field label="SEO title" htmlFor="content-seo-title" error={form.errors.seo_title} hint={`${form.data.seo_title.length}/180 · Falls back to the title.`}><Input id="content-seo-title" value={form.data.seo_title} onChange={event => form.setData('seo_title', event.target.value)} maxLength={180} placeholder="Title shown in search results"/></Field>
-                        <Field label="SEO description" htmlFor="content-seo-description" error={form.errors.seo_description} hint={`${form.data.seo_description.length}/320 · Falls back to the excerpt.`}><Textarea id="content-seo-description" value={form.data.seo_description} onChange={event => form.setData('seo_description', event.target.value)} rows={3} maxLength={320} placeholder="Description shown in search results"/></Field>
-                        <div className="rounded-lg border bg-slate-50 p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Search preview</p>
-                            <p className="mt-3 truncate text-xs text-emerald-800">{host}{config.publicPath}/{form.data.slug || 'your-slug'}</p>
-                            <p className="mt-1 truncate text-lg font-medium text-[#1a0dab]">{form.data.seo_title || form.data.title || 'Title'}</p>
-                            <p className="mt-1 line-clamp-2 text-sm text-slate-600">{form.data.seo_description || form.data.excerpt || 'Add an excerpt or SEO description to control how this page appears in search results.'}</p>
+                        <Field label="SEO description" htmlFor="content-seo-description" error={form.errors.seo_description} hint={`${form.data.seo_description.length}/320 · Falls back to the excerpt.`}><Textarea id="content-seo-description" value={form.data.seo_description} onChange={event => form.setData('seo_description', event.target.value)} rows={3} maxLength={320} placeholder="Description shown in search results" className="min-h-0 text-[13px]"/></Field>
+                        <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-4">
+                            <p className="text-[11px] font-semibold text-[var(--admin-text-muted)]">Search preview</p>
+                            <p className="mt-2.5 truncate text-[11px] text-[var(--admin-chart-success)]">{host}{config.publicPath}/{form.data.slug || 'your-slug'}</p>
+                            <p className="mt-1 truncate text-base font-medium text-[var(--admin-accent)]">{form.data.seo_title || form.data.title || 'Title'}</p>
+                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--admin-text-secondary)]">{form.data.seo_description || form.data.excerpt || 'Add an excerpt or SEO description to control how this page appears in search results.'}</p>
                         </div>
                     </div>
-                </section>
+                </SectionCard>
             </div>
 
-            <aside className="space-y-6 xl:sticky xl:top-20 xl:self-start">
-                <section aria-labelledby="publishing-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="publishing-heading" className="text-lg font-bold text-brand-heading">Publishing</h2>
-                    <div className="mt-4 grid gap-4">
-                        <SelectField id="content-status" label="Status" value={form.data.status} onValueChange={value => form.setData('status', value as ContentStatusValue)} options={statuses} error={form.errors.status}/>
-                        {kind === 'article' && <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                            <input type="checkbox" checked={form.data.featured} onChange={event => form.setData('featured', event.target.checked)} className="mt-0.5 size-4 rounded border-slate-300 accent-brand-secondary"/>
-                            <span className="text-sm">
-                                <span className="block font-semibold text-slate-700">Feature on blog</span>
-                                <span className="block text-xs leading-5 text-slate-500">Featured articles appear in the Featured guides row at the top of /blog.</span>
+            <aside className="grid gap-3 xl:sticky xl:top-[4.25rem] xl:self-start">
+                <SectionCard headingId="publishing-heading" title="Publishing" actions={<StatusBadge tone={statusTones[form.data.status]} dot>{statusLabel}</StatusBadge>} bodyClassName="p-4">
+                    <div className="grid gap-4">
+                        <SelectField id="content-status" label="Status" value={form.data.status} onValueChange={value => form.setData('status', value as ContentStatusValue)} options={statuses} error={form.errors.status} triggerClassName="h-10 min-h-0 py-1.5 text-[13px]"/>
+                        {kind === 'article' && <label className="flex items-start gap-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3">
+                            <input type="checkbox" checked={form.data.featured} onChange={event => form.setData('featured', event.target.checked)} className="mt-0.5 size-4 rounded accent-[var(--admin-accent)]"/>
+                            <span className="text-xs">
+                                <span className="block font-semibold text-[var(--admin-text)]">Feature on blog</span>
+                                <span className="mt-0.5 block leading-5 text-[var(--admin-text-muted)]">Appears in the Featured guides row at the top of /blog.</span>
                             </span>
                         </label>}
-                        {publishing && <Field label="Publish at" htmlFor="content-scheduled-at" error={form.errors.scheduled_at} hint="Uses your local time."><Input id="content-scheduled-at" type="datetime-local" value={form.data.scheduled_at} onChange={event => form.setData('scheduled_at', event.target.value)} required/></Field>}
-                        <p className="text-xs text-slate-500">{publishedAt ? `Published ${publishedAt}` : publishing ? 'Scheduled content stays private until the publish time.' : 'Drafts are only visible to administrators.'}</p>
-                        {updatedAt && <p className="text-xs text-slate-500">Last updated {updatedAt}</p>}
-                        <div className="flex flex-wrap gap-2 border-t pt-4">
-                            <Button variant="outline" onClick={() => submit('published')} disabled={form.processing}>Publish now</Button>
-                            <Button variant="outline" onClick={() => submit('draft')} disabled={form.processing}>Save as draft</Button>
+                        {publishing && <Field label="Publish at" htmlFor="content-scheduled-at" error={form.errors.scheduled_at} hint="Uses your local time."><Input id="content-scheduled-at" type="datetime-local" value={form.data.scheduled_at} onChange={event => form.setData('scheduled_at', event.target.value)} required className="h-10 min-h-0 py-1.5 text-[13px]"/></Field>}
+                        <div className="grid gap-1 text-[11px] leading-4 text-[var(--admin-text-muted)]">
+                            <p>{publishedAt ? `Published ${publishedAt}` : publishing ? 'Scheduled content stays private until the publish time.' : 'Drafts are only visible to administrators.'}</p>
+                            {updatedAt && <p>Last updated {updatedAt}</p>}
+                        </div>
+                        <div className="flex flex-wrap gap-2 border-t border-[var(--admin-border)] pt-3">
+                            <AdminButton variant="outline" size="sm" onClick={() => submit('published')} disabled={form.processing}>Publish now</AdminButton>
+                            <AdminButton variant="outline" size="sm" onClick={() => submit('draft')} disabled={form.processing}>Save as draft</AdminButton>
                         </div>
                     </div>
-                </section>
+                </SectionCard>
 
-                <section aria-labelledby="details-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="details-heading" className="text-lg font-bold text-brand-heading">Details</h2>
-                    <div className="mt-4 grid gap-4">
-                        {kind === 'article' && <SelectField id="content-category" label="Category" value={form.data.category_id} onValueChange={value => form.setData('category_id', value)} options={[{value: 'none', label: 'No category'}, ...categories.map(category => ({value: String(category.id), label: category.name}))]} error={form.errors.category_id}/>}
-                        {kind === 'article' && <div className="grid gap-3 border-t pt-4">
-                            <p className="text-sm font-semibold text-slate-700">Featured image</p>
-                            {currentImage ? <img src={currentImage} alt="" className="aspect-video w-full rounded-lg border object-cover"/> : <div className="grid aspect-video place-items-center rounded-lg border border-dashed bg-slate-50 px-3 text-center text-xs text-slate-500">No image yet</div>}
-                            <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => updateImage(event.target.files?.[0] ?? null)} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-ink hover:file:bg-brand-secondary/10"/>
-                            <p className="text-xs leading-5 text-slate-500">JPEG, PNG or WebP. Recommended 1200 × 675. Max 4 MB.</p>
-                            {form.errors.featured_image && <p role="alert" className="text-sm font-medium text-rose-700">{form.errors.featured_image}</p>}
-                            {record?.featured_image_url && <label className="flex items-center gap-2 text-xs font-medium text-slate-600"><input type="checkbox" checked={form.data.remove_featured_image} onChange={event => toggleRemoveImage(event.target.checked)} className="size-4 rounded border-slate-300 accent-brand-secondary"/> Remove current image</label>}
+                <SectionCard headingId="details-heading" title="Details" bodyClassName="p-4">
+                    <div className="grid gap-4">
+                        {kind === 'article' && <SelectField id="content-category" label="Category" value={form.data.category_id} onValueChange={value => form.setData('category_id', value)} options={[{value: 'none', label: 'No category'}, ...categories.map(category => ({value: String(category.id), label: category.name}))]} error={form.errors.category_id} triggerClassName="h-10 min-h-0 py-1.5 text-[13px]"/>}
+                        {kind === 'article' && <div className="grid gap-2.5 border-t border-[var(--admin-border)] pt-3">
+                            <p className="text-[13px] font-semibold text-[var(--admin-text)]">Featured image</p>
+                            {currentImage ? <img src={currentImage} alt="" className="aspect-video w-full rounded-lg border border-[var(--admin-border)] object-cover"/> : <div className="grid aspect-video place-items-center rounded-lg border border-dashed border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 text-center text-[11px] text-[var(--admin-text-muted)]">No image yet</div>}
+                            <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => updateImage(event.target.files?.[0] ?? null)} className="block w-full text-xs text-[var(--admin-text-muted)] file:mr-2.5 file:rounded-md file:border-0 file:bg-[var(--admin-accent-soft)] file:px-2.5 file:py-1.5 file:text-xs file:font-medium file:text-[var(--admin-accent)]"/>
+                            <p className="text-[11px] leading-4 text-[var(--admin-text-muted)]">JPEG, PNG or WebP. Recommended 1200 × 675. Max 4 MB.</p>
+                            {form.errors.featured_image && <p role="alert" className="text-xs font-medium text-[var(--admin-tone-text)]" data-tone="red">{form.errors.featured_image}</p>}
+                            {record?.featured_image_url && <label className="flex items-center gap-2 text-[11px] font-medium text-[var(--admin-text-secondary)]"><input type="checkbox" checked={form.data.remove_featured_image} onChange={event => toggleRemoveImage(event.target.checked)} className="size-4 rounded accent-[var(--admin-accent)]"/> Remove current image</label>}
                         </div>}
-                        <Field label="Canonical URL" htmlFor="content-canonical-url" error={form.errors.canonical_url} hint="Optional. Leave blank to use the default URL."><Input id="content-canonical-url" type="url" value={form.data.canonical_url} onChange={event => form.setData('canonical_url', event.target.value)} maxLength={2048} placeholder="https://example.com/original"/></Field>
+                        <Field label="Canonical URL" htmlFor="content-canonical-url" error={form.errors.canonical_url} hint="Optional. Leave blank to use the default URL."><Input id="content-canonical-url" type="url" value={form.data.canonical_url} onChange={event => form.setData('canonical_url', event.target.value)} maxLength={2048} placeholder="https://example.com/original" className="h-10 min-h-0 py-1.5 text-[13px]"/></Field>
                     </div>
-                </section>
+                </SectionCard>
             </aside>
         </form>
+        </div>
     </AdminLayout>;
 }

@@ -1,9 +1,7 @@
 import {Form, Link} from '@inertiajs/react';
-import {Search, UserRound} from '@/components/icons';
-import {AdminPageHeader} from '@/components/admin/admin-page-header';
+import {BadgeCheck, Search, ShieldCheck, UserRound, Users} from '@/components/icons';
+import {AdminButton, AdminEmptyState, AdminPageHeader, AdminPagination, IdentityCell, SectionCard, SummaryCard, SummaryStrip} from '@/components/admin/admin-ui';
 import {StatusBadge} from '@/components/admin/status-badge';
-import {Button} from '@/components/ui/button';
-import {Field} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {SelectField} from '@/components/ui/select-field';
 import {AdminLayout} from '@/layouts/admin-layout';
@@ -32,73 +30,95 @@ type PaginatedUsers = {
 
 const displayDate = new Intl.DateTimeFormat('en', {dateStyle: 'medium'});
 
-const paginationLabel = (label: string) => label.replace('&laquo;', '‹').replace('&raquo;', '›');
-
-export default function UsersIndex({admin, users, filters}: {
+export default function UsersIndex({admin, users, filters, summary}: {
     admin: AdminIdentity;
     users: PaginatedUsers;
     filters: {search: string; verification: string; plan: string; sort: string};
+    summary: {total: number; verified: number; pro: number; admins: number};
 }) {
     const filtered = filters.search !== '' || filters.verification !== 'all' || filters.plan !== 'all' || filters.sort !== 'newest';
+    const unverified = Math.max(0, summary.total - summary.verified);
 
     return <AdminLayout admin={admin} title="Users">
-        <AdminPageHeader title="Users">Manage registered accounts, review verification status, and control administrative Pro access.</AdminPageHeader>
+        <AdminPageHeader title="Users" description="Manage registered accounts, review verification status, and control administrative Pro access."/>
 
-        <Form action="/admin/users" method="get" className="mt-6 grid gap-4 rounded-xl border bg-white p-4 md:grid-cols-2 xl:grid-cols-[minmax(16rem,1fr)_12rem_10rem_10rem_auto] xl:items-end">
-            <Field label="Search users" htmlFor="users-search">
-                <span className="relative">
-                    <Search aria-hidden="true" size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                    <Input id="users-search" name="search" type="search" maxLength={100} defaultValue={filters.search} placeholder="Name or email" className="pl-10"/>
-                </span>
-            </Field>
-            <SelectField label="Verification" name="verification" defaultValue={filters.verification} options={[
-                {value: 'all', label: 'All'},
-                {value: 'verified', label: 'Verified'},
-                {value: 'unverified', label: 'Unverified'},
-            ]}/>
-            <SelectField label="Plan" name="plan" defaultValue={filters.plan} options={[
-                {value: 'all', label: 'All'},
-                {value: 'free', label: 'Free'},
-                {value: 'pro', label: 'Pro'},
-            ]}/>
-            <SelectField label="Registration" name="sort" defaultValue={filters.sort} options={[
-                {value: 'newest', label: 'Newest first'},
-                {value: 'oldest', label: 'Oldest first'},
-            ]}/>
-            <div className="flex flex-wrap gap-2">
-                <Button type="submit">Apply filters</Button>
-                {filtered && <Button asChild variant="outline"><Link href="/admin/users">Reset</Link></Button>}
+        <SectionCard
+            className="mt-4"
+            headingId="users-table-heading"
+            title="Registered accounts"
+            description={`${users.total} ${users.total === 1 ? 'user' : 'users'} matching the current view`}
+            actions={users.total > 0 && <span className="text-[11px] text-[var(--admin-text-muted)]">Showing {users.from}–{users.to}</span>}
+        >
+            <div className="p-3 sm:p-4">
+                <SummaryStrip>
+                    <SummaryCard label="All users" value={summary.total.toLocaleString()} note="Registered accounts" icon={Users} tone="neutral"/>
+                    <SummaryCard label="Verified" value={summary.verified.toLocaleString()} note={`${unverified.toLocaleString()} awaiting verification`} icon={BadgeCheck} tone="green"/>
+                    <SummaryCard label="Pro access" value={summary.pro.toLocaleString()} note="Active administrative grants" icon={ShieldCheck} tone="violet"/>
+                    <SummaryCard label="Administrators" value={summary.admins.toLocaleString()} note="Can access this workspace" icon={UserRound} tone="blue"/>
+                </SummaryStrip>
             </div>
-        </Form>
 
-        <section aria-labelledby="users-table-heading" className="mt-6 overflow-hidden rounded-xl border bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-                <div><h2 id="users-table-heading" className="font-semibold text-brand-heading">Registered accounts</h2><p className="mt-1 text-sm text-slate-500">{users.total} {users.total === 1 ? 'user' : 'users'}</p></div>
-                {users.total > 0 && <p className="text-sm text-slate-500">Showing {users.from}–{users.to}</p>}
-            </div>
-            {users.data.length === 0 ? <div className="grid justify-items-center gap-3 px-5 py-14 text-center">
-                <UserRound aria-hidden="true" size={36} className="text-slate-300"/>
-                <p className="font-semibold text-slate-800">{filtered ? 'No users match your filters.' : 'No registered users yet.'}</p>
-                {filtered && <Link href="/admin/users" className="text-sm font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Reset filters</Link>}
-            </div> : <div className="overflow-x-auto">
-                <table className="w-full min-w-[54rem] text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">User</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Verification</th><th className="px-4 py-3">Plan</th><th className="px-4 py-3">Registered</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
-                    <tbody className="divide-y">{users.data.map(user => <tr key={user.id} className="align-middle">
-                        <th scope="row" className="max-w-64 px-5 py-4"><span className="block truncate font-semibold text-brand-strong" title={user.name}>{user.name}</span>{user.isAdmin && <span className="mt-1 block text-xs font-medium text-brand-ink">Administrator</span>}</th>
-                        <td className="max-w-72 px-4 py-4"><span className="block truncate text-slate-600" title={user.email}>{user.email}</span></td>
-                        <td className="px-4 py-4">{user.emailVerified ? <StatusBadge tone="green">Verified</StatusBadge> : <StatusBadge tone="amber">Unverified</StatusBadge>}</td>
-                        <td className="px-4 py-4">{user.effectivePlan === 'pro' ? <StatusBadge tone="blue">Pro</StatusBadge> : <StatusBadge tone="slate">Free</StatusBadge>}</td>
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-600">{user.createdAt ? displayDate.format(new Date(user.createdAt)) : 'Unavailable'}</td>
-                        <td className="px-5 py-4 text-right"><Link href={`/admin/users/${user.id}`} aria-label={`View user ${user.name}`} className="inline-flex min-h-10 items-center rounded-lg px-3 font-semibold text-brand-ink hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">View user</Link></td>
-                    </tr>)}</tbody>
-                </table>
-            </div>}
-            {users.last_page > 1 && <nav aria-label="User pagination" className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4">
-                <p className="text-sm text-slate-600">Page {users.current_page} of {users.last_page}</p>
-                <div className="flex flex-wrap gap-2">{users.links.map((link, index) => link.url
-                    ? <Link key={`${link.label}-${index}`} href={link.url} preserveScroll aria-current={link.active ? 'page' : undefined} className={`grid min-h-10 min-w-10 place-items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary ${link.active ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{paginationLabel(link.label)}</Link>
-                    : <span key={`${link.label}-${index}`} aria-disabled="true" className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-slate-200 px-3 text-sm text-slate-400">{paginationLabel(link.label)}</span> )}</div>
-            </nav>}
-        </section>
+            <Form action="/admin/users" method="get" className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 py-2.5 sm:px-4">
+                <div className="relative min-w-0 flex-1 basis-56 sm:max-w-72">
+                    <label htmlFor="users-search" className="sr-only">Search users</label>
+                    <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-text-muted)]"/>
+                    <Input id="users-search" name="search" type="search" maxLength={100} defaultValue={filters.search} placeholder="Name or email" className="h-9 min-h-0 py-1.5 pl-8 text-[13px]"/>
+                </div>
+                <SelectField ariaLabel="Verification" name="verification" defaultValue={filters.verification} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[8.5rem] shrink-0" options={[
+                    {value: 'all', label: 'All verification'},
+                    {value: 'verified', label: 'Verified'},
+                    {value: 'unverified', label: 'Unverified'},
+                ]}/>
+                <SelectField ariaLabel="Plan" name="plan" defaultValue={filters.plan} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[7.5rem] shrink-0" options={[
+                    {value: 'all', label: 'All plans'},
+                    {value: 'free', label: 'Free'},
+                    {value: 'pro', label: 'Pro'},
+                ]}/>
+                <SelectField ariaLabel="Registration order" name="sort" defaultValue={filters.sort} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[9rem] shrink-0" options={[
+                    {value: 'newest', label: 'Newest first'},
+                    {value: 'oldest', label: 'Oldest first'},
+                ]}/>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <AdminButton type="submit">Apply</AdminButton>
+                    {filtered && <AdminButton asChild variant="ghost"><Link href="/admin/users">Reset</Link></AdminButton>}
+                </div>
+            </Form>
+
+            {users.data.length === 0
+                ? <AdminEmptyState
+                    icon={UserRound}
+                    title={filtered ? 'No users match your filters.' : 'No registered users yet.'}
+                    description={filtered ? 'Adjust the search or clear the active filters.' : undefined}
+                    action={filtered ? <Link href="/admin/users" className="text-xs font-medium text-[var(--admin-accent)] hover:underline">Reset filters</Link> : undefined}
+                />
+                : <div className="admin-table-scroll">
+                    <table className="admin-table min-w-[56rem] text-left">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Verification</th>
+                                <th>Plan</th>
+                                <th>Registered</th>
+                                <th className="text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>{users.data.map(user => <tr key={user.id}>
+                            <th scope="row" className="max-w-72">
+                                <IdentityCell name={user.name} meta={user.email} href={`/admin/users/${user.id}`} tone={user.isAdmin ? 'violet' : 'neutral'}/>
+                            </th>
+                            <td>{user.isAdmin ? <StatusBadge tone="violet">Admin</StatusBadge> : <StatusBadge tone="slate">Member</StatusBadge>}</td>
+                            <td>{user.emailVerified ? <StatusBadge tone="green" dot>Verified</StatusBadge> : <StatusBadge tone="amber" dot>Unverified</StatusBadge>}</td>
+                            <td>{user.effectivePlan === 'pro' ? <StatusBadge tone="blue" dot>Pro</StatusBadge> : <StatusBadge tone="slate">Free</StatusBadge>}</td>
+                            <td className="whitespace-nowrap text-xs text-[var(--admin-text-muted)]">{user.createdAt ? displayDate.format(new Date(user.createdAt)) : 'Unavailable'}</td>
+                            <td className="text-right">
+                                <Link href={`/admin/users/${user.id}`} aria-label={`View user ${user.name}`} className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium text-[var(--admin-accent)] transition hover:bg-[var(--admin-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-focus)]">View</Link>
+                            </td>
+                        </tr>)}</tbody>
+                    </table>
+                </div>}
+
+            <AdminPagination label="User pagination" links={users.links} summary={users.total === 0 ? 'No users' : `Showing ${users.from ?? 0}–${users.to ?? 0} of ${users.total}`}/>
+        </SectionCard>
     </AdminLayout>;
 }

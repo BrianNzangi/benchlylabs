@@ -64,6 +64,22 @@ it('lists and filters advertisements with click counts', function () {
         ->where('filters.placement', 'category-inline'));
 });
 
+it('summarizes advertisements by mutually exclusive schedule state', function () {
+    Advertisement::factory()->create();
+    Advertisement::factory()->create(['starts_at' => now()->addDay()]);
+    Advertisement::factory()->create(['ends_at' => now()->subMinute()]);
+    Advertisement::factory()->create(['is_active' => false]);
+
+    $this->actingAs($this->admin)->get('/admin/ads')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/ads/index')
+            ->where('summary.total', 4)
+            ->where('summary.active', 1)
+            ->where('summary.scheduled', 1)
+            ->where('summary.expired', 1)
+            ->where('summary.inactive', 1));
+});
+
 it('creates an image advertisement with a randomized upload', function () {
     $this->actingAs($this->admin)->post('/admin/ads', imageAdPayload())->assertRedirect();
 

@@ -1,9 +1,8 @@
 import {Form} from '@inertiajs/react';
 import {CalendarDays, CircleAlert, Download, Gauge, ShieldCheck} from '@/components/icons';
 import {useEffect, useState, type ComponentProps} from 'react';
-import {AdminPageHeader} from '@/components/admin/admin-page-header';
+import {AdminButton, AdminEmptyState, AdminMeter, AdminPageHeader, MiniBars, SectionCard, SummaryStrip, type AdminTone} from '@/components/admin/admin-ui';
 import {MetricCard} from '@/components/admin/metric-card';
-import {Button} from '@/components/ui/button';
 import {Calendar} from '@/components/ui/calendar';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
@@ -35,15 +34,15 @@ const dateToIso = (date: Date): string => `${date.getFullYear()}-${String(date.g
 function DateField({label, name, value, disabled, onChange}: {label: string; name: string; value: Date; disabled: ComponentProps<typeof Calendar>['disabled']; onChange: (date: Date) => void}) {
     const [open, setOpen] = useState(false);
 
-    return <div className="grid gap-1.5 text-sm font-medium text-slate-700">
-        <span>{label}</span>
+    return <div className="grid gap-1">
+        <span className="text-[11px] font-medium text-[var(--admin-text-muted)]">{label}</span>
         <input type="hidden" name={name} value={dateToIso(value)}/>
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button type="button" variant="outline" aria-label={`${label}: ${displayDate.format(value)}`} className="justify-start font-normal">
-                    <CalendarDays aria-hidden="true" size={17} className="text-slate-500"/>
+                <AdminButton type="button" variant="outline" aria-label={`${label}: ${displayDate.format(value)}`} className="justify-start font-normal">
+                    <CalendarDays aria-hidden="true" size={15} className="text-[var(--admin-text-muted)]"/>
                     {displayDate.format(value)}
-                </Button>
+                </AdminButton>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-0">
                 <Calendar mode="single" required selected={value} defaultMonth={value} disabled={disabled} onSelect={date => {
@@ -59,6 +58,7 @@ function DateField({label, name, value, disabled, onChange}: {label: string; nam
 
 export default function Analytics({admin, filters, report, reportingTimezone, measurementStartedAt}: {admin: AdminIdentity; filters: {preset: string; start: string; end: string}; report: Report; reportingTimezone: string; measurementStartedAt: string}) {
     const maxTrend = Math.max(1, ...report.trend.map(day => day.succeeded + day.failed));
+    const maxCategory = Math.max(1, ...report.categories.map(category => category.operations));
     const hasActivity = report.kpis.successful_operations + report.kpis.failed_operations + report.outcomes.processing > 0;
     const [preset, setPreset] = useState(filters.preset);
     const [start, setStart] = useState(() => isoToDate(filters.start));
@@ -70,15 +70,17 @@ export default function Analytics({admin, filters, report, reportingTimezone, me
         setEnd(isoToDate(filters.end));
     }, [filters.preset, filters.start, filters.end]);
 
-    return <AdminLayout admin={admin} title="Analytics">
-        <AdminPageHeader title="Analytics">Server-verified operational evidence. Reporting uses {reportingTimezone} day boundaries and began on {measurementStartedAt}.</AdminPageHeader>
+    const successRateTone: AdminTone = report.kpis.success_rate === null ? 'neutral' : report.kpis.success_rate >= 95 ? 'green' : report.kpis.success_rate >= 85 ? 'amber' : 'red';
 
-        <Form action="/admin/analytics" method="get" className="mt-6 grid gap-4 rounded-xl border bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
-            <div className="grid gap-1.5 text-sm font-medium text-slate-700">
-                <span>Period</span>
+    return <AdminLayout admin={admin} title="Analytics">
+        <AdminPageHeader title="Analytics" description={`Server-verified operational evidence. Reporting uses ${reportingTimezone} day boundaries and began on ${measurementStartedAt}.`}/>
+
+        <Form action="/admin/analytics" method="get" className="admin-panel mt-4 flex flex-wrap items-end gap-3 p-3 sm:p-4">
+            <div className="grid gap-1">
+                <span className="text-[11px] font-medium text-[var(--admin-text-muted)]">Period</span>
                 <input type="hidden" name="preset" value={preset}/>
                 <Select value={preset} onValueChange={setPreset}>
-                    <SelectTrigger aria-label="Period"><SelectValue/></SelectTrigger>
+                    <SelectTrigger aria-label="Period" className="h-9 min-h-0 w-40 py-1.5 text-[13px]"><SelectValue/></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="today">Today</SelectItem>
                         <SelectItem value="7d">Last 7 days</SelectItem>
@@ -102,25 +104,104 @@ export default function Analytics({admin, filters, report, reportingTimezone, me
                 }
                 setPreset('custom');
             }}/>
-            <Button type="submit">Apply</Button>
+            <AdminButton type="submit">Apply</AdminButton>
         </Form>
 
-        <section aria-label="Key performance indicators" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard label="Successful operations" value={number.format(report.kpis.successful_operations)} note="Verified server completions" icon={ShieldCheck}/>
-            <MetricCard label="Failed operations" value={number.format(report.kpis.failed_operations)} note="Verified server processing failures" icon={CircleAlert}/>
-            <MetricCard label="Measured downloads" value={number.format(report.kpis.downloads)} note="First authorized response delivery per operation" icon={Download}/>
-            <MetricCard label="Success rate" value={report.kpis.success_rate === null ? 'Unavailable' : `${report.kpis.success_rate}%`} note="Successes ÷ completed successes and failures" icon={Gauge}/>
-        </section>
+        <SummaryStrip className="mt-3">
+            <MetricCard label="Successful operations" value={number.format(report.kpis.successful_operations)} note="Verified server completions" icon={ShieldCheck} tone="green" visual={<MiniBars values={report.trend.map(day => day.succeeded)} tone="green"/>}/>
+            <MetricCard label="Failed operations" value={number.format(report.kpis.failed_operations)} note="Verified server processing failures" icon={CircleAlert} tone="red" visual={<MiniBars values={report.trend.map(day => day.failed)} tone="red"/>}/>
+            <MetricCard label="Measured downloads" value={number.format(report.kpis.downloads)} note="First authorized response delivery" icon={Download} tone="blue"/>
+            <MetricCard label="Success rate" value={report.kpis.success_rate === null ? 'Unavailable' : `${report.kpis.success_rate}%`} note="Successes ÷ completed outcomes" icon={Gauge} tone={successRateTone}/>
+        </SummaryStrip>
 
-        {!hasActivity && <div className="mt-6 rounded-xl border border-dashed bg-white p-8 text-center"><h2 className="font-semibold text-brand-heading">No server operation activity in this period</h2><p className="mt-2 text-sm text-slate-600">This is different from metrics whose measurement is not configured.</p></div>}
+        {!hasActivity && <div className="admin-panel mt-3"><AdminEmptyState icon={Gauge} title="No server operation activity in this period" description="This is different from metrics whose measurement is not configured."/></div>}
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-2">
-            <section aria-labelledby="trend-heading" className="rounded-xl border bg-white p-5"><h2 id="trend-heading" className="font-semibold text-brand-heading">Operation trend</h2><p className="mt-1 text-sm text-slate-600">Daily verified successes and failures.</p><div className="mt-5 max-h-80 space-y-2 overflow-y-auto" role="img" aria-label="Daily operation outcomes; exact values are listed beside each bar">{report.trend.map(day => <div key={day.date} className="grid grid-cols-[6.5rem_minmax(0,1fr)_4rem] items-center gap-3 text-xs"><span className="tabular-nums text-slate-600">{day.date}</span><div className="flex h-3 overflow-hidden rounded-full bg-slate-100"><span className="bg-emerald-600" style={{width: `${day.succeeded / maxTrend * 100}%`}}/><span className="bg-rose-600" style={{width: `${day.failed / maxTrend * 100}%`}}/></div><span className="text-right tabular-nums text-slate-600">{day.succeeded} / {day.failed}</span></div>)}</div></section>
-            <section aria-labelledby="category-heading" className="rounded-xl border bg-white p-5"><h2 id="category-heading" className="font-semibold text-brand-heading">Category breakdown</h2><p className="mt-1 text-sm text-slate-600">Canonical ToolRegistry categories with measured operations.</p><div className="mt-5 space-y-3">{report.categories.length ? report.categories.map(category => <div key={category.key} className="flex items-center justify-between gap-4 border-b pb-3 last:border-0"><span className="text-sm font-medium text-slate-700">{category.name}</span><span className="tabular-nums text-sm font-semibold text-brand-strong">{number.format(category.operations)}</span></div>) : <p className="text-sm text-slate-500">No measured category activity.</p>}</div></section>
+        <div className="mt-3 grid gap-3 xl:grid-cols-2">
+            <SectionCard headingId="trend-heading" title="Operation trend" description="Daily verified successes and failures." bodyClassName="p-4 sm:p-5">
+                {report.trend.length === 0
+                    ? <p className="text-xs text-[var(--admin-text-muted)]">No daily activity in this period.</p>
+                    : <div className="max-h-80 space-y-2 overflow-y-auto pr-1" role="img" aria-label="Daily operation outcomes; exact values are listed beside each bar">
+                        {report.trend.map(day => {
+                            const total = day.succeeded + day.failed;
+                            const width = (total / maxTrend) * 100;
+
+                            return <div key={day.date} className="grid grid-cols-[5.5rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-[11px]">
+                                <span className="truncate tabular-nums text-[var(--admin-text-muted)]">{day.date}</span>
+                                <div className="h-2 overflow-hidden rounded-full bg-[var(--admin-border)]">
+                                    <div className="flex h-full overflow-hidden rounded-full" style={{width: `${width}%`}}>
+                                        {day.succeeded > 0 && <span style={{flexGrow: day.succeeded, backgroundColor: 'var(--admin-chart-success)'}}/>}
+                                        {day.failed > 0 && <span style={{flexGrow: day.failed, backgroundColor: 'var(--admin-chart-danger)'}}/>}
+                                    </div>
+                                </div>
+                                <span className="text-right tabular-nums text-[var(--admin-text-secondary)]">{number.format(day.succeeded)} / {number.format(day.failed)}</span>
+                            </div>;
+                        })}
+                    </div>}
+            </SectionCard>
+
+            <SectionCard headingId="category-heading" title="Category breakdown" description="Canonical ToolRegistry categories with measured operations." bodyClassName="p-4 sm:p-5">
+                {report.categories.length
+                    ? <div className="space-y-3">{report.categories.map(category => <div key={category.key} className="grid gap-1.5">
+                        <div className="flex items-center justify-between gap-3">
+                            <span className="truncate text-xs font-medium text-[var(--admin-text-secondary)]">{category.name}</span>
+                            <span className="shrink-0 text-xs font-semibold tabular-nums text-[var(--admin-text)]">{number.format(category.operations)}</span>
+                        </div>
+                        <AdminMeter value={category.operations} max={maxCategory} tone="blue"/>
+                    </div>)}</div>
+                    : <p className="text-xs text-[var(--admin-text-muted)]">No measured category activity.</p>}
+            </SectionCard>
         </div>
 
-        <section aria-labelledby="tools-heading" className="mt-6 overflow-hidden rounded-xl border bg-white"><div className="p-5"><h2 id="tools-heading" className="font-semibold text-brand-heading">Tool performance</h2><p className="mt-1 text-sm text-slate-600">Ordered by measured server operations; ties use tool name.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[46rem] text-left text-sm"><thead className="border-y bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Tool</th><th className="px-4 py-3">Category</th><th className="px-4 py-3 text-right">Starts</th><th className="px-4 py-3 text-right">Succeeded</th><th className="px-4 py-3 text-right">Failed</th><th className="px-4 py-3 text-right">Success rate</th><th className="px-5 py-3 text-right">Downloads</th></tr></thead><tbody className="divide-y">{report.tools.map(tool => <tr key={tool.key}><th scope="row" className="px-5 py-3 font-medium text-brand-strong">{tool.name}</th><td className="px-4 py-3 text-slate-600">{tool.category}</td><td className="px-4 py-3 text-right tabular-nums">{tool.starts}</td><td className="px-4 py-3 text-right tabular-nums">{tool.successes}</td><td className="px-4 py-3 text-right tabular-nums">{tool.failures}</td><td className="px-4 py-3 text-right tabular-nums">{tool.success_rate === null ? '—' : `${tool.success_rate}%`}</td><td className="px-5 py-3 text-right tabular-nums">{tool.downloads}</td></tr>)}</tbody></table></div></section>
+        <SectionCard className="mt-3" headingId="tools-heading" title="Tool performance" description="Ordered by measured server operations; ties use tool name.">
+            <div className="admin-table-scroll">
+                <table className="admin-table min-w-[50rem] text-left">
+                    <thead>
+                        <tr>
+                            <th>Tool</th>
+                            <th>Category</th>
+                            <th className="text-right">Starts</th>
+                            <th className="text-right">Succeeded</th>
+                            <th className="text-right">Failed</th>
+                            <th className="text-right">Success rate</th>
+                            <th className="text-right">Downloads</th>
+                        </tr>
+                    </thead>
+                    <tbody>{report.tools.map(tool => {
+                        const tone: AdminTone = tool.success_rate === null ? 'neutral' : tool.success_rate >= 95 ? 'green' : tool.success_rate >= 85 ? 'amber' : 'red';
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-2"><section className="rounded-xl border bg-white p-5"><h2 className="font-semibold text-brand-heading">Operational health</h2><dl className="mt-4 grid gap-3 text-sm"><div className="flex justify-between gap-4"><dt className="text-slate-600">Average processing duration</dt><dd className="font-semibold tabular-nums">{report.operational_health.average_duration_ms === null ? 'No measured duration' : `${number.format(report.operational_health.average_duration_ms)} ms`}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-600">Processing over 15 minutes</dt><dd className="font-semibold tabular-nums">{report.operational_health.stale_processing}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-600">Cleanup</dt><dd className="text-right font-medium text-amber-700">Unavailable</dd></div></dl></section><section className="rounded-xl border bg-white p-5"><h2 className="font-semibold text-brand-heading">Unavailable measurements</h2><ul className="mt-4 space-y-2 text-sm text-slate-600">{Object.entries(report.availability).map(([key, value]) => <li key={key} className="flex gap-2"><CircleAlert aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-amber-600"/><span><span className="font-medium text-slate-800">{key.replaceAll('_', ' ')}</span> — {value}</span></li>)}</ul></section></div>
+                        return <tr key={tool.key}>
+                            <th scope="row" className="font-medium">{tool.name}</th>
+                            <td><span className="text-xs text-[var(--admin-text-muted)]">{tool.category}</span></td>
+                            <td className="text-right tabular-nums">{number.format(tool.starts)}</td>
+                            <td className="text-right tabular-nums">{number.format(tool.successes)}</td>
+                            <td className="text-right tabular-nums">{number.format(tool.failures)}</td>
+                            <td>
+                                <div className="flex items-center justify-end gap-2">
+                                    <AdminMeter value={tool.success_rate ?? 0} tone={tone} className="hidden w-12 sm:block"/>
+                                    <span className="w-10 text-right tabular-nums text-[var(--admin-text-secondary)]">{tool.success_rate === null ? '—' : `${tool.success_rate}%`}</span>
+                                </div>
+                            </td>
+                            <td className="text-right tabular-nums">{number.format(tool.downloads)}</td>
+                        </tr>;
+                    })}</tbody>
+                </table>
+            </div>
+        </SectionCard>
+
+        <div className="mt-3 grid gap-3 xl:grid-cols-2">
+            <SectionCard title="Operational health" bodyClassName="p-4 sm:p-5">
+                <dl className="grid gap-0 text-xs">
+                    <div className="flex items-center justify-between gap-4 border-b border-[var(--admin-border)] py-2.5 first:pt-0"><dt className="text-[var(--admin-text-muted)]">Average processing duration</dt><dd className="font-medium tabular-nums text-[var(--admin-text)]">{report.operational_health.average_duration_ms === null ? 'No measured duration' : `${number.format(report.operational_health.average_duration_ms)} ms`}</dd></div>
+                    <div className="flex items-center justify-between gap-4 border-b border-[var(--admin-border)] py-2.5"><dt className="text-[var(--admin-text-muted)]">Processing over 15 minutes</dt><dd className="font-medium tabular-nums text-[var(--admin-text)]">{report.operational_health.stale_processing}</dd></div>
+                    <div className="flex items-center justify-between gap-4 py-2.5 last:pb-0"><dt className="text-[var(--admin-text-muted)]">Cleanup</dt><dd data-tone="amber" className="font-medium text-[var(--admin-tone-text)]">Unavailable</dd></div>
+                </dl>
+            </SectionCard>
+            <SectionCard title="Unavailable measurements" bodyClassName="p-4 sm:p-5">
+                <ul className="space-y-2 text-xs leading-5 text-[var(--admin-text-muted)]">{Object.entries(report.availability).map(([key, value]) => <li key={key} className="flex gap-2">
+                    <CircleAlert aria-hidden="true" size={15} className="mt-0.5 shrink-0 text-[var(--admin-chart-warning)]"/>
+                    <span><span className="font-medium text-[var(--admin-text-secondary)]">{key.replaceAll('_', ' ')}</span> — {value}</span>
+                </li>)}</ul>
+            </SectionCard>
+        </div>
     </AdminLayout>;
 }

@@ -1,10 +1,7 @@
 import {Form, Link, router} from '@inertiajs/react';
-import {Archive, ExternalLink, Eye, FilePenLine, FileText, Image as ImageIcon, Pencil, Search, Send} from '@/components/icons';
-import {ActionIcon} from '@/components/admin/action-icon';
-import {AdminPageHeader} from '@/components/admin/admin-page-header';
+import {Archive, CheckCircle2, Clock3, ExternalLink, Eye, FilePenLine, FileText, Pencil, Plus, Search, Send} from '@/components/icons';
+import {AdminButton, AdminEmptyState, AdminPageHeader, AdminPagination, RowActions, SectionCard, SummaryCard, SummaryStrip} from '@/components/admin/admin-ui';
 import {StatusBadge, type StatusTone} from '@/components/admin/status-badge';
-import {Button} from '@/components/ui/button';
-import {Field} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {SelectField} from '@/components/ui/select-field';
 import {AdminLayout} from '@/layouts/admin-layout';
@@ -37,6 +34,7 @@ type PaginatedArticles = {
     links: PaginationLink[];
 };
 type Filters = {search: string; category: string; status: string; sort: string; perPage: number};
+type Summary = {total: number; published: number; draft: number; scheduled: number; archived: number};
 
 const statusTones: Record<ArticleStatus, StatusTone> = {
     published: 'green',
@@ -45,122 +43,123 @@ const statusTones: Record<ArticleStatus, StatusTone> = {
     archived: 'rose',
 };
 
-const paginationLabel = (label: string) => label.replace('&laquo;', '‹').replace('&raquo;', '›');
-
-function EmptyState({filtered}: {filtered: boolean}) {
-    return <div className="grid justify-items-center gap-3 px-5 py-14 text-center">
-        <FileText aria-hidden="true" size={36} className="text-slate-300"/>
-        <p className="font-semibold text-slate-800">{filtered ? 'No articles match your filters.' : 'No articles yet.'}</p>
-        {filtered
-            ? <Link href="/admin/content/articles" className="text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">Reset filters</Link>
-            : <Link href="/admin/content/articles/create" className="text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">Create your first article</Link>}
-    </div>;
-}
-
-export default function Articles({admin, articles, categories, filters, statuses}: {
+export default function Articles({admin, articles, categories, filters, statuses, summary}: {
     admin: AdminIdentity;
     articles: PaginatedArticles;
     categories: {id: number; name: string}[];
     filters: Filters;
     statuses: {value: string; label: string}[];
+    summary: Summary;
 }) {
     const filtered = filters.search !== '' || filters.category !== 'all' || filters.status !== 'all' || filters.sort !== 'updated' || filters.perPage !== 20;
 
     return <AdminLayout admin={admin} title="Articles">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-            <AdminPageHeader title="Articles">Create and manage guides, tutorials, and educational content.</AdminPageHeader>
-            <Button asChild><Link href="/admin/content/articles/create">New article</Link></Button>
-        </div>
+        <AdminPageHeader
+            title="Articles"
+            description="Create and manage guides, tutorials, and educational content."
+            actions={<AdminButton asChild><Link href="/admin/content/articles/create"><Plus aria-hidden="true" size={15}/>New article</Link></AdminButton>}
+        />
 
-        <Form action="/admin/content/articles" method="get" className="mt-6 grid gap-4 rounded-xl border bg-white p-4 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1fr)_12rem_11rem_11rem_8rem_auto] xl:items-end">
-            <Field label="Search articles" htmlFor="article-search">
-                <span className="relative">
-                    <Search aria-hidden="true" size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                    <Input id="article-search" name="search" type="search" maxLength={100} defaultValue={filters.search} placeholder="Title or slug" className="pl-10"/>
-                </span>
-            </Field>
-            <SelectField label="Category" name="category" defaultValue={filters.category} options={[
-                {value: 'all', label: 'All categories'},
-                ...categories.map(category => ({value: String(category.id), label: category.name})),
-            ]}/>
-            <SelectField label="Status" name="status" defaultValue={filters.status} options={[
-                {value: 'all', label: 'All statuses'},
-                ...statuses,
-            ]}/>
-            <SelectField label="Sort" name="sort" defaultValue={filters.sort} options={[
-                {value: 'updated', label: 'Recently updated'},
-                {value: 'oldest', label: 'Oldest updated'},
-                {value: 'title', label: 'Title A–Z'},
-            ]}/>
-            <SelectField label="Per page" name="per_page" defaultValue={String(filters.perPage)} options={[10, 20, 50].map(value => ({value: String(value), label: String(value)}))}/>
-            <div className="flex flex-wrap gap-2">
-                <Button type="submit">Apply</Button>
-                {filtered && <Button asChild variant="outline"><Link href="/admin/content/articles">Reset</Link></Button>}
+        <SectionCard
+            className="mt-4"
+            headingId="articles-table-heading"
+            title="All articles"
+            description={`${articles.total} ${articles.total === 1 ? 'article' : 'articles'} matching the current view`}
+            actions={articles.total > 0 && <span className="text-[11px] text-[var(--admin-text-muted)]">Showing {articles.from}–{articles.to}</span>}
+        >
+            <div className="p-3 sm:p-4">
+                <SummaryStrip>
+                    <SummaryCard label="Total articles" value={summary.total.toLocaleString()} note={`${summary.archived.toLocaleString()} archived`} icon={FileText} tone="blue"/>
+                    <SummaryCard label="Published" value={summary.published.toLocaleString()} note="Live on the public blog" icon={CheckCircle2} tone="green"/>
+                    <SummaryCard label="Drafts" value={summary.draft.toLocaleString()} note="Private until published" icon={FilePenLine} tone="amber"/>
+                    <SummaryCard label="Scheduled" value={summary.scheduled.toLocaleString()} note="Queued for future release" icon={Clock3} tone="violet"/>
+                </SummaryStrip>
             </div>
-        </Form>
 
-        <section aria-labelledby="articles-table-heading" className="mt-6 overflow-hidden rounded-xl border bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
-                <div>
-                    <h2 id="articles-table-heading" className="font-semibold text-brand-heading">All articles</h2>
-                    <p className="mt-1 text-sm text-slate-500">{articles.total} {articles.total === 1 ? 'article' : 'articles'}</p>
+            <Form action="/admin/content/articles" method="get" className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 py-2.5 sm:px-4">
+                <div className="relative min-w-0 flex-1 basis-52 sm:max-w-64">
+                    <label htmlFor="article-search" className="sr-only">Search articles</label>
+                    <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-text-muted)]"/>
+                    <Input id="article-search" name="search" type="search" maxLength={100} defaultValue={filters.search} placeholder="Title or slug" className="h-9 min-h-0 py-1.5 pl-8 text-[13px]"/>
                 </div>
-                {articles.total > 0 && <p className="text-sm text-slate-500">Showing {articles.from}–{articles.to}</p>}
-            </div>
+                <SelectField ariaLabel="Category" name="category" defaultValue={filters.category} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[9.5rem] shrink-0" options={[
+                    {value: 'all', label: 'All categories'},
+                    ...categories.map(category => ({value: String(category.id), label: category.name})),
+                ]}/>
+                <SelectField ariaLabel="Status" name="status" defaultValue={filters.status} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[8.5rem] shrink-0" options={[
+                    {value: 'all', label: 'All statuses'},
+                    ...statuses,
+                ]}/>
+                <SelectField ariaLabel="Sort" name="sort" defaultValue={filters.sort} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[9.5rem] shrink-0" options={[
+                    {value: 'updated', label: 'Recently updated'},
+                    {value: 'oldest', label: 'Oldest updated'},
+                    {value: 'title', label: 'Title A–Z'},
+                ]}/>
+                <SelectField ariaLabel="Rows per page" name="per_page" defaultValue={String(filters.perPage)} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[5.5rem] shrink-0" options={[10, 20, 50].map(value => ({value: String(value), label: `${value} / page`}))}/>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <AdminButton type="submit">Apply</AdminButton>
+                    {filtered && <AdminButton asChild variant="ghost"><Link href="/admin/content/articles">Reset</Link></AdminButton>}
+                </div>
+            </Form>
 
-            {articles.data.length === 0 ? <EmptyState filtered={filtered}/> : <div className="overflow-x-auto">
-                <table className="w-full min-w-[70rem] text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th className="px-5 py-3">Image</th>
-                            <th className="px-4 py-3">Title</th>
-                            <th className="px-4 py-3">Category</th>
-                            <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3">Published</th>
-                            <th className="px-4 py-3">Updated</th>
-                            <th className="px-5 py-3 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y">{articles.data.map(article => <tr key={article.id} className="align-middle">
-                        <td className="px-5 py-3">
-                            {article.featured_image_url
-                                ? <img src={article.featured_image_url} alt="" loading="lazy" className="h-12 w-20 rounded-md border object-cover"/>
-                                : <span className="grid h-12 w-20 place-items-center rounded-md border border-dashed bg-slate-50 text-slate-400"><ImageIcon aria-hidden="true" size={18}/></span>}
-                        </td>
-                        <th scope="row" className="max-w-72 px-4 py-3">
-                            <Link href={`/admin/content/articles/${article.id}/edit`} className="block truncate font-semibold text-brand-strong hover:text-brand-ink" title={article.title}>{article.title}</Link>
-                            <span className="mt-0.5 block truncate font-mono text-xs text-slate-400" title={article.slug}>{article.slug}</span>
-                        </th>
-                        <td className="px-4 py-3">
-                            {article.category ? <StatusBadge tone="blue">{article.category.name}</StatusBadge> : <StatusBadge tone="slate">Uncategorized</StatusBadge>}
-                        </td>
-                        <td className="px-4 py-3"><StatusBadge tone={statusTones[article.status]}>{article.status_label}</StatusBadge></td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">{article.published_at_human}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-600">{article.updated_at_human}</td>
-                        <td className="px-5 py-3">
-                            <div className="flex flex-wrap justify-end gap-1">
-                                <ActionIcon label="Edit article" icon={Pencil} href={`/admin/content/articles/${article.id}/edit`}/>
-                                <ActionIcon label="Preview article" icon={Eye} href={`/admin/content/articles/${article.id}/preview`}/>
-                                {article.status === 'published' && <ActionIcon label="View live article" icon={ExternalLink} href={article.public_url} external/>}
-                                {article.status !== 'published' && <ActionIcon label="Publish now" icon={Send} onClick={() => router.post(`/admin/content/articles/${article.id}/publish`, {}, {preserveScroll: true})}/>}
-                                {(article.status === 'published' || article.status === 'scheduled') && <ActionIcon label="Move to draft" icon={FilePenLine} onClick={() => router.post(`/admin/content/articles/${article.id}/draft`, {}, {preserveScroll: true})}/>}
-                                {article.status !== 'archived' && <ActionIcon label="Archive article" icon={Archive} tone="danger" onClick={() => {
-                                    if (window.confirm('Archive this article?')) {
-                                        router.post(`/admin/content/articles/${article.id}/archive`, {}, {preserveScroll: true});
-                                    }
-                                }}/>}
-                            </div>
-                        </td>
-                    </tr>)}</tbody>
-                </table>
-            </div>}
+            {articles.data.length === 0
+                ? <AdminEmptyState
+                    icon={FileText}
+                    title={filtered ? 'No articles match your filters.' : 'No articles yet.'}
+                    action={filtered
+                        ? <Link href="/admin/content/articles" className="text-xs font-medium text-[var(--admin-accent)] hover:underline">Reset filters</Link>
+                        : <Link href="/admin/content/articles/create" className="text-xs font-medium text-[var(--admin-accent)] hover:underline">Create your first article</Link>}
+                />
+                : <div className="admin-table-scroll">
+                    <table className="admin-table min-w-[64rem] text-left">
+                        <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Published</th>
+                                <th>Updated</th>
+                                <th className="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>{articles.data.map(article => <tr key={article.id}>
+                            <th scope="row" className="max-w-80">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                    {article.featured_image_url
+                                        ? <img src={article.featured_image_url} alt="" loading="lazy" className="h-8 w-12 shrink-0 rounded-md border border-[var(--admin-border)] object-cover"/>
+                                        : <span data-tone="blue" className="admin-icon-tile"><FileText aria-hidden="true" size={14}/></span>}
+                                    <div className="min-w-0">
+                                        <Link href={`/admin/content/articles/${article.id}/edit`} className="block truncate text-[13px] font-medium text-[var(--admin-text)] transition hover:text-[var(--admin-accent)]" title={article.title}>{article.title}</Link>
+                                        <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--admin-text-muted)]" title={article.slug}>{article.slug}</span>
+                                    </div>
+                                </div>
+                            </th>
+                            <td>{article.category ? <StatusBadge tone="blue">{article.category.name}</StatusBadge> : <StatusBadge tone="slate">Uncategorized</StatusBadge>}</td>
+                            <td><StatusBadge tone={statusTones[article.status]} dot>{article.status_label}</StatusBadge></td>
+                            <td className="whitespace-nowrap text-xs text-[var(--admin-text-muted)]">{article.published_at_human}</td>
+                            <td className="whitespace-nowrap text-xs text-[var(--admin-text-muted)]">{article.updated_at_human}</td>
+                            <td className="text-right">
+                                <RowActions
+                                    label={`Actions for ${article.title}`}
+                                    actions={[
+                                        {label: 'Edit article', icon: Pencil, href: `/admin/content/articles/${article.id}/edit`},
+                                        {label: 'Preview', icon: Eye, href: `/admin/content/articles/${article.id}/preview`},
+                                        ...(article.status === 'published' ? [{label: 'View live', icon: ExternalLink, href: article.public_url, external: true}] : []),
+                                        ...(article.status !== 'published' ? [{label: 'Publish now', icon: Send, onClick: () => router.post(`/admin/content/articles/${article.id}/publish`, {}, {preserveScroll: true})}] : []),
+                                        ...(article.status === 'published' || article.status === 'scheduled' ? [{label: 'Move to draft', icon: FilePenLine, onClick: () => router.post(`/admin/content/articles/${article.id}/draft`, {}, {preserveScroll: true})}] : []),
+                                        ...(article.status !== 'archived' ? [{label: 'Archive', icon: Archive, tone: 'danger' as const, onClick: () => {
+                                            if (window.confirm('Archive this article?')) {
+                                                router.post(`/admin/content/articles/${article.id}/archive`, {}, {preserveScroll: true});
+                                            }
+                                        }}] : []),
+                                    ]}
+                                />
+                            </td>
+                        </tr>)}</tbody>
+                    </table>
+                </div>}
 
-            {articles.last_page > 1 && <nav aria-label="Article pagination" className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4">
-                <p className="text-sm text-slate-600">Page {articles.current_page} of {articles.last_page}</p>
-                <div className="flex flex-wrap gap-2">{articles.links.map((link, index) => link.url
-                    ? <Link key={`${link.label}-${index}`} href={link.url} preserveScroll aria-current={link.active ? 'page' : undefined} className={`grid min-h-10 min-w-10 place-items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary ${link.active ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>{paginationLabel(link.label)}</Link>
-                    : <span key={`${link.label}-${index}`} aria-disabled="true" className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-slate-200 px-3 text-sm text-slate-400">{paginationLabel(link.label)}</span>)}</div>
-            </nav>}
-        </section>
+            <AdminPagination label="Article pagination" links={articles.links} summary={articles.total === 0 ? 'No articles' : `Showing ${articles.from ?? 0}–${articles.to ?? 0} of ${articles.total}`}/>
+        </SectionCard>
     </AdminLayout>;
 }

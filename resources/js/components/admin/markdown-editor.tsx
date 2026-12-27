@@ -20,7 +20,7 @@ import {
 } from '@/components/icons';
 import type {IconComponent} from '@/components/icons';
 import {Fragment, useRef, useState} from 'react';
-import {Button} from '@/components/ui/button';
+import {AdminButton} from '@/components/admin/admin-ui';
 import {Field} from '@/components/ui/field';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {Textarea} from '@/components/ui/textarea';
@@ -43,7 +43,7 @@ type Tool = {
     run: (value: string, start: number, end: number) => EditResult;
 };
 
-const toolButtonClass = 'grid size-9 place-items-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary';
+const toolButtonClass = 'grid size-8 place-items-center rounded-md text-[var(--admin-text-secondary)] transition hover:bg-[var(--admin-panel-hover)] hover:text-[var(--admin-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-focus)]';
 
 const toolGroups: {label: string; tools: Tool[]}[] = [
     {
@@ -105,27 +105,27 @@ function TableTool({onInsert}: {onInsert: (columns: number, rows: number) => voi
                 <Table2 aria-hidden="true" size={17}/>
             </button>
         </PopoverTrigger>
-        <PopoverContent className="w-64 p-4">
-            <p className="text-sm font-semibold text-brand-strong">Insert table</p>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Rows include the header row.</p>
+        <PopoverContent className="admin-shell w-64 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel)] p-4 shadow-[var(--admin-shadow-pop)]">
+            <p className="text-[13px] font-semibold text-[var(--admin-text)]">Insert table</p>
+            <p className="mt-1 text-[11px] leading-4 text-[var(--admin-text-muted)]">Rows include the header row.</p>
             <div className="mt-3 grid grid-cols-2 gap-3">
-                <label className="grid gap-1.5 text-sm">
-                    <span className="font-medium text-slate-700">Columns</span>
-                    <select value={columns} onChange={event => setColumns(event.target.value)} className="min-h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-brand-strong shadow-xs outline-none focus:border-brand-secondary focus:ring-2 focus:ring-brand-secondary/20">
+                <label className="grid gap-1.5 text-xs">
+                    <span className="font-medium text-[var(--admin-text-secondary)]">Columns</span>
+                    <select value={columns} onChange={event => setColumns(event.target.value)} className="h-9 w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel)] px-2.5 text-[13px] text-[var(--admin-text)] outline-none focus:border-[var(--admin-accent)]">
                         {[2, 3, 4, 5, 6].map(value => <option key={value} value={value}>{value}</option>)}
                     </select>
                 </label>
-                <label className="grid gap-1.5 text-sm">
-                    <span className="font-medium text-slate-700">Rows</span>
-                    <select value={rows} onChange={event => setRows(event.target.value)} className="min-h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-brand-strong shadow-xs outline-none focus:border-brand-secondary focus:ring-2 focus:ring-brand-secondary/20">
+                <label className="grid gap-1.5 text-xs">
+                    <span className="font-medium text-[var(--admin-text-secondary)]">Rows</span>
+                    <select value={rows} onChange={event => setRows(event.target.value)} className="h-9 w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel)] px-2.5 text-[13px] text-[var(--admin-text)] outline-none focus:border-[var(--admin-accent)]">
                         {[2, 3, 4, 5, 6].map(value => <option key={value} value={value}>{value}</option>)}
                     </select>
                 </label>
             </div>
-            <Button type="button" className="mt-4 w-full" onClick={() => {
+            <AdminButton type="button" className="mt-4 w-full" onClick={() => {
                 onInsert(Number(columns), Number(rows));
                 setOpen(false);
-            }}>Insert table</Button>
+            }}>Insert table</AdminButton>
         </PopoverContent>
     </Popover>;
 }
@@ -179,16 +179,16 @@ export function MarkdownEditor({id, value, onChange, error}: Props) {
     };
 
     return <Field label="Body" htmlFor={id} error={error} hint={`${words} ${words === 1 ? 'word' : 'words'} · Markdown supported, including tables and text alignment; raw HTML is stripped.`}>
-        <div className="overflow-hidden rounded-lg border bg-white shadow-xs focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
-            <div role="toolbar" aria-label="Markdown formatting" className="flex flex-wrap items-center gap-1 border-b bg-slate-50 p-2">
+        <div className="overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel)] shadow-xs focus-within:border-[var(--admin-accent)] focus-within:ring-2 focus-within:ring-[var(--admin-ring)]">
+            <div role="toolbar" aria-label="Markdown formatting" className="flex flex-wrap items-center gap-1 border-b border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-1.5">
                 {toolGroups.map((group, groupIndex) => <Fragment key={group.label}>
-                    {groupIndex > 0 && <span aria-hidden="true" className="mx-1 h-6 w-px bg-slate-200"/>}
+                    {groupIndex > 0 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--admin-border)]"/>}
                     <div role="group" aria-label={group.label} className="flex flex-wrap items-center gap-1">
                         {group.tools.map(tool => <ToolButton key={tool.label} label={tool.label} icon={tool.icon} onClick={() => applyTool(tool)}/>)}
                         {group.label === 'Blocks' && <TableTool onInsert={insertTableAtSelection}/>}
                     </div>
                 </Fragment>)}
-                <span aria-hidden="true" className="mx-1 h-6 w-px bg-slate-200"/>
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--admin-border)]"/>
                 <div role="group" aria-label="Text alignment" className="flex flex-wrap items-center gap-1">
                     {alignments.map(alignment => <ToolButton key={alignment.value} label={alignment.label} icon={alignment.icon} onClick={() => applyAlignment(alignment.value)}/>)}
                 </div>

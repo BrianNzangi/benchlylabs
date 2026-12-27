@@ -115,6 +115,7 @@ final class ContentController extends Controller
         return Inertia::render('admin/content/articles', [
             'admin' => $request->user(),
             'articles' => $articles,
+            'summary' => $this->statusSummary(Article::class),
             'categories' => ContentCategory::query()->orderBy('name')->get(['id', 'name']),
             'filters' => compact('search', 'category', 'status', 'sort', 'perPage'),
             'statuses' => array_map(
@@ -194,12 +195,35 @@ final class ContentController extends Controller
         return Inertia::render('admin/content/pages', [
             'admin' => $request->user(),
             'pages' => $pages,
+            'summary' => $this->statusSummary(Page::class),
             'filters' => compact('search', 'status', 'sort', 'perPage'),
             'statuses' => array_map(
                 fn (ContentStatus $status): array => ['value' => $status->value, 'label' => Str::headline($status->value)],
                 ContentStatus::cases(),
             ),
         ]);
+    }
+
+    /**
+     * @param  class-string<Article|Page>  $model
+     * @return array{total: int, published: int, draft: int, scheduled: int, archived: int}
+     */
+    private function statusSummary(string $model): array
+    {
+        $counts = $model::query()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status')
+            ->map(fn (mixed $value): int => (int) $value)
+            ->all();
+
+        return [
+            'total' => array_sum($counts),
+            'published' => $counts[ContentStatus::Published->value] ?? 0,
+            'draft' => $counts[ContentStatus::Draft->value] ?? 0,
+            'scheduled' => $counts[ContentStatus::Scheduled->value] ?? 0,
+            'archived' => $counts[ContentStatus::Archived->value] ?? 0,
+        ];
     }
 
     /** @return array<string, mixed> */

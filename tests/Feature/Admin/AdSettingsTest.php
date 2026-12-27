@@ -92,7 +92,7 @@ it('orders the settings screen as delivery, adsense, then placements', function 
     $source = file_get_contents(resource_path('js/pages/admin/ads/settings.tsx'));
 
     expect($source)
-        ->toContain('Step 1', 'Step 2', 'Step 3', 'adsenseEnabled ?', 'Your existing AdSense values are kept')
+        ->toContain('title="Delivery"', 'title="AdSense"', 'title="Resolved placements"', 'adsenseEnabled ?', 'Your existing AdSense values are kept')
         ->and(strpos($source, 'delivery-heading'))->toBeLessThan(strpos($source, 'adsense-heading'))
         ->and(strpos($source, 'adsense-heading'))->toBeLessThan(strpos($source, 'placements-heading'));
 });

@@ -41,7 +41,11 @@ it('lists messages newest first with filters, search, and an unread count', func
         ->where('messages.data.0.id', $newest->id)
         ->where('messages.data.1.id', $read->id)
         ->where('messages.data.2.id', $oldest->id)
+        ->where('counts.total', 3)
         ->where('counts.new', 2)
+        ->where('counts.read', 1)
+        ->where('counts.replied', 0)
+        ->where('counts.archived', 0)
         ->where('filters.status', '')
         ->where('filters.q', ''));
 

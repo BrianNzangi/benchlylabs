@@ -38,9 +38,27 @@ final class AdvertisementController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $now = now();
+        $total = Advertisement::query()->count();
+        $expired = Advertisement::query()->whereNotNull('ends_at')->where('ends_at', '<=', $now)->count();
+        $scheduled = Advertisement::query()
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', $now))
+            ->where('is_active', true)
+            ->whereNotNull('starts_at')
+            ->where('starts_at', '>', $now)
+            ->count();
+        $active = Advertisement::query()->active($now)->count();
+
         return Inertia::render('admin/ads/index', [
             'admin' => $request->user(),
             'ads' => $ads,
+            'summary' => [
+                'total' => $total,
+                'active' => $active,
+                'scheduled' => $scheduled,
+                'expired' => $expired,
+                'inactive' => max(0, $total - $active - $scheduled - $expired),
+            ],
             'filters' => ['placement' => $placement, 'provider' => $provider, 'status' => $status],
             'placements' => $this->placementOptions(),
         ]);

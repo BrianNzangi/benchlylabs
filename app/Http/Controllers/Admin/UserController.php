@@ -65,6 +65,12 @@ class UserController extends Controller
             'admin' => $this->adminIdentity($request),
             'filters' => compact('search', 'verification', 'plan', 'sort'),
             'users' => $users,
+            'summary' => [
+                'total' => User::query()->count(),
+                'verified' => User::query()->whereNotNull('email_verified_at')->count(),
+                'pro' => UserPlanGrant::query()->activeProAt($now)->distinct()->count('user_id'),
+                'admins' => User::query()->where('is_admin', true)->count(),
+            ],
         ]);
     }
 

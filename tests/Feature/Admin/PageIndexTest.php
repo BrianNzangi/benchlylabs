@@ -26,6 +26,11 @@ it('filters pages by search and status', function () {
     $this->actingAs($admin)->get('/admin/content/pages?search=%20%20ABOUT%20%20')
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/content/pages')
+            ->where('summary.total', 2)
+            ->where('summary.published', 1)
+            ->where('summary.draft', 1)
+            ->where('summary.scheduled', 0)
+            ->where('summary.archived', 0)
             ->where('filters.search', 'ABOUT')
             ->has('pages.data', 1)
             ->where('pages.data.0.slug', 'about-benchly'));

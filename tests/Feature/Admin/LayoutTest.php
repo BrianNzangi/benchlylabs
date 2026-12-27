@@ -16,12 +16,12 @@ it('provides the administrator shell without advertising or invented metrics', f
     $overview = file_get_contents(resource_path('js/pages/admin/overview.tsx'));
 
     expect($layout)
-        ->toContain('AdminNavigation', 'AdminAccountMenu', 'admin-mobile-navigation', 'bg-(--background)')
+        ->toContain('AdminNavigation', 'AdminAccountMenu', 'admin-mobile-navigation', 'admin-shell', 'bg-[var(--admin-bg)]')
         ->not->toContain('AdSlot', 'homepage-inline', 'tool-top', 'bg-slate-50')
         ->and($accountMenu)->toContain('Log out');
 
     expect($overview)
-        ->toContain('Overview', 'Tool activity', 'Content pipeline', 'Recent content')
+        ->toContain('Overview', 'Tool operations', 'Content pipeline', 'Recent content')
         ->not->toContain('Administrative workspace', 'Open public platform');
 
     expect($overview)

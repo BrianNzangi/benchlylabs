@@ -1,8 +1,9 @@
 import {Link, router, useForm, usePage} from '@inertiajs/react';
 import type {FormEvent} from 'react';
 import {useEffect, useMemo, useState} from 'react';
+import {AdminButton, AdminNotice, AdminPageHeader, SectionCard} from '@/components/admin/admin-ui';
+import {StatusBadge} from '@/components/admin/status-badge';
 import {CheckboxField} from '@/components/ui/checkbox-field';
-import {Button} from '@/components/ui/button';
 import {Field} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {SelectField} from '@/components/ui/select-field';
@@ -153,39 +154,43 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
         }
     };
 
+    const hasErrors = Object.keys(form.errors).length > 0;
+    const scheduleLabel = ad?.ends_at && new Date(ad.ends_at).getTime() <= Date.now()
+        ? {label: 'Expired', tone: 'rose' as const}
+        : !form.data.is_active
+            ? {label: 'Inactive', tone: 'slate' as const}
+            : form.data.starts_at && new Date(form.data.starts_at).getTime() > Date.now()
+                ? {label: 'Scheduled', tone: 'blue' as const}
+                : {label: 'Active', tone: 'green' as const};
+
     return <AdminLayout admin={admin} title={mode === 'create' ? 'Create ad' : 'Edit ad'}>
-        <nav aria-label="Breadcrumb" className="text-sm text-slate-500"><Link href="/admin/ads" className="hover:text-slate-800">Ads</Link> <span aria-hidden="true">/</span> <span aria-current="page">{mode === 'create' ? 'Create' : 'Edit'}</span></nav>
+        <div className="mx-auto w-full max-w-5xl">
+        <AdminPageHeader
+            title={mode === 'create' ? 'Create ad' : 'Edit ad'}
+            description="Paste an AWIN creative or configure an image or text link. Managed ads render with a visible Sponsored label and are always reviewed before activation."
+            actions={<>
+                <AdminButton asChild variant="outline"><Link href="/admin/ads">Cancel</Link></AdminButton>
+                <AdminButton type="submit" form="ad-form" disabled={form.processing}>{form.processing ? 'Saving…' : mode === 'create' ? 'Create ad' : 'Save changes'}</AdminButton>
+            </>}
+        />
 
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <h1 className="text-2xl font-bold text-brand-heading">{mode === 'create' ? 'Create ad' : 'Edit ad'}</h1>
-                <p className="mt-1 max-w-2xl text-sm text-slate-600">Paste an AWIN creative or configure an image or text link. Managed ads render with a visible Sponsored label and are always reviewed before activation.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline"><Link href="/admin/ads">Cancel</Link></Button>
-                <Button type="submit" form="ad-form" disabled={form.processing}>{form.processing ? 'Saving…' : mode === 'create' ? 'Create ad' : 'Save changes'}</Button>
-            </div>
-        </div>
+        <AdminNotice status={status} error={hasErrors ? 'Please fix the highlighted fields and try again.' : null} className="mt-4"/>
 
-        {status && <p role="status" className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{status}</p>}
-        {Object.keys(form.errors).length > 0 && <p role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">Please fix the highlighted fields and try again.</p>}
-
-        <form id="ad-form" onSubmit={submit} className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="space-y-6">
-                <section aria-labelledby="creative-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="creative-heading" className="text-lg font-bold text-brand-heading">Creative</h2>
-                    <div className="mt-4 grid gap-5">
+        <form id="ad-form" onSubmit={submit} className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1fr)_21rem]">
+            <div className="grid gap-3">
+                <SectionCard headingId="creative-heading" title="Creative" description="Choose the provider, placement, and content format." bodyClassName="p-4 sm:p-5">
+                    <div className="grid gap-4">
                         <Field label="Internal name" htmlFor="ad-name" error={form.errors.name}>
                             <Input id="ad-name" value={form.data.name} onChange={event => form.setData('name', event.target.value)} required maxLength={120} placeholder="e.g. Piscifun autumn AWIN banner"/>
                         </Field>
-                        <div className="grid gap-5 sm:grid-cols-2">
-                            <SelectField id="ad-provider" label="Provider" value={form.data.provider} onValueChange={value => form.setData('provider', value)} options={providers.map(provider => ({value: provider, label: providerLabels[provider] ?? provider}))} error={form.errors.provider}/>
-                            <SelectField id="ad-placement" label="Placement" value={form.data.placement} onValueChange={value => form.setData('placement', value)} options={placements.map(option => ({value: option.id, label: option.label}))} error={form.errors.placement}/>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <SelectField id="ad-provider" label="Provider" value={form.data.provider} onValueChange={value => form.setData('provider', value)} options={providers.map(provider => ({value: provider, label: providerLabels[provider] ?? provider}))} error={form.errors.provider} triggerClassName="h-10 min-h-0 py-1.5 text-[13px]"/>
+                            <SelectField id="ad-placement" label="Placement" value={form.data.placement} onValueChange={value => form.setData('placement', value)} options={placements.map(option => ({value: option.id, label: option.label}))} error={form.errors.placement} triggerClassName="h-10 min-h-0 py-1.5 text-[13px]"/>
                         </div>
-                        <SelectField id="ad-format" label="Format" value={form.data.format} onValueChange={value => form.setData('format', value as FormData['format'])} options={formats.map(format => ({value: format, label: formatLabels[format] ?? format}))} error={form.errors.format}/>
+                        <SelectField id="ad-format" label="Format" value={form.data.format} onValueChange={value => form.setData('format', value as FormData['format'])} options={formats.map(format => ({value: format, label: formatLabels[format] ?? format}))} error={form.errors.format} triggerClassName="h-10 min-h-0 py-1.5 text-[13px]"/>
 
                         {form.data.format === 'html' && <Field label="AWIN snippet" htmlFor="ad-creative" error={form.errors.creative_html} hint="Paste the full AWIN code. Comments, scripts, iframes, event handlers, and unknown hosts are removed or rejected.">
-                            <Textarea id="ad-creative" value={form.data.creative_html} onChange={event => form.setData('creative_html', event.target.value)} rows={8} maxLength={20480} spellCheck={false} className="font-mono text-xs" placeholder={'<a rel="sponsored" href="https://www.awin1.com/cread.php?..."><img src="https://www.awin1.com/cshow.php?..." border="0"></a>'}/>
+                            <Textarea id="ad-creative" value={form.data.creative_html} onChange={event => form.setData('creative_html', event.target.value)} rows={8} maxLength={20480} spellCheck={false} className="min-h-0 font-mono text-xs" placeholder={'<a rel="sponsored" href="https://www.awin1.com/cread.php?..."><img src="https://www.awin1.com/cshow.php?..." border="0"></a>'}/>
                         </Field>}
 
                         {form.data.format !== 'html' && <>
@@ -194,7 +199,7 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
                             </Field>
                             {form.data.format === 'image' && <>
                                 <Field label="Image" htmlFor="ad-image" error={form.errors.image} hint="JPG, PNG, or WebP up to 2 MB. Uploads are renamed randomly.">
-                                    <input id="ad-image" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => form.setData('image', event.target.files?.[0] ?? null)} className="block w-full rounded-lg border bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-soft file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-ink"/>
+                                    <input id="ad-image" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => form.setData('image', event.target.files?.[0] ?? null)} className="block w-full rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel)] px-3 py-2 text-sm text-[var(--admin-text-secondary)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--admin-accent-soft)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--admin-accent)]"/>
                                 </Field>
                                 <Field label="Image URL" htmlFor="ad-image-url" error={form.errors.image_url} hint="Optional alternative to an upload. HTTPS only.">
                                     <Input id="ad-image-url" type="url" value={form.data.image_url} onChange={event => form.setData('image_url', event.target.value)} maxLength={2048} placeholder="https://advertiser.example/banner.png"/>
@@ -205,51 +210,48 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
                             </>}
                         </>}
                     </div>
-                </section>
+                </SectionCard>
 
-                <section aria-labelledby="schedule-heading" className="rounded-xl border bg-white p-5 sm:p-6">
-                    <h2 id="schedule-heading" className="text-lg font-bold text-brand-heading">Schedule and priority</h2>
-                    <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                <SectionCard headingId="schedule-heading" title="Schedule and priority" description="Control when the ad runs and how it competes with other creatives." bodyClassName="p-4 sm:p-5">
+                    <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Starts at" htmlFor="ad-starts" error={form.errors.starts_at} hint="Optional. Uses your local time.">
-                            <Input id="ad-starts" type="datetime-local" value={form.data.starts_at} onChange={event => form.setData('starts_at', event.target.value)}/>
+                            <Input id="ad-starts" type="datetime-local" value={form.data.starts_at} onChange={event => form.setData('starts_at', event.target.value)} className="h-10 min-h-0 py-1.5 text-[13px]"/>
                         </Field>
                         <Field label="Ends at" htmlFor="ad-ends" error={form.errors.ends_at} hint="Optional. Ads stop rendering after this time.">
-                            <Input id="ad-ends" type="datetime-local" value={form.data.ends_at} onChange={event => form.setData('ends_at', event.target.value)}/>
+                            <Input id="ad-ends" type="datetime-local" value={form.data.ends_at} onChange={event => form.setData('ends_at', event.target.value)} className="h-10 min-h-0 py-1.5 text-[13px]"/>
                         </Field>
                         <Field label="Priority" htmlFor="ad-priority" error={form.errors.priority} hint="Higher numbers win when several ads target the same placement.">
-                            <Input id="ad-priority" type="number" min={0} max={100000} value={form.data.priority} onChange={event => form.setData('priority', event.target.value)}/>
+                            <Input id="ad-priority" type="number" min={0} max={100000} value={form.data.priority} onChange={event => form.setData('priority', event.target.value)} className="h-10 min-h-0 py-1.5 text-[13px]"/>
                         </Field>
                     </div>
-                </section>
+                </SectionCard>
             </div>
 
-            <aside className="space-y-6 xl:sticky xl:top-20 xl:self-start">
-                <section aria-labelledby="preview-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="preview-heading" className="text-lg font-bold text-brand-heading">Preview</h2>
-                    <p className="mt-1 text-xs text-slate-500">{placement ? `${placement.label} · ${placement.min_height}px reserved` : 'Choose a placement'}</p>
-                    <div className="mt-4 flex min-h-28 flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed bg-slate-50 p-3" style={{minHeight: placement?.min_height ?? 90}}>
-                        <span className="text-[10px] font-semibold uppercase tracking-[.2em] text-slate-400">Sponsored</span>
+            <aside className="grid gap-3 xl:sticky xl:top-[4.25rem] xl:self-start">
+                <SectionCard headingId="preview-heading" title="Preview" description={placement ? `${placement.label} · ${placement.min_height}px reserved` : 'Choose a placement'} bodyClassName="p-4">
+                    <div className="flex min-h-28 flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3" style={{minHeight: Math.min(placement?.min_height ?? 90, 240)}}>
+                        <span className="text-[10px] font-semibold uppercase tracking-[.2em] text-[var(--admin-text-faint)]">Sponsored</span>
                         {form.data.format === 'html' && (creative
                             ? <a href={creative.href} rel="sponsored nofollow noopener" target="_blank" className="inline-block max-w-full"><img src={creative.src} alt={creative.alt} className="mx-auto h-auto max-w-full"/></a>
-                            : <p className="text-center text-xs text-slate-500">{form.data.creative_html.trim() === '' ? 'Paste a snippet to preview it.' : 'This snippet has no valid HTTPS link and image.'}</p>)}
+                            : <p className="text-center text-[11px] text-[var(--admin-text-muted)]">{form.data.creative_html.trim() === '' ? 'Paste a snippet to preview it.' : 'This snippet has no valid HTTPS link and image.'}</p>)}
                         {form.data.format === 'image' && (previewImage
                             ? <img src={previewImage} alt={form.data.alt_text || 'Ad preview'} className="mx-auto h-auto max-w-full"/>
-                            : <p className="text-center text-xs text-slate-500">Upload an image or paste an image URL.</p>)}
+                            : <p className="text-center text-[11px] text-[var(--admin-text-muted)]">Upload an image or paste an image URL.</p>)}
                         {form.data.format === 'link' && (form.data.target_url.trim() === ''
-                            ? <p className="text-center text-xs text-slate-500">Add a destination URL.</p>
-                            : <a href={form.data.target_url} rel="sponsored nofollow noopener" target="_blank" className="text-sm font-semibold text-[var(--link)] underline underline-offset-2">{form.data.name || 'Text link ad'}</a>)}
+                            ? <p className="text-center text-[11px] text-[var(--admin-text-muted)]">Add a destination URL.</p>
+                            : <a href={form.data.target_url} rel="sponsored nofollow noopener" target="_blank" className="text-[13px] font-semibold text-[var(--admin-accent)] underline underline-offset-2">{form.data.name || 'Text link ad'}</a>)}
                     </div>
-                </section>
+                </SectionCard>
 
-                <section aria-labelledby="status-heading" className="rounded-xl border bg-white p-5">
-                    <h2 id="status-heading" className="text-lg font-bold text-brand-heading">Status</h2>
-                    <div className="mt-4 grid gap-4">
+                <SectionCard headingId="status-heading" title="Status" actions={<StatusBadge tone={scheduleLabel.tone} dot>{scheduleLabel.label}</StatusBadge>} bodyClassName="p-4">
+                    <div className="grid gap-4">
                         <CheckboxField id="ad-active" label="Active" hint="Inactive ads never render. Activation is immediate after saving." checked={form.data.is_active} onChange={value => form.setData('is_active', value)}/>
-                        {ad && <p className="text-xs text-slate-500">{ad.clicks.toLocaleString()} recorded clicks. No visitor data is stored.</p>}
-                        {ad && <Button variant="outline" onClick={remove} disabled={form.processing}>Delete ad</Button>}
+                        {ad && <p className="text-[11px] leading-4 text-[var(--admin-text-muted)]">{ad.clicks.toLocaleString()} recorded clicks. No visitor data is stored.</p>}
+                        {ad && <AdminButton variant="danger" size="sm" onClick={remove} disabled={form.processing} className="justify-self-start">Delete ad</AdminButton>}
                     </div>
-                </section>
+                </SectionCard>
             </aside>
         </form>
+        </div>
     </AdminLayout>;
 }

@@ -31,6 +31,11 @@ it('filters articles by search, category and status', function () {
     $this->actingAs($admin)->get('/admin/content/articles?search=%20%20MERGE%20%20')
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/content/articles')
+            ->where('summary.total', 2)
+            ->where('summary.published', 1)
+            ->where('summary.draft', 1)
+            ->where('summary.scheduled', 0)
+            ->where('summary.archived', 0)
             ->where('filters.search', 'MERGE')
             ->has('articles.data', 1)
             ->where('articles.data.0.slug', 'merge-pdfs'));
