@@ -124,7 +124,11 @@ it('migrates OCR and PDF to Word with status notices and language sync', functio
         ->toContain('ToolSelectField', 'languages.length > 1', 'will receive a text layer')
         ->and($word)
         ->toContain('descriptions[inspection.documentType]', 'ocrRequired', 'ToolSelectField')
-        ->toContain('→ DOCX');
+        ->toContain('→ DOCX')
+        ->toContain('UploadedDocumentTable')
+        ->toContain('keepEditing', 'preserveOnInspect', 'preserveLanguage', 'tool_started', 'tool_failed')
+        ->toContain('Converting to Word', 'Converting and verifying')
+        ->not->toContain('FileDropZone', 'actionLabel="Add files"', 'hint="drop or paste a file here"', 'FileWorkflowActions', 'Convert another PDF', 'Change action');
 });
 
 it('migrates PDF to JPG with sidebar page scope, quality controls and limit states', function () use ($read) {

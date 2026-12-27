@@ -18,7 +18,7 @@ it('keeps every operational PDF tool on the shared workbench shell', function ()
 });
 
 it('wires the memory-only handoff and inline success controls into single-file tools', function () use ($read) {
-    $singleFile = ['delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+    $singleFile = ['delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'to-jpg', 'unlock', 'watermark'];
 
     foreach ($singleFile as $slug) {
         $source = $read('pdf/'.$slug.'.tsx');
@@ -30,7 +30,10 @@ it('wires the memory-only handoff and inline success controls into single-file t
 
     expect($read('pdf/split.tsx'))
         ->toContain('FileWorkflowHandoff', 'ToolProgressPanel')
-        ->not->toContain('FileWorkflowActions', 'Split another PDF', 'Change action');
+        ->not->toContain('FileWorkflowActions', 'Split another PDF', 'Change action')
+        ->and($read('pdf/to-word.tsx'))
+        ->toContain('FileWorkflowHandoff', 'ToolProgressPanel')
+        ->not->toContain('FileWorkflowActions', 'Convert another PDF', 'Change action');
 });
 
 it('keeps multi-file destinations on deliberate Start Again only', function () use ($read) {

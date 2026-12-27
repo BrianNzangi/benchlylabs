@@ -36,6 +36,7 @@ function wordOperation(string $fixture, int $pages, string $documentType): array
 it('renders the operational PDF to Word page', function () {
     $this->get('/pdf/to-word')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/to-word')
+        ->where('tool.name', 'Convert to Word')
         ->where('limits.maxPages', 25)
         ->where('seo.title', 'PDF to Word Online | Benchly Labs'));
 });

@@ -129,3 +129,24 @@ Not reconstructed or not comprehensively verified: exact font identity, embedded
 - The final architecture uses permissively licensed pdfplumber/pdfminer rather than the technically richer PyMuPDF path because the latter requires a separate AGPL/commercial licensing decision.
 - LibreOffice was added only after explicit approval and is a QA dependency, not part of the synchronous production conversion path.
 - Exact visual replication is intentionally secondary to useful editability, especially for scanned PDFs.
+
+## Compress-aligned workflow refactor (2026-12-27)
+
+Refactored `/pdf/to-word` to match the current Compress PDF workflow while retaining PDF-to-Word-specific scan and OCR behavior:
+
+- Visible tool title is now `Convert to Word` (registry name, header, sidebar, result sidebar, apps rail) while the SEO title remains `PDF to Word Online | Benchly Labs`.
+- Inspected workspace now uses `UploadedDocumentTable` + hero `FileDropZone` (`Add files` / `drop or paste a file here`) under `PdfPreviewProvider`, replacing the isolated preview card. `ToolSingleFileStage` remains for the initial empty upload state.
+- Sidebar actions now follow `hasUpload`: submit/replace/new task states disable correctly during upload and processing, and the duplicate sidebar file summary was removed in favour of the workspace table.
+- Workspace header now uses the selected filename, includes upload + processing busy states, and aligns cancel/new-task behavior with Compress.
+- `Keep editing` and cancel-while-processing now re-inspect the original local file to issue a fresh operation capability while preserving the chosen OCR language; this fixes the stale processing-session error on a second conversion.
+- Reset clears the native file input, errors, progress state, result, inspection, and preserved language refs.
+- Added `tool_started` on inspection and `tool_failed` tracking on inspect/process errors; progress copy now uses `Converting to Word` and `Converting and verifying`.
+- Removed the `FileWorkflowActions` result block (`Convert another PDF` / `Change action`), matching the compressed/split result cleanup. `FileWorkflowHandoff` remains for upload handoff into DOCX.
+
+Verification on 2026-12-27:
+
+- `pnpm run build` passed.
+- Focused Pest runs passed: 52 tests / 1,433 assertions across PDF to Word, rollout, workflow migration, inline workspace, and workbench; plus 45 tests / 398 assertions across PDF to Word, category discovery, featured tools, and public pages.
+- Laravel Pint passed.
+- Headless Chrome verified upload → inspected table/drop zone → Document scan sidebar → conversion result → Keep editing → second conversion (`converted.docx`) with no session error and no legacy result actions.
+- `pnpm exec tsc --noEmit` passed.
