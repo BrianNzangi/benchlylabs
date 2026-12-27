@@ -2,6 +2,7 @@
 
 namespace App\Support\Tools;
 
+use App\Services\Tools\ToolAssetManager;
 use Illuminate\Support\Collection;
 
 final class ToolRegistry
@@ -11,6 +12,8 @@ final class ToolRegistry
 
     public function __construct()
     {
+        $assets = app(ToolAssetManager::class)->allResolved();
+
         $this->tools = collect([
             new Tool('merge-pdf', 'Merge PDF', 'merge', ToolCategory::Pdf, 'Combine multiple PDF documents into one PDF.', 'Combine PDFs into one document.', 'Files', true, true, 'Merge PDF Online | Benchly Labs', 'Merge multiple PDF files into one document quickly and securely.', ['combine', 'join'], functionGroup: ToolFunction::Organize),
             new Tool('split-pdf', 'Split PDF', 'split', ToolCategory::Pdf, 'Split or extract pages from a PDF.', 'Separate or extract PDF pages.', 'Scissors', true, true, keywords: ['separate', 'pages'], functionGroup: ToolFunction::Organize),
@@ -31,7 +34,40 @@ final class ToolRegistry
             new Tool('invoice-generator', 'Invoice Generator', 'invoice-generator', ToolCategory::Documents, 'Create itemised invoices with tax, discounts and totals.', 'Build a professional invoice and download it as a PDF.', 'FileText', true, false, 'Invoice Generator | Create and Download PDF Invoices | Benchly Labs', 'Create an invoice with line items, tax, discounts and payment details, then download or print it as a PDF.', ['invoice', 'billing', 'bill', 'tax', 'receipt'], functionGroup: ToolFunction::Create),
             new Tool('receipt-generator', 'Receipt Generator', 'receipt-generator', ToolCategory::Documents, 'Create payment receipts with tax, discounts and change returned.', 'Record a completed payment as a downloadable receipt.', 'Receipt', true, false, 'Receipt Generator | Create and Download PDF Receipts | Benchly Labs', 'Create a receipt for a completed payment with line items, tax, change returned and a refund policy.', ['receipt', 'payment', 'paid', 'proof of payment'], functionGroup: ToolFunction::Create),
             new Tool('quotation-generator', 'Quotation Generator', 'quotation-generator', ToolCategory::Documents, 'Create quotations with validity dates, terms and acceptance.', 'Prepare a professional quotation and download it as a PDF.', 'Quote', true, false, 'Quotation Generator | Create and Download PDF Quotations | Benchly Labs', 'Create a quotation with line items, tax, discounts, validity dates, terms and an optional acceptance section.', ['quotation', 'quote', 'estimate', 'proposal'], functionGroup: ToolFunction::Create),
-        ]);
+        ])->map(fn (Tool $tool): Tool => $this->withAssets($tool, $assets[$tool->id] ?? null))->values();
+    }
+
+    /** @param array{iconUrl: ?string, iconBackground: string, artworkUrl: ?string, artworkIsCustom: bool, artworkAlt: ?string}|null $asset */
+    private function withAssets(Tool $tool, ?array $asset): Tool
+    {
+        return new Tool(
+            id: $tool->id,
+            name: $tool->name,
+            slug: $tool->slug,
+            category: $tool->category,
+            description: $tool->description,
+            shortDescription: $tool->shortDescription,
+            icon: $tool->icon,
+            enabled: $tool->enabled,
+            featured: $tool->featured,
+            seoTitle: $tool->seoTitle,
+            seoDescription: $tool->seoDescription,
+            keywords: $tool->keywords,
+            processing: $tool->processing,
+            functionGroup: $tool->functionGroup,
+            iconUrl: $asset['iconUrl'] ?? null,
+            iconBackground: $asset['iconBackground'] ?? (string) config('tools.assets.default_icon_background', '#3B82F6'),
+            artworkUrl: $asset['artworkUrl'] ?? $this->fallbackArtwork($tool->id),
+            artworkIsCustom: $asset['artworkIsCustom'] ?? false,
+            artworkAlt: $asset['artworkAlt'] ?? null,
+        );
+    }
+
+    private function fallbackArtwork(string $toolId): ?string
+    {
+        $relative = "/images/apps/{$toolId}.svg";
+
+        return is_file(public_path(ltrim($relative, '/'))) ? $relative : null;
     }
 
     public function all(): Collection

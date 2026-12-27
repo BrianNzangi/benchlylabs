@@ -51,6 +51,8 @@ it('exposes the tool details needed by the megamenu', function () {
             ->where('name', 'Merge PDF')
             ->where('route', '/pdf/merge')
             ->where('icon', 'Files')
+            ->where('iconUrl', null)
+            ->where('iconBackground', '#3B82F6')
             ->where('shortDescription', 'Combine PDFs into one document.')));
 });
 

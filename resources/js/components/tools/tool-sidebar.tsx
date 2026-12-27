@@ -1,5 +1,5 @@
 import type {ButtonHTMLAttributes, PropsWithChildren, ReactNode} from 'react';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIconTile} from '@/components/tools/tool-icon';
 import {cn} from '@/lib/utils';
 
 type ToolSidebarProps = PropsWithChildren<{
@@ -9,13 +9,15 @@ type ToolSidebarProps = PropsWithChildren<{
     emptyTitle?: string;
     emptyDescription?: string;
     icon: string;
+    iconUrl?: string | null;
+    iconBackground?: string;
     actions: ReactNode;
     footer?: ReactNode;
     settingsDisabled?: boolean;
     className?: string;
 }>;
 
-export function ToolSidebar({title, description, empty = false, emptyTitle, emptyDescription, icon, actions, footer, settingsDisabled = false, className, children}: ToolSidebarProps) {
+export function ToolSidebar({title, description, empty = false, emptyTitle, emptyDescription, icon, iconUrl, iconBackground, actions, footer, settingsDisabled = false, className, children}: ToolSidebarProps) {
     const heading = title;
     const emptyHeading = emptyTitle ?? 'Add a PDF to start';
     const fallbackDescription = description ?? `${title} works on PDF files.`;
@@ -24,7 +26,7 @@ export function ToolSidebar({title, description, empty = false, emptyTitle, empt
     return <aside aria-label={`${title} controls`} className={cn('flex w-full min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r', className)}>
         <div className={cn('relative w-full min-w-0 shrink-0 p-4', !empty && 'after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-slate-200')}>
             <div className="flex items-start gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-ink"><ToolIcon icon={icon} size={21}/></span>
+                <ToolIconTile icon={icon} iconUrl={iconUrl} background={iconBackground} size={21} className="size-11"/>
                 <div className="min-w-0">
                     <h2 className="text-lg font-bold text-brand-heading">{heading}</h2>
                 </div>

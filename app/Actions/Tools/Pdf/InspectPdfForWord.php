@@ -72,6 +72,12 @@ final readonly class InspectPdfForWord
                 $analysisSummary['total_characters'] += $analysis['total_characters'];
             }
 
+            $ocrPages = array_sum(array_column($storedFiles, 'pagesNeedingOcr'));
+            $maxOcrPages = (int) config('pdf.to_word.max_ocr_pages');
+            if ($ocrPages > $maxOcrPages) {
+                throw new PdfProcessingException("Scanned pages with OCR are limited to {$maxOcrPages} ".($maxOcrPages === 1 ? 'page' : 'pages').' per conversion.');
+            }
+
             $totalSize = array_sum(array_column($storedFiles, 'size'));
             $state = $this->operations->markPdfToWordInspected(
                 $operation,

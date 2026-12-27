@@ -105,6 +105,8 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
         emptyTitle="Add a Word document to start"
         emptyDescription="Word to PDF works on DOCX documents. Your settings appear here once a file is in."
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
@@ -135,6 +137,8 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, fileAct
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         emptyTitle="Add a Word document to start"
         emptySummary="Takes DOCX · add one file"
         hasTask={Boolean(inspection)}

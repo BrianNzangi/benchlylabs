@@ -19,4 +19,24 @@ return [
         'pdf_document_creates_per_minute' => (int) env('PDF_CREATE_RATE_LIMIT', 5),
         'document_renders_per_minute' => (int) env('DOCUMENT_RENDER_RATE_LIMIT', 5),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tool Registry Assets
+    |--------------------------------------------------------------------------
+    |
+    | Icons and app artwork are stored on this disk. Use "r2" in production
+    | with the R2_* environment variables; "tool_assets" keeps files local
+    | under public/uploads/tools for development and tests.
+    |
+    */
+
+    'assets' => [
+        'disk' => env('TOOL_ASSET_DISK', 'tool_assets'),
+        'default_icon_background' => '#3B82F6',
+        'icon_max_kilobytes' => 1024,
+        'artwork_max_kilobytes' => 4096,
+        'open_graph_max_kilobytes' => 4096,
+    ],
+
 ];

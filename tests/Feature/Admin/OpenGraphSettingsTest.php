@@ -31,8 +31,7 @@ it('renders the open graph settings page for admins', function () {
             ->component('admin/opengraph')
             ->where('homepage.title', null)
             ->where('disk', 'open_graph')
-            ->has('tools', 19)
-            ->where('tools.0.override', null));
+            ->missing('tools'));
 });
 
 it('saves the homepage default and applies its image to pages without an override', function () {
@@ -61,13 +60,14 @@ it('saves the homepage default and applies its image to pages without an overrid
         ->where('seo.openGraph.image', $image));
 });
 
-it('saves edits and removes tool overrides', function () {
+it('saves and removes tool overrides through the tools registry', function () {
     $this->actingAs($this->admin)
-        ->put('/admin/opengraph/tools/merge-pdf', [
-            'title' => 'Merge PDFs together',
-            'description' => 'Combine PDF files into one private document.',
-            'image' => UploadedFile::fake()->image('merge.png', 1200, 630),
-            'image_alt' => 'Merge PDF Open Graph image',
+        ->put('/admin/tools/merge-pdf', [
+            'icon_background' => '#3B82F6',
+            'og_title' => 'Merge PDFs together',
+            'og_description' => 'Combine PDF files into one private document.',
+            'og_image' => UploadedFile::fake()->image('merge.png', 1200, 630),
+            'og_image_alt' => 'Merge PDF Open Graph image',
         ])
         ->assertRedirect();
 
@@ -81,7 +81,10 @@ it('saves edits and removes tool overrides', function () {
         ->where('seo.openGraph.imageAlt', 'Merge PDF Open Graph image'));
 
     $this->actingAs($this->admin)
-        ->delete('/admin/opengraph/tools/merge-pdf')
+        ->put('/admin/tools/merge-pdf', [
+            'icon_background' => '#3B82F6',
+            'remove_og_image' => true,
+        ])
         ->assertRedirect();
 
     expect(OpenGraphSetting::query()->where('key', 'tool:merge-pdf')->exists())->toBeFalse();
@@ -93,7 +96,7 @@ it('saves edits and removes tool overrides', function () {
 
 it('rejects unknown tools and invalid uploads', function () {
     $this->actingAs($this->admin)
-        ->put('/admin/opengraph/tools/not-a-tool', [])
+        ->put('/admin/tools/not-a-tool', [])
         ->assertNotFound();
 
     $this->actingAs($this->admin)

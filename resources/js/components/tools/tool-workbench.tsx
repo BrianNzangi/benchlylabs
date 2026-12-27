@@ -39,7 +39,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
     const showAppsRail = Boolean(sidebar && app);
     const appGroups = usePage<{appGroups?: ToolGroup[]}>().props.appGroups ?? [];
     const fileActionManifest = usePage<{fileActionManifest?: FileActionManifest}>().props.fileActionManifest ?? {};
-    const {apps, togglePin, removeApp} = useToolApps(showAppsRail ? app : null);
+    const {apps, togglePin, removeApp} = useToolApps(showAppsRail ? app : null, appGroups.flatMap(group => group.tools));
     const [appsOpen, setAppsOpen] = useState(false);
     const [appsQuery, setAppsQuery] = useState('');
     const [activeAppGroup, setActiveAppGroup] = useState<string | null>(null);

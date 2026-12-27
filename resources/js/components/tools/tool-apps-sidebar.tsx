@@ -2,7 +2,7 @@ import {Link} from '@inertiajs/react';
 import {useState, type PropsWithChildren} from 'react';
 import {ArrowRight, ChevronRight, MoreHorizontal, Pin, PinOff, Search, X} from '@/components/icons';
 import type {ToolGroup} from '@/components/tools/tool-catalog';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIcon, ToolIconTile} from '@/components/tools/tool-icon';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import type {CurrentToolApp, ToolApp} from '@/hooks/use-tool-apps';
 import {appGroupAccents, appGroupIcons} from '@/lib/tool-apps';
@@ -33,8 +33,8 @@ function SidebarAppTile({app, current, onTogglePin, onRemove, onClose}: {app: To
             }}
             className="flex w-full flex-col items-center gap-2 rounded-xl px-1.5 py-2 text-center transition-colors hover:bg-brand-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
         >
-            <span className="relative grid size-12 shrink-0 place-items-center rounded-xl bg-brand-secondary text-white">
-                <ToolIcon icon={app.icon} size={21}/>
+            <span className="relative block shrink-0">
+                <ToolIconTile icon={app.icon} iconUrl={app.iconUrl} background={app.iconBackground} size={21} className="size-12"/>
                 {app.pinned && <span aria-hidden="true" className="absolute -left-1 -top-1 grid size-4 place-items-center rounded-full border border-white bg-brand-primary text-white"><Pin size={9} fill="currentColor"/></span>}
             </span>
             <span className="line-clamp-2 max-w-full text-center text-xs font-semibold leading-4 text-brand-heading">{app.name}</span>

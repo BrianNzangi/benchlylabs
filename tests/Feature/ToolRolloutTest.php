@@ -124,14 +124,14 @@ it('migrates OCR and PDF to Word with status notices and language sync', functio
         ->toContain('ToolSelectField', 'languages.length > 1', 'will receive a text layer')
         ->and($word)
         ->toContain('descriptions[inspection.documentType]', 'ocrRequired', 'ToolSelectField')
-        ->toContain('→ {resultFormat}')
         ->toContain('ToWordFileTable', 'noticeDismissed', 'Dismiss document scan notice', 'setNoticeDismissed(true)')
         ->toContain('FileDropZone', 'actionLabel="Add files"', 'multiple', 'removeFile')
         ->toContain('Output format', 'Word (.docx)', 'Word (.doc)', 'Choose between modern .docx or legacy .doc format.', 'output_format')
         ->toContain('Output file name', 'word-output-name', 'output_name', 'Name the Word file that downloads.')
-        ->toContain('maxFiles', 'maxTotalPages', 'keepEditing', 'preserveOnInspect', 'preserveLanguage', 'preserveFormat', 'tool_started', 'tool_failed')
+        ->toContain('maxFiles', 'maxTotalPages', 'maxOcrPages', 'Takes PDF · up to ${limits.maxFiles} files', 'limitNotes', 'notesExtra', 'View conversion limits', 'Conversion limits', 'Max {limits.maxPages} per file', 'Max {limits.maxOcrPages} pages', 'Max {sizeMb(limits.maxFileSizeBytes)} per file', 'Auto-deleted in ${limits.ttlMinutes}m', 'Up to ${limits.maxFiles} files (${sizeMb(limits.maxOperationSizeBytes)} total)')
+        ->toContain('keepEditing', 'preserveOnInspect', 'preserveLanguage', 'preserveFormat', 'tool_started', 'tool_failed')
         ->toContain('Converting to Word', 'Converting and verifying')
-        ->not->toContain('FileWorkflowActions', 'Convert another PDF', 'Change action');
+        ->not->toContain('FileWorkflowActions', 'Convert another PDF', 'Change action', 'Document scan', 'Review the OCR requirement and choose a language.');
 });
 
 it('migrates PDF to JPG with sidebar page scope, quality controls and limit states', function () use ($read) {

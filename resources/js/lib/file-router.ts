@@ -1,4 +1,4 @@
-export type FileAction={toolId:string;toolName:string;route:string;icon:string;processing:string;operation:string;group:string;priority:number;outputFormat:string|null;label:string;workflowEnabled?:boolean};
+export type FileAction={toolId:string;toolName:string;route:string;icon:string;iconUrl?:string|null;iconBackground?:string;artworkUrl?:string|null;processing:string;operation:string;group:string;priority:number;outputFormat:string|null;label:string;workflowEnabled?:boolean};
 export type FileRecommendation={sourceFormat:string;sourceCategory:string;groups:{key:string;label:string;actions:FileAction[]}[]};
 export type FileActionManifest=Record<string,FileRecommendation>;
 export type Detection={format:string|null;category:string|null;error:string|null};

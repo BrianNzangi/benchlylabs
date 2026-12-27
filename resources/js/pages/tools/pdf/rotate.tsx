@@ -110,6 +110,8 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
         description="Rotate all pages or selected pages in a PDF."
         empty={!inspection && !upload.data.file}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
             {!inspection ? <>
@@ -143,6 +145,8 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         hasTask={Boolean(inspection)}
         summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
         busy={process.processing}

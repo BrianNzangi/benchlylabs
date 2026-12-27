@@ -13,7 +13,7 @@ final class MainNavigation
 
     public function __construct(private readonly ToolRegistry $tools) {}
 
-    /** @return list<array{id: string, name: string, route: string, description: string, groups: list<array{id: string, name: ?string, tools: list<array{id: string, name: string, route: string, shortDescription: string, icon: string}>}>}> */
+    /** @return list<array{id: string, name: string, route: string, description: string, groups: list<array{id: string, name: ?string, tools: list<array{id: string, name: string, route: string, shortDescription: string, icon: string, iconUrl: ?string, iconBackground: string}>}>}> */
     public function toArray(): array
     {
         return collect(self::ORDER)
@@ -33,6 +33,8 @@ final class MainNavigation
                             'route' => $tool->route(),
                             'shortDescription' => $tool->shortDescription,
                             'icon' => $tool->icon,
+                            'iconUrl' => $tool->iconUrl,
+                            'iconBackground' => $tool->iconBackground,
                         ])->values()->all(),
                     ])->all(),
             ])->values()->all();

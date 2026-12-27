@@ -27,6 +27,7 @@ type Props = PropsWithChildren<{
     rotation?: number;
     overlay?: ReactNode;
     notes?: string;
+    notesExtra?: ReactNode;
     showPreview?: boolean;
     showActions?: boolean;
     className?: string;
@@ -50,6 +51,7 @@ export function ToolSingleFileStage({
     rotation = 0,
     overlay,
     notes,
+    notesExtra,
     showPreview = true,
     showActions = true,
     className,
@@ -60,7 +62,7 @@ export function ToolSingleFileStage({
 
     if (!file && !inspection) {
         return <div data-tool-upload tabIndex={-1} className={cn('w-full outline-none', className)}>
-            <FileDropZone variant="hero" onFiles={onChoose} accept={accept} multiple={multiple} disabled={disabled} notes={notes?.split(' · ')} aria-label="Upload your file"/>
+            <FileDropZone variant="hero" onFiles={onChoose} accept={accept} multiple={multiple} disabled={disabled} notes={notes?.split(' · ')} notesExtra={notesExtra} aria-label="Upload your file"/>
             {children}
         </div>;
     }

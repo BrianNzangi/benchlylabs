@@ -17,6 +17,6 @@ it('resolves enabled PDF actions with deterministic groups and no same-format ou
 it('exposes only safe public action metadata', function () {
     $action = app(FileActionResolver::class)->manifest()['pdf']['groups'][0]['actions'][0];
 
-    expect(array_keys($action))->toEqualCanonicalizing(['toolId', 'toolName', 'route', 'icon', 'processing', 'operation', 'group', 'priority', 'outputFormat', 'label', 'workflowEnabled'])
+    expect(array_keys($action))->toEqualCanonicalizing(['toolId', 'toolName', 'route', 'icon', 'iconUrl', 'iconBackground', 'artworkUrl', 'processing', 'operation', 'group', 'priority', 'outputFormat', 'label', 'workflowEnabled'])
         ->and(json_encode($action))->not->toContain('storage', 'binary', 'command', 'capability');
 });

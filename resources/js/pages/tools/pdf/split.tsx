@@ -538,6 +538,8 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
         description="Extract pages or split a PDF into separate files."
         empty={! hasUpload}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         settingsDisabled={busy || Boolean(result)}
         actions={<>
             {! hasUpload ? <>
@@ -587,6 +589,8 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
     const workspaceHeader = <ToolWorkspaceHeader
         title={displayFilename}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         hasTask={hasUpload}
         summary={inspection ? `${remainingPages.length} ${remainingPages.length === 1 ? 'page' : 'pages'} · ${parts.length} ${parts.length === 1 ? 'file' : 'files'}` : undefined}
         busy={busy}

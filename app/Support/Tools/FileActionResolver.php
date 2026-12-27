@@ -46,7 +46,7 @@ final class FileActionResolver
                 return [];
             }
 
-            return collect($item[4] ?? [null])->reject(fn (?string $output) => $output === $format)->map(fn (?string $output) => ['toolId' => $tool->id, 'toolName' => $tool->name, 'route' => $tool->route(), 'icon' => $tool->icon, 'processing' => $tool->processing, 'operation' => $operation, 'group' => $group, 'priority' => $priority, 'outputFormat' => $output, 'label' => $output ? 'Convert to '.strtoupper($output) : $tool->name, 'workflowEnabled' => in_array($tool->id, self::WORKFLOW_TOOLS, true)])->all();
+            return collect($item[4] ?? [null])->reject(fn (?string $output) => $output === $format)->map(fn (?string $output) => ['toolId' => $tool->id, 'toolName' => $tool->name, 'route' => $tool->route(), 'icon' => $tool->icon, 'iconUrl' => $tool->iconUrl, 'iconBackground' => $tool->iconBackground, 'artworkUrl' => $tool->artworkUrl, 'processing' => $tool->processing, 'operation' => $operation, 'group' => $group, 'priority' => $priority, 'outputFormat' => $output, 'label' => $output ? 'Convert to '.strtoupper($output) : $tool->name, 'workflowEnabled' => in_array($tool->id, self::WORKFLOW_TOOLS, true)])->all();
         })->sortBy('priority')->groupBy('group');
 
         return ['sourceFormat' => $format, 'sourceCategory' => $format === 'pdf' ? 'pdf' : 'document', 'groups' => collect(self::GROUP_LABELS)->filter(fn (string $label, string $key): bool => $actions->has($key))->map(fn (string $label, string $key): array => ['key' => $key, 'label' => $label, 'actions' => $actions->get($key)->values()->all()])->values()->all()];

@@ -269,6 +269,8 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
         emptyTitle="Add two files to start"
         emptyDescription={`Merge PDF works on PDF files. Add at least ${limits.minFiles} to begin. Your settings appear here once a file is in.`}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         settingsDisabled={form.processing || Boolean(result)}
         actions={<>
             {files.length === 0
@@ -306,6 +308,8 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         emptyTitle="Add two files to start"
         emptySummary={`Takes PDF · add ${limits.minFiles} or more`}
         hasTask={files.length > 0}

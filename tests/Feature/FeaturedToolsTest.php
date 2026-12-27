@@ -24,7 +24,7 @@ it('renders thirteen featured tools grouped by function on the homepage', functi
 it('sends only public discovery fields for featured tools', function () {
     $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('toolGroups.0.tools.0', fn (Assert $tool) => $tool
-            ->hasAll('id', 'name', 'route', 'shortDescription', 'icon')
+            ->hasAll('id', 'name', 'route', 'shortDescription', 'icon', 'iconUrl', 'iconBackground', 'artworkUrl', 'artworkIsCustom', 'artworkAlt')
             ->missing('processing')
             ->missing('featured')
             ->missing('keywords')

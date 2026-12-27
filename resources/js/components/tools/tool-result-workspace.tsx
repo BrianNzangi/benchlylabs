@@ -3,7 +3,7 @@ import {AdSlot} from '@/components/ads/ad-slot';
 import {AlertTriangle, ArrowDownUp, ArrowRight, Check, CheckCircle2, ChevronDown, Download, FileText, LayoutGrid, List, MoreHorizontal, PencilLine, RotateCcw, Search, Trash2, X} from '@/components/icons';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {ResultFileActions} from '@/components/tools/result-file-actions';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIconTile} from '@/components/tools/tool-icon';
 import {ToolShareWidget} from '@/components/tools/tool-share-widget';
 import {useOptionalToolWorkbench} from '@/components/tools/tool-workbench-context';
 import {formatFileSize} from '@/lib/format-file-size';
@@ -304,7 +304,7 @@ export function ToolResultWorkspace({
                     const tone = suggestionTones[index % suggestionTones.length];
 
                     return <Link key={related.id} href={related.route} className="group flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-brand-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg', tone.surface, tone.icon)}><ToolIcon icon={related.icon} size={16}/></span>
+                        <ToolIconTile icon={related.icon} iconUrl={related.iconUrl} background={related.iconBackground} size={16} className="size-9 rounded-lg"/>
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 group-hover:text-brand-ink">{related.name}</span>
                         <ArrowRight aria-hidden="true" size={14} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
                     </Link>;

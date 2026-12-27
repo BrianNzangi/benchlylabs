@@ -1,5 +1,5 @@
 import {Link, usePage} from '@inertiajs/react';
-import {Bot, ChartNoAxesCombined, FileText, FolderTree, Globe, LayoutDashboard, Mail, Megaphone, Settings2, Star, Users, type IconComponent} from '@/components/icons';
+import {Bot, ChartNoAxesCombined, FileText, FolderTree, Globe, LayoutDashboard, Mail, Megaphone, Settings2, Star, Users, Wrench, type IconComponent} from '@/components/icons';
 
 export type AdminNavigationItem = {
     label: string;
@@ -18,6 +18,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
         items: [
             {label: 'Overview', href: '/admin', icon: LayoutDashboard},
             {label: 'Users', href: '/admin/users', icon: Users},
+            {label: 'Tools', href: '/admin/tools', icon: Wrench},
         ],
     },
     {

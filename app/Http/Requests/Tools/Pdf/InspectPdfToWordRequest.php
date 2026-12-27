@@ -28,7 +28,7 @@ final class InspectPdfToWordRequest extends FormRequest
                 'required',
                 'file',
                 'mimetypes:application/pdf,application/x-pdf',
-                'max:'.(config('tools.max_upload_size_mb') * 1024),
+                'max:'.(config('pdf.to_word.max_file_size_mb') * 1024),
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $index = (int) str($attribute)->afterLast('.')->toString();
                     $rule = app(ValidPdf::class);
@@ -51,8 +51,8 @@ final class InspectPdfToWordRequest extends FormRequest
                 $this->orderedFiles(),
             ));
 
-            if ($totalBytes > config('tools.max_operation_size_mb') * 1024 * 1024) {
-                $validator->errors()->add('files', 'The combined PDF size may not exceed '.config('tools.max_operation_size_mb').' MB.');
+            if ($totalBytes > config('pdf.to_word.max_total_size_mb') * 1024 * 1024) {
+                $validator->errors()->add('files', 'The combined PDF size may not exceed '.config('pdf.to_word.max_total_size_mb').' MB.');
             }
         }];
     }

@@ -190,3 +190,24 @@ Verification on 2026-12-27:
 - Added optional `output_name` validation (max 100 chars) to the process endpoint and server-side slug sanitisation. Empty/omitted names preserve legacy `converted`/source-derived naming.
 - Persistence restores the output name safely for snapshots created before this field existed.
 - Build, `tsc`, Pint, and focused tests passed (46 tests, 1,127 assertions).
+
+### Sidebar cleanup (2026-12-27)
+
+- Removed the `Document scan` sidebar section and its `Review the OCR requirement and choose a language.` / file-count summary block. Per-file scan status remains in `ToWordFileTable`, and the dismissible scan notice remains above the table.
+- Rebuilt and reran focused tests (29 tests, 565 assertions); all passed.
+
+### Free-tier limits and copy adjustments (2026-12-27)
+
+- Split free limits by document type: native PDFs keep up to 5 files / 50 combined pages (25 per file), while scanned/OCR pages are capped at 10 pages total per conversion (`PDF_TO_WORD_MAX_OCR_PAGES=10`). Mixed PDFs count only their `pagesNeedingOcr` toward the OCR cap.
+- Added explicit per-tool size limits: `PDF_TO_WORD_MAX_FILE_SIZE_MB=20` per PDF and `PDF_TO_WORD_MAX_TOTAL_SIZE_MB=50` combined, enforced in page props, client validation, and inspection request validation.
+- Limit pills now display: PDF only · up to 5 files · max 25 pages each · max 50 pages total · OCR max 10 pages · max 20 MB each · max 50 MB total · deleted after 60 min.
+- Workspace empty summary now reads `Takes PDF · up to 5 files` instead of `Takes PDF · add one file`.
+- Added `.env.example` entries for the new limits and tests for OCR page cap, file size cap, and page props.
+- Build, `tsc`, Pint, and focused tests passed (30 tests, 581 assertions).
+
+### Progressive disclosure for dropzone limits (2026-12-27)
+
+- Reduced visible dropzone notes to three baseline items: `PDF only`, `Up to 5 files (50 MB total)`, and `Auto-deleted in 60m`, followed by an info `Limits` trigger with hover/focus tooltip.
+- Tooltip breakdown: `Pages: Max 25 per file (50 total)`, `OCR: Max 10 pages`, `Size: Max 20 MB per file (50 MB total)`.
+- Extended shared `FileDropZone` and `ToolSingleFileStage` with optional `notesExtra` slot so the compact limits trigger renders inside the shared notes row without changing other tools.
+- Updated source-contract tests; build, `tsc`, and focused tests passed (30 tests, 587 assertions).

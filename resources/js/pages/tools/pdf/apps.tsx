@@ -19,7 +19,7 @@ type Props = {
 };
 
 export default function PdfApps({groups, fileActionManifest, ads, seo}: Props) {
-    const {apps, togglePin, removeApp} = useToolApps(null);
+    const {apps, togglePin, removeApp} = useToolApps(null, groups.flatMap(group => group.tools));
     const [query, setQuery] = useState('');
     const [activeGroup, setActiveGroup] = useState<string | null>(null);
     const noop = useCallback(() => {}, []);

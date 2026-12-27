@@ -1,7 +1,7 @@
 import {Link, router} from '@inertiajs/react';
 import {AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronUp, FileImage, FilePlus2, FileText, FileType2, LoaderCircle, Trash2, Upload, type IconComponent} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIconTile} from '@/components/tools/tool-icon';
 import {track} from '@/lib/analytics';
 import {actionDescription, planInitialActions} from '@/lib/file-action-presentation';
 import {detectSupportedFile, fileSizeBucket, setFileHandoff, type FileAction, type FileActionManifest, type FileRecommendation} from '@/lib/file-router';
@@ -68,7 +68,7 @@ function FileSummary({file, recommendation, checking, onChoose, onRemove}: {file
 
 function ActionCard({action, selected, onSelect}: {action: FileAction; selected: boolean; onSelect: (action: FileAction) => void}) {
     return <button type="button" aria-pressed={selected} onClick={() => onSelect(action)} className={cn('flex h-full w-full items-start gap-2.5 rounded-lg border p-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary', selected ? 'border-brand-secondary bg-brand-soft ring-1 ring-brand-secondary' : 'bg-white hover:border-slate-300 hover:bg-slate-50')}>
-        <span className={cn('grid size-8 shrink-0 place-items-center rounded-md text-brand-ink', selected ? 'bg-white' : 'bg-brand-soft')}><ToolIcon icon={action.icon} size={17}/></span>
+        <ToolIconTile icon={action.icon} iconUrl={action.iconUrl} background={action.iconBackground} size={17} className={cn('size-8 rounded-lg', selected && 'ring-2 ring-brand-secondary ring-offset-1')}/>
         <span className="min-w-0 flex-1">
             <span className="flex items-start justify-between gap-1.5">
                 <span className="text-sm font-semibold leading-5 text-brand-strong">{action.label}</span>

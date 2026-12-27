@@ -108,7 +108,7 @@ export function MegaMenuPanel({category, currentPath}: {category: NavCategory; c
                                     )}
                                 >
                                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-secondary text-white shadow-sm">
-                                        <ToolIcon icon={tool.icon} size={16}/>
+                                        <ToolIcon icon={tool.icon} iconUrl={tool.iconUrl} size={16}/>
                                     </span>
                                     <span className="min-w-0 leading-5">{tool.name}</span>
                                 </Link>

@@ -260,10 +260,11 @@ final class PublicPageController extends Controller
 
         if ($slug === 'to-word') {
             $props['limits'] = [
-                'maxFileSizeBytes' => config('tools.max_upload_size_mb') * 1024 * 1024,
-                'maxOperationSizeBytes' => config('tools.max_operation_size_mb') * 1024 * 1024,
+                'maxFileSizeBytes' => config('pdf.to_word.max_file_size_mb') * 1024 * 1024,
+                'maxOperationSizeBytes' => config('pdf.to_word.max_total_size_mb') * 1024 * 1024,
                 'maxPages' => config('pdf.to_word.max_pages'),
                 'maxTotalPages' => config('pdf.to_word.max_total_pages'),
+                'maxOcrPages' => config('pdf.to_word.max_ocr_pages'),
                 'maxFiles' => config('pdf.to_word.max_files'),
                 'ttlMinutes' => config('tools.temporary_file_ttl_minutes'),
             ];
@@ -422,7 +423,7 @@ final class PublicPageController extends Controller
         ]);
     }
 
-    /** @return list<array{id: string, name: string, tools: list<array{id: string, name: string, route: string, shortDescription: string, icon: string}>}> */
+    /** @return list<array{id: string, name: string, tools: list<array{id: string, name: string, route: string, shortDescription: string, icon: string, iconUrl: ?string, iconBackground: string, artworkUrl: ?string, artworkIsCustom: bool, artworkAlt: ?string}>}> */
     private function toolGroups(ToolCategory $category, bool $featuredOnly = false): array
     {
         $groups = $featuredOnly ? $this->tools->featuredGroups($category) : $this->tools->catalogGroups($category);
@@ -437,6 +438,11 @@ final class PublicPageController extends Controller
                     'route' => $tool->route(),
                     'shortDescription' => $tool->shortDescription,
                     'icon' => $tool->icon,
+                    'iconUrl' => $tool->iconUrl,
+                    'iconBackground' => $tool->iconBackground,
+                    'artworkUrl' => $tool->artworkUrl,
+                    'artworkIsCustom' => $tool->artworkIsCustom,
+                    'artworkAlt' => $tool->artworkAlt,
                 ])->values()->all(),
             ])->all();
     }

@@ -3,7 +3,7 @@ import DashboardSquare02Icon from '@hugeicons/core-free-icons/DashboardSquare02I
 import {HugeiconsIcon} from '@hugeicons/react';
 import {useState} from 'react';
 import {MoreHorizontal, Pin, PinOff, X} from '@/components/icons';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIconTile} from '@/components/tools/tool-icon';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import type {CurrentToolApp, ToolApp} from '@/hooks/use-tool-apps';
 import {cn} from '@/lib/utils';
@@ -37,11 +37,8 @@ function ToolAppItem({app, active, current, workspaceOpen, onTogglePin, onRemove
                 active ? 'relative z-10 border border-slate-200 bg-white shadow-sm lg:border-y lg:border-l lg:border-r-0 lg:shadow-none' : 'hover:bg-brand-soft/70',
             )}
         >
-            <span className={cn(
-                'relative grid size-11 shrink-0 place-items-center rounded-xl border-2 transition-colors',
-                active ? 'border-brand-secondary bg-brand-secondary text-white' : app.pinned ? 'border-transparent bg-brand-secondary text-white group-hover:border-brand-secondary/40' : 'border-transparent bg-white text-brand-ink group-hover:border-brand-secondary/40',
-            )}>
-                <ToolIcon icon={app.icon} size={20}/>
+            <span className="relative block shrink-0">
+                <ToolIconTile icon={app.icon} iconUrl={app.iconUrl} background={app.iconBackground} size={20} className={cn('size-11 border-2 transition-colors', active || app.pinned ? 'border-brand-secondary' : 'border-transparent group-hover:border-brand-secondary/40')}/>
                 {app.pinned && <span aria-hidden="true" className="absolute -left-1 -top-1 grid size-4 place-items-center rounded-full border border-white bg-brand-primary text-white"><Pin size={9} fill="currentColor"/></span>}
             </span>
             <span className={cn('line-clamp-2 max-w-full text-[11px] font-semibold leading-3.5', active ? 'text-brand-heading' : 'text-slate-600')}>{app.name}</span>

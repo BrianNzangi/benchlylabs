@@ -20,11 +20,11 @@ it('renders the apps workspace page instead of the category directory at the PDF
     $controller = file_get_contents(app_path('Http/Controllers/PublicPageController.php'));
 
     expect($source)
-        ->toContain('ToolAppsRail', 'ToolAppsSidebar', 'ToolAppsWorkspace', 'useToolApps(null)', 'data-tool-apps-page', 'fileActionManifest', 'manifest={fileActionManifest}')
+        ->toContain('ToolAppsRail', 'ToolAppsSidebar', 'ToolAppsWorkspace', 'useToolApps(null, groups.flatMap(group => group.tools))', 'data-tool-apps-page', 'fileActionManifest', 'manifest={fileActionManifest}')
         ->not->toContain('ToolCatalog', 'Breadcrumbs', 'category-inline', 'Browse PDF tools')
         ->and($controller)
         ->toContain("Inertia::render('tools/pdf/apps'")
-        ->not->toContain("return \$this->categoryPage(ToolCategory::Pdf);");
+        ->not->toContain('return $this->categoryPage(ToolCategory::Pdf);');
 });
 
 it('groups PDF tools by function in deterministic order without duplicates', function () {
@@ -59,7 +59,7 @@ it('groups PDF tools by function in deterministic order without duplicates', fun
 it('sends only public discovery fields for category tool cards', function () {
     $this->get('/pdf')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('groups.0.tools.0', fn (Assert $tool) => $tool
-            ->hasAll('id', 'name', 'route', 'shortDescription', 'icon')
+            ->hasAll('id', 'name', 'route', 'shortDescription', 'icon', 'iconUrl', 'iconBackground', 'artworkUrl', 'artworkIsCustom', 'artworkAlt')
             ->missing('processing')
             ->missing('featured')
             ->missing('keywords')

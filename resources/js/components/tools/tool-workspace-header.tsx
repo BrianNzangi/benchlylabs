@@ -1,11 +1,13 @@
 import {LoaderCircleIcon, RotateCcw, Upload, X} from '@/components/icons';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIconTile} from '@/components/tools/tool-icon';
 import {cn} from '@/lib/utils';
 import {useEffect, useState, type ReactNode} from 'react';
 
 type Props = {
     title: string;
     icon: string;
+    iconUrl?: string | null;
+    iconBackground?: string;
     summary?: ReactNode;
     emptyTitle?: string;
     emptySummary?: ReactNode;
@@ -23,6 +25,8 @@ type Props = {
 export function ToolWorkspaceHeader({
     title,
     icon,
+    iconUrl,
+    iconBackground,
     summary,
     emptyTitle = 'Add a PDF to start',
     emptySummary = 'Takes PDF · add one file',
@@ -61,9 +65,11 @@ export function ToolWorkspaceHeader({
 
     return <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border-2 bg-white shadow-lg">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
-            <span className={cn('grid size-11 shrink-0 place-items-center rounded-full', empty ? 'bg-brand-soft text-brand-secondary' : 'bg-brand-soft text-brand-ink')}>
-                {empty ? <Upload aria-hidden="true" size={20}/> : busy ? <LoaderCircleIcon aria-hidden="true" size={20} className="animate-spin"/> : <ToolIcon icon={icon} size={20}/>}
-            </span>
+            {empty || busy
+                ? <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
+                    {empty ? <Upload aria-hidden="true" size={20}/> : <LoaderCircleIcon aria-hidden="true" size={20} className="animate-spin"/>}
+                </span>
+                : <ToolIconTile icon={icon} iconUrl={iconUrl} background={iconBackground} size={20} className="size-11 rounded-full"/>}
             <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <h2 className="truncate text-lg font-bold text-brand-heading">{heading}</h2>

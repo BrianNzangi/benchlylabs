@@ -119,6 +119,8 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
         description="Remove password protection when you know the correct password."
         empty={!inspection && !upload.data.file}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         footer={<>Passwords are used only for processing and are never stored or logged.</>}
         settingsDisabled={process.processing || Boolean(result)}
         actions={<>
@@ -148,6 +150,8 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, fileAction
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         hasTask={Boolean(inspection)}
         summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
         busy={process.processing}

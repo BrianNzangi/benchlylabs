@@ -1,4 +1,4 @@
-export type Tool={id:string;name:string;slug:string;category:string;description:string;shortDescription:string;route:string;icon:string;enabled:boolean;featured:boolean;keywords:string[];processing:'server'|'browser'};
+export type Tool={id:string;name:string;slug:string;category:string;description:string;shortDescription:string;route:string;icon:string;iconUrl?:string|null;iconBackground?:string;artworkUrl?:string|null;artworkIsCustom?:boolean;artworkAlt?:string|null;enabled:boolean;featured:boolean;keywords:string[];processing:'server'|'browser'};
 export type Seo={title:string;description:string;canonical:string;robots:string;type:string;image:string|null;imageAlt:string|null;publishedAt:string|null;modifiedAt:string|null;openGraph:{title:string;description:string;url:string;type:string;image:string|null;imageAlt:string|null;siteName:string};jsonLd:Array<Record<string,unknown>>};
 export type AdminIdentity={id:number;name:string;email:string;is_admin:true};
 export type AdCreative={type:'managed';id:number;name:string;format:'image'|'link'|'html';html:string|null;imageUrl:string|null;altText:string|null;clickUrl:string;provider:string}|{type:'adsense';client:string;slot:string;testMode:boolean};
@@ -28,7 +28,7 @@ export type OcrPdfLimits={maxFileSizeBytes:number;maxPages:number;ttlMinutes:num
 export type OcrLanguage={code:string;label:string};
 export type OcrPdfInspection={operation:string;capability:string;filename:string;fileSize:number;pageCount:number;textStatus:'image_only'|'mixed'|'searchable';pagesNeedingOcr:number;languages:OcrLanguage[];expiresAt:string};
 export type OcrPdfResult={success:boolean;downloadUrl:string;filename:string;fileSize:number;pageCount:number;recognizedCharacters:number;language:string;durationMilliseconds:number;expiresAt:string};
-export type PdfToWordLimits={maxFileSizeBytes:number;maxOperationSizeBytes:number;maxPages:number;maxTotalPages:number;maxFiles:number;ttlMinutes:number};
+export type PdfToWordLimits={maxFileSizeBytes:number;maxOperationSizeBytes:number;maxPages:number;maxTotalPages:number;maxOcrPages:number;maxFiles:number;ttlMinutes:number};
 export type PdfToWordFile={id:string;name:string;fileSize:number;pageCount:number;documentType:'native'|'image_only'|'mixed';ocrRequired:boolean;pagesNeedingOcr:number};
 export type PdfToWordInspection={operation:string;capability:string;files:PdfToWordFile[];filename:string;fileSize:number;totalSize:number;pageCount:number;documentType:'native'|'image_only'|'mixed';ocrRequired:boolean;pagesNeedingOcr:number;languages:OcrLanguage[];expiresAt:string};
 export type PdfToWordResult={success:boolean;downloadUrl:string|null;filename:string|null;fileSize:number;totalSize:number;files:{id:string;filename:string;fileSize:number;pageCount:number;downloadUrl:string}[];downloadAllUrl:string|null;outputFormat:'docx'|'doc';pageCount:number;documentType:'native'|'image_only'|'mixed';paragraphCount:number;tableCount:number;imageCount:number;editableCharacters:number;durationMilliseconds:number;expiresAt:string};
@@ -44,7 +44,7 @@ export type WatermarkResult={success:boolean;downloadUrl:string;filename:string;
 export type CreatePdfPageSize={id:'a4'|'letter';label:string;width:number;height:number};
 export type CreatePdfLimits={maxPages:number;maxElementsPerPage:number;maxElements:number;maxTextLength:number;maxImages:number;maxImageSizeBytes:number;maxImagePixels:number;maxPayloadBytes:number;maxNameLength:number;ttlMinutes:number;pageSizes:CreatePdfPageSize[];fonts:string[];fontSizes:number[];colors:string[];highlightColor:string;blackoutColor:string};
 export type CreatePdfResult={success:boolean;downloadUrl:string;filename:string;fileSize:number;pageCount:number;elementCount:number;imageCount:number;durationMilliseconds:number;expiresAt:string};
-export type NavTool={id:string;name:string;route:string;shortDescription:string;icon:string};
+export type NavTool={id:string;name:string;route:string;shortDescription:string;icon:string;iconUrl?:string|null;iconBackground?:string};
 export type NavGroup={id:string;name:string|null;tools:NavTool[]};
 export type NavCategory={id:string;name:string;route:string;description:string;groups:NavGroup[]};
 export type {BusinessDocument,DocumentRenderResult,DocumentTotals} from '../lib/documents/types';

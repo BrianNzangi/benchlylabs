@@ -1,7 +1,7 @@
 import {Link} from '@inertiajs/react';
 import {Download, Eye, Info, LayoutGrid, MoreHorizontal, Trash2} from '@/components/icons';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIconTile} from '@/components/tools/tool-icon';
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
 import {useState} from 'react';
@@ -54,7 +54,7 @@ export function ResultFileActions({file, relatedTools, allAppsRoute, onRemove}: 
             <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Open with</p>
             <div className="mt-2 grid gap-1">
                 {relatedTools.slice(0, 4).map(related => <Link key={related.id} href={related.route} onClick={() => setOpen(false)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-brand-soft hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-secondary text-white"><ToolIcon icon={related.icon} size={16}/></span>
+                    <ToolIconTile icon={related.icon} iconUrl={related.iconUrl} background={related.iconBackground} size={16} className="size-8 rounded-lg"/>
                     <span className="truncate">{related.name}</span>
                 </Link>)}
                 <Link href={allAppsRoute} onClick={() => setOpen(false)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-brand-soft hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">

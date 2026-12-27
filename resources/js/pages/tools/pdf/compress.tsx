@@ -166,6 +166,8 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
         description="Reduce PDF file size while keeping your document usable."
         empty={!hasUpload}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         settingsDisabled={process.processing || retrying || Boolean(result)}
         actions={<>
             {!hasUpload ? <>
@@ -187,6 +189,8 @@ export default function CompressPdf({tool, relatedTools, seo, ads, limits, fileA
     const workspaceHeader = <ToolWorkspaceHeader
         title={displayFilename}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         hasTask={hasUpload}
         summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
         busy={busy}

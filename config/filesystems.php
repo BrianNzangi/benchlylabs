@@ -89,6 +89,27 @@ return [
             'throw' => true,
         ],
 
+        'tool_assets' => [
+            'driver' => 'local',
+            'root' => public_path('uploads/tools'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads/tools',
+            'visibility' => 'public',
+            'throw' => true,
+        ],
+
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'url' => env('R2_PUBLIC_URL'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => false,
+            'visibility' => 'public',
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

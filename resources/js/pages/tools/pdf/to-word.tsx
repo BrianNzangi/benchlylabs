@@ -1,13 +1,13 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {FilePlus2, FileType2, RotateCcw, ScanText, X} from '@/components/icons';
+import {FilePlus2, FileType2, Info, RotateCcw, ScanText, X} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToWordFileTable, type ToWordFileRow} from '@/components/tools/pdf/to-word-file-table';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolInlineNotice, ToolSelectField} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolSidebar, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
@@ -38,6 +38,29 @@ const descriptions = {
     image_only: 'This PDF contains scanned pages. English OCR will be used during conversion.',
     mixed: 'Editable text and scans detected—OCR will run only on scanned pages.',
 };
+const sizeMb = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MB`;
+
+function LimitsInfo({limits}: {limits: PdfToWordLimits}) {
+    return <span className="group relative inline-flex items-center">
+        <span
+            tabIndex={0}
+            aria-label="View conversion limits"
+            aria-describedby="to-word-limits-tooltip"
+            className="inline-flex items-center gap-1.5 rounded-full text-xs font-medium text-slate-500 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary sm:text-sm"
+        >
+            <Info aria-hidden="true" size={15} className="shrink-0 text-brand-secondary"/>
+            Limits
+        </span>
+        <span id="to-word-limits-tooltip" role="tooltip" className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-64 -translate-x-1/2 rounded-xl border bg-white p-3 text-left text-xs font-medium normal-case text-slate-600 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+            <span className="block font-semibold text-brand-heading">Conversion limits</span>
+            <span className="mt-1.5 block space-y-1">
+                <span className="block"><strong className="font-semibold text-slate-700">Pages:</strong> Max {limits.maxPages} per file ({limits.maxTotalPages} total)</span>
+                <span className="block"><strong className="font-semibold text-slate-700">OCR:</strong> Max {limits.maxOcrPages} pages</span>
+                <span className="block"><strong className="font-semibold text-slate-700">Size:</strong> Max {sizeMb(limits.maxFileSizeBytes)} per file ({sizeMb(limits.maxOperationSizeBytes)} total)</span>
+            </span>
+        </span>
+    </span>;
+}
 
 export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{files: File[]}>({files: []});
@@ -136,9 +159,13 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
     const hasUpload = files.length > 0 || Boolean(inspection);
     const busy = upload.processing || process.processing;
     const totalSize = inspection?.totalSize ?? files.reduce((sum, file) => sum + file.size, 0);
-    const showLanguage = Boolean(inspection?.ocrRequired && inspection.languages.length > 1);
-    const languageLabel = inspection?.languages.find(language => language.code === process.data.language)?.label ?? process.data.language.toUpperCase();
     const outputFormat = process.data.output_format ?? 'docx';
+    const limitNotes = [
+        'PDF only',
+        `Up to ${limits.maxFiles} files (${sizeMb(limits.maxOperationSizeBytes)} total)`,
+        `Auto-deleted in ${limits.ttlMinutes}m`,
+    ];
+    const limitsExtra = <LimitsInfo limits={limits}/>;
 
     const collectErrors = (values: Record<string, string>) => setErrors(Array.from(new Set(Object.values(values).filter((item): item is string => typeof item === 'string'))));
     const clearFeedback = () => {
@@ -379,6 +406,8 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
         description={`Convert up to ${limits.maxFiles} PDFs into editable Word documents in .docx or .doc format.`}
         empty={! hasUpload}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         settingsDisabled={busy || Boolean(result)}
         actions={<>
             {! hasUpload ? <>
@@ -419,17 +448,14 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
                 </div>
                 <p className="mt-1.5 text-sm leading-6 text-slate-600">{inspection.files.length > 1 ? 'Each converted file uses this name with a number and downloads together as a ZIP.' : 'Name the Word file that downloads.'}</p>
             </ToolSidebarSection>
-            <ToolSidebarSection title="Document scan" description="Review the OCR requirement and choose a language.">
-                {showLanguage
-                    ? <ToolSelectField label="OCR language" id="word-ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/>
-                    : inspection.ocrRequired ? <p className="text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p> : null}
-                <div className={showLanguage || inspection.ocrRequired ? 'mt-3' : undefined}><ToolSummaryLine>{inspection.files.length} {inspection.files.length === 1 ? 'file' : 'files'} · {inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} → {resultFormat}{inspection.ocrRequired ? ` · OCR in ${languageLabel}` : ''}</ToolSummaryLine></div>
-            </ToolSidebarSection>
         </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
         title={inspection?.filename ?? files[0]?.name ?? tool.name}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
+        emptySummary={`Takes PDF · up to ${limits.maxFiles} files`}
         hasTask={hasUpload}
         summary={inspection ? `${inspection.files.length} ${inspection.files.length === 1 ? 'file' : 'files'} · ${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : files.length > 0 ? `${files.length} ${files.length === 1 ? 'file' : 'files'} · ${formatFileSize(totalSize)}` : undefined}
         busy={busy}
@@ -483,7 +509,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
             ) : <>
             <PdfPreviewProvider>
                 {! hasUpload ? <div className="w-full">
-                        <ToolSingleFileStage file={null} format={sourceFormat} accept="application/pdf,.pdf" multiple disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${limits.maxFiles} files · max ${limits.maxPages} pages each · max ${limits.maxTotalPages} pages total · deleted after ${limits.ttlMinutes} min`} >
+                        <ToolSingleFileStage file={null} format={sourceFormat} accept="application/pdf,.pdf" multiple disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={limitNotes.join(' · ')} notesExtra={limitsExtra} >
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div> : <div className="mx-auto w-full max-w-4xl space-y-5">
@@ -510,6 +536,8 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
                             disabled={busy}
                             actionLabel="Add files"
                             hint="drop or paste a file here"
+                            notes={limitNotes}
+                            notesExtra={limitsExtra}
                             aria-label="Add PDF files"
                         />
                         <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{process.processing ? 'Building Word document…' : 'Convert to Word'}</button>

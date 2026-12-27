@@ -175,6 +175,8 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
         emptyTitle="Add JPG images to start"
         emptyDescription="JPG to PDF works on JPG and JPEG images. Your settings appear here once a file is in."
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         settingsDisabled={upload.processing || process.processing || Boolean(result)}
         actions={<>
             {itemCount === 0
@@ -212,6 +214,8 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}
         icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
         emptyTitle="Add JPG images to start"
         emptySummary="Takes JPG or JPEG · add one or more"
         hasTask={itemCount > 0}

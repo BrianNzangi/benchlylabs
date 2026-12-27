@@ -1,7 +1,7 @@
 import {Link} from '@inertiajs/react';
 import {Search, X} from '@/components/icons';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {ToolIcon} from '@/components/tools/tool-icon';
+import {ToolIconTile} from '@/components/tools/tool-icon';
 import type {NavTool} from '@/types';
 
 type Props = {tools: NavTool[]; open: boolean; onClose: () => void};
@@ -66,7 +66,7 @@ export function ToolSearchDialog({tools, open, onClose}: Props) {
             <ul className="max-h-[min(60vh,26rem)] overflow-y-auto p-2">
                 {results.map(tool => <li key={tool.id}>
                     <Link href={tool.route} onClick={onClose} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--accent)] text-[var(--primary)]"><ToolIcon icon={tool.icon} size={18}/></span>
+                        <ToolIconTile icon={tool.icon} iconUrl={tool.iconUrl} background={tool.iconBackground} size={18} className="size-9 rounded-lg"/>
                         <span className="min-w-0">
                             <span className="block text-sm font-semibold text-brand-strong transition-colors group-hover:text-brand-secondary">{tool.name}</span>
                             <span className="block truncate text-xs text-slate-500">{tool.shortDescription}</span>

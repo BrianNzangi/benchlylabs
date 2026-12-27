@@ -41,6 +41,9 @@ it('renders the operational PDF to Word page', function () {
         ->where('limits.maxFiles', 5)
         ->where('limits.maxPages', 25)
         ->where('limits.maxTotalPages', 50)
+        ->where('limits.maxOcrPages', 10)
+        ->where('limits.maxFileSizeBytes', 20 * 1024 * 1024)
+        ->where('limits.maxOperationSizeBytes', 50 * 1024 * 1024)
         ->where('seo.title', 'PDF to Word Online | Benchly Labs'));
 });
 
@@ -77,6 +80,23 @@ it('inspects multiple PDFs together and enforces the free batch limit', function
     $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
         'files' => array_fill(0, 6, wordUpload('pdf-to-word-native.pdf')),
     ])->assertSessionHasErrors('files');
+});
+
+it('caps OCR pages and file sizes for free conversions', function () {
+    Storage::fake('tools');
+    config(['pdf.to_word.max_ocr_pages' => 1, 'pdf.to_word.max_file_size_mb' => 1]);
+    $processor = Mockery::mock(PdfProcessor::class);
+    $processor->shouldReceive('inspect')->twice()->andReturn(new PdfInspection(true, false, 2));
+    app()->instance(PdfProcessor::class, $processor);
+
+    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+        'files' => [wordUpload('ocr-image-only.pdf')],
+    ])->assertSessionHasErrors(['files' => 'Scanned pages with OCR are limited to 1 page per conversion.']);
+
+    $oversized = UploadedFile::fake()->createWithContent('huge.pdf', file_get_contents(base_path('tests/Fixtures/pdf-to-word-native.pdf')).str_repeat(' ', 2 * 1024 * 1024));
+    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+        'files' => [$oversized],
+    ])->assertSessionHasErrors('files.0');
 });
 
 it('rejects encrypted PDFs with the unlock guidance', function () {
