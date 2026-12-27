@@ -122,3 +122,23 @@ The React page provides DOCX-only selection, client size/extension feedback, upl
 - Hyperlinks are the only allowed external relationship type and are limited to HTTP, HTTPS, or mailto. They are retained as links, not fetched resources.
 - Page count is deliberately omitted during inspection and reported only after conversion.
 - Browser interaction could not be exercised in this environment; this is recorded rather than claimed.
+
+## To-Word parity UI/workflow refactor (2026-12-27)
+
+- Reworked `/pdf/from-word` to match the current Convert to Word workflow:
+  - Multi-DOCX upload (up to 5 files, 20 MB each, 50 MB combined) with `FromWordFileTable` and hero `FileDropZone` below for adding files.
+  - Dismissible package security notice above the table; per-file character count and `Security checked` status in the table.
+  - Progressive-disclosure limit pills: `DOCX only`, `Up to 5 files (50 MB total)`, `Auto-deleted in 60m`, plus hover/focus `Limits` tooltip (`Files: Max 5 per conversion`, `Size: Max 20 MB per file (50 MB total)`, `Output: One searchable PDF per DOCX`).
+  - Workspace header copy updated to `Takes DOCX · up to 5 files`; empty title `Add a Word document to start`.
+  - Sidebar now exposes `Output file name` (`.pdf` suffix, default `converted`); single output `<name>.pdf`, batch outputs `<name>-1.pdf`, `<name>-2.pdf`, ZIP `<name>.zip`.
+  - Removed the old sidebar `Package summary` section and result `FileWorkflowActions` (`Convert another DOCX` / `Change action`), matching To Word/Split cleanup.
+  - Added fresh-capability re-inspection for `Keep editing` and processing cancel; reset clears the native file input; added `tool_started`/`tool_failed`/`tool_completed` analytics.
+- Backend: `InspectWordToPdfRequest`/`InspectWordForPdf` now accept `files[]` and store per-file metadata; `ProcessWordToPdfRequest`/`WordToPdfController`/`ConvertWordToPdf` support batches, ZIP download, and optional `output_name`; `markWordToPdfInspected` stores `word_to_pdf_files`; legacy single-file metadata remains supported.
+- LibreOffice Word-to-PDF converter now also falls back to the standard Windows LibreOffice path when `soffice` is not on PATH (matching the DOCX-to-DOC converter).
+- Added `WORD_TO_PDF_MAX_FILES`, `WORD_TO_PDF_MAX_FILE_SIZE_MB`, `WORD_TO_PDF_MAX_TOTAL_SIZE_MB` to `.env.example` and page limits now use the per-tool values.
+
+Verification on 2026-12-27:
+
+- `pnpm run build`, `pnpm exec tsc --noEmit`, and Laravel Pint passed.
+- Focused Pest runs passed: 48 tests, 1,342 assertions (word-to-pdf multi conversion + ZIP, inspect batch limits, rollout/workbench/workflow contracts).
+- Headless Chrome verified multi-DOCX upload, table rows, security notice, restored drop zone with limit pills/tooltip, output file name input, and inspection state matching To Word.

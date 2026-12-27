@@ -58,3 +58,19 @@ The operation UUID alone cannot authorize Stage 2. The processing capability is 
 ## Scope limitations
 
 No thumbnails, PDF.js, graphical page selection, page editing, arbitrary angles, authentication, database persistence, queues, Redis, R2, or new PDF engine were introduced. Automated browser-control surfaces were unavailable, so final interactive desktop/mobile visual verification remains a manual check at `/pdf/rotate`.
+
+## Merge-style workspace and top toolbar refactor (2026-12-27)
+
+- Replaced the single centered preview card with a Merge-style page workspace (`RotatePagesView`): lazy-rendered PDF.js page thumbnails with page numbers, selection checkboxes, selected rings, and live per-page degree badges.
+- Added the floating `RotateToolbar` topbar matching the Merge toolbar: scope pill (`All N pages` / `N selected`), Rotate left 90°, Rotate right 90°, Rotate 180°, Select all, Deselect all, Undo, Redo, Zoom out, Zoom in.
+- Toolbar rotation applies to selected pages, or all pages when nothing is selected. Rotation changes update previews immediately via PDF.js rotated viewports; Undo/Redo snapshots per-page degree maps.
+- Added sidebar `Output file name` (`.pdf`, default `rotated`) with custom filename support; removed old sidebar page-scope/rotation option cards and file summary.
+- Backend `ProcessRotatePdfRequest` / `RotatePdfController` / `RotatePdf` now accept a per-page `rotations` map and optional `output_name`. Rotations are normalized, grouped by direction, and applied through sequential validated qpdf passes; legacy `scope`/`rotation`/`selection` payloads remain supported.
+- Updated persistence, fresh-capability re-inspection for Keep editing/cancel, reset input clearing, upload/processing busy states, analytics, and workspace header summary (`N pages · M rotated`).
+- Updated docs/tests and verified in headless Chrome: file upload → page card grid + topbar, page selection, rotate right, degree badge/landscape preview, undo/redo, custom output name `turned report`, and result `turned-report.pdf` (`1 of 2 pages rotated · 90° right`).
+
+Verification on 2026-12-27:
+
+- `pnpm run build` and `pnpm exec tsc --noEmit` passed.
+- Laravel Pint passed.
+- Focused Pest run passed: 48 tests, 1,474 assertions, including per-page rotation map/qpdf grouping and custom output name.

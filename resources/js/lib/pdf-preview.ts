@@ -31,12 +31,14 @@ export async function openPdfDocument(file: File): Promise<OpenPdfDocument> {
     return {pdf, destroy: () => loadingTask.destroy()};
 }
 
-async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, width: number): Promise<string> {
+async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, width: number, rotation = 0): Promise<string> {
     const page = await pdf.getPage(pageNumber);
 
     try {
-        const unscaled = page.getViewport({scale: 1});
-        const viewport = page.getViewport({scale: width / unscaled.width});
+        const currentRotation = Number.isFinite(page.rotate) ? page.rotate : 0;
+        const totalRotation = ((Math.round(currentRotation + rotation) % 360) + 360) % 360;
+        const unscaled = page.getViewport({scale: 1, rotation: totalRotation});
+        const viewport = page.getViewport({scale: width / unscaled.width, rotation: totalRotation});
         const outputScale = Math.min(window.devicePixelRatio || 1, 2);
         const canvas = window.document.createElement('canvas');
         canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
@@ -58,8 +60,8 @@ async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, width: numb
     }
 }
 
-export function renderPdfPage(pdf: PDFDocumentProxy, pageNumber: number, width = THUMBNAIL_WIDTH): Promise<string> {
-    const task = renderQueue.then(() => renderPage(pdf, pageNumber, width));
+export function renderPdfPage(pdf: PDFDocumentProxy, pageNumber: number, width = THUMBNAIL_WIDTH, rotation = 0): Promise<string> {
+    const task = renderQueue.then(() => renderPage(pdf, pageNumber, width, rotation));
     renderQueue = task.then(() => undefined, () => undefined);
 
     return task;

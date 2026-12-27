@@ -1,6 +1,6 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {FilePlus2, RotateCcw} from '@/components/icons';
+import {FilePlus2, Info, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
@@ -14,7 +14,7 @@ import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
-import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {formatFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
@@ -31,6 +31,38 @@ const qualities: {value: Quality; label: string; detail: string}[] = [
     {value: 'standard', label: 'Standard', detail: 'Smaller images for sharing and previews.'},
     {value: 'high', label: 'High', detail: 'Sharper images with a larger file size.'},
 ];
+const sizeMb = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MB`;
+
+function durationLabel(minutes: number): string {
+    if (minutes % 60 === 0) {
+        const hours = minutes / 60;
+
+        return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+    }
+
+    return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
+
+function PdfToJpgLimitsInfo({limits}: {limits: PdfToJpgLimits}) {
+    return <span className="group relative inline-flex items-center">
+        <span
+            tabIndex={0}
+            aria-label="View conversion limits"
+            aria-describedby="to-jpg-limits-tooltip"
+            className="inline-flex items-center gap-1.5 rounded-full text-xs font-medium text-slate-500 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+        >
+            <Info aria-hidden="true" size={15} className="shrink-0 text-brand-secondary"/>
+            Limits
+        </span>
+        <span id="to-jpg-limits-tooltip" role="tooltip" className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-64 -translate-x-1/2 rounded-xl border bg-white p-3 text-left text-xs font-medium normal-case text-slate-600 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+            <span className="block font-semibold text-brand-heading">Conversion limits</span>
+            <span className="mt-1.5 block space-y-1">
+                <span className="block"><strong className="font-semibold text-slate-700">Pages:</strong> Max {limits.maxRenderPages} per PDF</span>
+                <span className="block"><strong className="font-semibold text-slate-700">Size:</strong> Max {sizeMb(limits.maxFileSizeBytes)} per PDF</span>
+            </span>
+        </span>
+    </span>;
+}
 
 export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
@@ -80,8 +112,11 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_jpg', output_type: result?.outputType ?? 'unknown'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
-    const canSubmit = Boolean(inspection) && !process.processing && pages.length > 0 && !overLimit;
-    const submitLabel = process.processing ? 'Converting…' : 'Convert to JPG';
+    const busy = upload.processing || process.processing;
+    const hasFile = Boolean(upload.data.file || inspection);
+    const canSubmit = Boolean(inspection) && !busy && pages.length > 0 && !overLimit;
+    const submitLabel = upload.processing ? 'Reading PDF…' : process.processing ? 'Converting…' : 'Convert to JPG';
+    const uploadNotes = `PDF · up to ${limits.maxRenderPages} pages (${sizeMb(limits.maxFileSizeBytes)} max) · Files auto-delete after ${durationLabel(limits.ttlMinutes)}`;
     const submitButton = <button type="submit" form="to-jpg-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         summary: `${result.imageCount} ${result.imageCount === 1 ? 'image' : 'images'} · ${result.outputType.toUpperCase()}`,
@@ -107,20 +142,25 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     /> : <ToolSidebar
         title={tool.name}
         description="Turn PDF pages into JPG images and download them instantly."
-        empty={!inspection && !upload.data.file}
+        empty={!hasFile}
+        emptyTitle="Add a PDF to start"
+        emptyDescription="PDF to JPG works on PDF files. Your settings appear here once a file is in."
         icon={tool.icon}
         iconUrl={tool.iconUrl}
         iconBackground={tool.iconBackground}
-        settingsDisabled={process.processing || Boolean(result)}
+        settingsDisabled={busy || Boolean(result)}
         actions={<>
-            {!inspection ? <>
-                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                
+            {!hasFile ? <>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Add PDF</ToolSidebarPrimaryButton>
+            </> : !inspection ? <>
+                <ToolSidebarPrimaryButton type="button" disabled>{submitLabel}</ToolSidebarPrimaryButton>
+                <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={busy}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                <ToolSidebarFileSummary filename={upload.data.file?.name ?? 'Selected PDF'}>{upload.processing ? 'Inspecting pages…' : 'Preparing PDF…'}</ToolSidebarFileSummary>
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
-                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
-                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={busy || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={busy}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
                 </div>
                 <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
             </>}
@@ -147,14 +187,16 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         icon={tool.icon}
         iconUrl={tool.iconUrl}
         iconBackground={tool.iconBackground}
+        emptyTitle="Add a PDF to start"
+        emptySummary="Takes PDF · add one file"
         hasTask={Boolean(inspection)}
         summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
-        busy={process.processing}
+        busy={busy}
         busyLabel={submitLabel}
-        detail={inspection?.filename}
+        detail={inspection?.filename ?? upload.data.file?.name}
         progress={upload.progress?.percentage ?? null}
         onNewTask={reset}
-        newTaskDisabled={process.processing}
+        newTaskDisabled={busy}
         primaryAction={!inspection || result ? undefined : submitButton}
         onCancel={closeDialog}
     />;
@@ -199,7 +241,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             ) : <>
             <PdfPreviewProvider>
                 {!inspection ? <div className="w-full">
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatNoteFileSize(limits.maxFileSizeBytes)} · max ${limits.maxRenderPages} pages · deleted after ${limits.ttlMinutes} min`} >
+                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={uploadNotes} notesExtra={<PdfToJpgLimitsInfo limits={limits}/>}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div> : <>

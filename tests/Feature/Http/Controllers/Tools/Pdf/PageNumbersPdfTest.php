@@ -82,6 +82,15 @@ it('adds sequential numbers to selected pages and downloads numbered.pdf securel
         ->assertHeader('x-content-type-options', 'nosniff');
 });
 
+it('uses a custom output file name for numbered PDFs', function () {
+    [$manager, $operation, $capability] = pageNumbersOperation();
+
+    $result = app(AddPdfPageNumbers::class)->handle($operation->id, $capability, 'all', null, 1, 'number', 'bottom-center', 10, 'My Numbered Report');
+
+    expect($result->filename)->toBe('my-numbered-report.pdf')
+        ->and($result->numberedPageCount)->toBe(4);
+});
+
 it('requires a valid operation capability', function () {
     Storage::fake('tools');
     [$manager, $operation] = pageNumbersOperation();

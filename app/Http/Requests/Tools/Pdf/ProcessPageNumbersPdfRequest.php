@@ -23,7 +23,15 @@ final class ProcessPageNumbersPdfRequest extends FormRequest
             'format' => ['required', Rule::in(['number', 'page-number', 'number-of-total', 'page-number-of-total'])],
             'position' => ['required', Rule::in(['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'])],
             'font_size' => ['required', 'integer', Rule::in([8, 10, 12, 14, 16])],
+            'output_name' => ['nullable', 'string', 'max:100'],
         ];
+    }
+
+    public function outputName(): ?string
+    {
+        $name = trim((string) $this->string('output_name'));
+
+        return $name !== '' ? $name : null;
     }
 
     public function messages(): array

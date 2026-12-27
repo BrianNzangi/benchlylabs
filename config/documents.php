@@ -15,6 +15,9 @@ return [
     'word_to_pdf' => [
         'binary' => env('LIBREOFFICE_BINARY', 'soffice'),
         'timeout_seconds' => (int) env('WORD_TO_PDF_TIMEOUT', 90),
+        'max_files' => (int) env('WORD_TO_PDF_MAX_FILES', 5),
+        'max_file_size_mb' => (int) env('WORD_TO_PDF_MAX_FILE_SIZE_MB', 20),
+        'max_total_size_mb' => (int) env('WORD_TO_PDF_MAX_TOTAL_SIZE_MB', 50),
         'max_output_size_mb' => (int) env('WORD_TO_PDF_MAX_OUTPUT_SIZE_MB', 100),
         'min_output_characters' => (int) env('WORD_TO_PDF_MIN_OUTPUT_CHARACTERS', 10),
     ],

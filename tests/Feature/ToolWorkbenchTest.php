@@ -148,8 +148,8 @@ it('renders all shared icons with a 2px stroke by default', function () {
 
 it('persists uploaded tool files and state in IndexedDB across refreshes', function () {
     $persistence = file_get_contents(resource_path('js/lib/tool-persistence.ts'));
-    $multiFile = ['from-jpg', 'merge', 'to-word'];
-    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'unlock', 'watermark'];
+    $multiFile = ['from-jpg', 'merge', 'to-word', 'from-word'];
+    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'unlock', 'watermark'];
 
     expect($persistence)
         ->toContain("const databaseName = 'benchly-tools'", 'indexedDB.open', 'useToolPersistence', 'useSingleFileToolPersistence', 'expiresAt', 'ttlMinutes', 'removeRecord');

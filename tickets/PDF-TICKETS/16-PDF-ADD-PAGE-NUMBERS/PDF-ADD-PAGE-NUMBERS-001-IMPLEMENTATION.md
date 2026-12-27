@@ -100,3 +100,19 @@ The canonical fixture contains A4 portrait, Letter portrait, landscape, and cust
 - CropBox is the visible placement boundary. PDFs with unusual nested transforms may render their original content unusually, but generated numbering remains based on the page's declared box and rotation.
 - The ticket referenced a reusable Reorder Pages preview baseline, but that ticket/infrastructure is not present in this workspace. A new PDF-preview delivery subsystem was not introduced; the page instead shows an immediate configuration summary and authoritative post-processing result.
 - Browser interaction QA was not available through the computer-control runtime. HTTP/Inertia rendering, request flow, validation, accessibility-oriented native controls, TypeScript, production assets, and backend behavior are covered by automated verification.
+
+## Merge-style page workspace and top toolbar refactor (2026-12-27)
+
+- Replaced the single approximate preview card with a Merge-style page workspace (`PageNumbersPagesView`): lazy-rendered PDF.js page thumbnails with page numbers, selection checkboxes, selected rings, live numbering overlays positioned/formatted from the sidebar settings, and `Skipped` badges for unselected pages.
+- Added the floating `PageNumbersToolbar` topbar matching Merge/Rotate: scope pill (`All N pages numbered` / `N selected · numbered only`), Select all, Deselect all, Undo, Redo, Zoom out, Zoom in.
+- Page selection now happens by clicking cards; selected pages use the existing `selected` scope/`selection` payload while no selection numbers all pages. Undo/Redo snapshots selection changes.
+- Sidebar keeps Position, Number format, Start at, and Font size controls; added `Output file name` (`.pdf`, default `numbered`) and replaced the old scope inputs with a live page-count summary.
+- Backend `ProcessPageNumbersPdfRequest` / `PageNumbersPdfController` / `AddPdfPageNumbers` accept optional `output_name` with safe slug naming; default remains `numbered.pdf`.
+- Workflow polish: upload header/title alignment with Merge/Rotate, fresh-capability re-inspection for Keep editing/cancel, reset input clearing, upload/processing busy states, and `tool_started`/`tool_failed` analytics.
+
+Verification on 2026-12-27:
+
+- `pnpm run build` and `pnpm exec tsc --noEmit` passed.
+- Laravel Pint passed.
+- Focused Pest run passed: 50 tests, 1,490 assertions, including custom output filename `my-numbered-report.pdf`.
+- Headless Chrome verified file upload → page card grid + topbar overlays, page selection (`Skipped` on unselected page), custom output name `report pages`, and result `report-pages.pdf` (`2 pages · 1 numbered`).

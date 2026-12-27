@@ -1,10 +1,9 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {Plus, RotateCcw} from '@/components/icons';
+import {Info, Plus, RotateCcw} from '@/components/icons';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileDropZone} from '@/components/tools/file-drop-zone';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
+import {FileDropZone, type FileDropNote} from '@/components/tools/file-drop-zone';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {JpgImageGrid, type JpgGridItem} from '@/components/tools/pdf/jpg-image-grid';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
@@ -15,7 +14,7 @@ import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
-import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {formatFileSize} from '@/lib/format-file-size';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -33,6 +32,38 @@ const sortOptions: {value: SortValue; label: string}[] = [
     {value: 'size-asc', label: 'Size (smallest first)'},
     {value: 'size-desc', label: 'Size (largest first)'},
 ];
+const sizeMb = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MB`;
+
+function durationLabel(minutes: number): string {
+    if (minutes % 60 === 0) {
+        const hours = minutes / 60;
+
+        return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+    }
+
+    return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
+
+function JpgLimitsInfo({limits}: {limits: JpgToPdfLimits}) {
+    return <span className="group relative inline-flex items-center">
+        <span
+            tabIndex={0}
+            aria-label="View image limits"
+            aria-describedby="from-jpg-limits-tooltip"
+            className="inline-flex items-center gap-1.5 rounded-full text-xs font-medium text-slate-500 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+        >
+            <Info aria-hidden="true" size={15} className="shrink-0 text-brand-secondary"/>
+            Limits
+        </span>
+        <span id="from-jpg-limits-tooltip" role="tooltip" className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-64 -translate-x-1/2 rounded-xl border bg-white p-3 text-left text-xs font-medium normal-case text-slate-600 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+            <span className="block font-semibold text-brand-heading">Image limits</span>
+            <span className="mt-1.5 block space-y-1">
+                <span className="block"><strong className="font-semibold text-slate-700">Images:</strong> Max {limits.maxImages} per task</span>
+                <span className="block"><strong className="font-semibold text-slate-700">Size:</strong> Max {sizeMb(limits.maxFileSizeBytes)} per image ({sizeMb(limits.maxOperationSizeBytes)} total)</span>
+            </span>
+        </span>
+    </span>;
+}
 
 export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
     const upload = useForm<{files: File[]}>({files: []});
@@ -158,6 +189,11 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     } : null;
     const progressSummary = inspection ? `${inspection.images.length} images · ${formatFileSize(inspection.totalSize)}` : `${files.length} images · ${formatFileSize(total)}`;
     const interstitialVisible = itemCount > 0 && !result && stage === 'idle' && !process.processing && !upload.processing;
+    const uploadNotes: FileDropNote[] = [
+        {content: 'JPG, JPEG'},
+        {content: <>Up to {limits.maxImages} images ({sizeMb(limits.maxFileSizeBytes)} each)</>},
+        {content: <>Files auto-delete after {durationLabel(limits.ttlMinutes)}</>},
+    ];
     const sidebar = result && dialogResult ? <ToolResultSidebar
         tool={tool}
         toolId={toolId}
@@ -263,14 +299,13 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                 onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Create another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your PDF is ready"
                 errorTitle="The PDF was not created"
             />
             ) : <>
                         {!inspection ? <>
                             {files.length === 0 ? <div data-tool-upload tabIndex={-1} className="w-full outline-none">
-                                <FileDropZone variant="hero" onFiles={addFiles} accept="image/jpeg,.jpg,.jpeg" multiple disabled={upload.processing} notes={['JPG or JPEG', `up to ${limits.maxImages} images`, `${formatNoteFileSize(limits.maxFileSizeBytes)} each`, `deleted after ${limits.ttlMinutes} min`]} aria-label="Upload JPG images"/>
+                                <FileDropZone variant="hero" onFiles={addFiles} accept="image/jpeg,.jpg,.jpeg" multiple disabled={upload.processing} notes={uploadNotes} notesExtra={<JpgLimitsInfo limits={limits}/>} aria-label="Upload JPG images"/>
                             </div> : <div data-tool-upload tabIndex={-1} className="outline-none">
                                 <p className="text-xs text-slate-500">Press and move your images to set the page order.</p>
                                 <div className="mt-3"><JpgImageGrid items={localItems} disabled={upload.processing} onMove={moveFiles} onRemove={index => { clearErrors(); upload.setData('files', files.filter((_, position) => position !== index)); setSortMode(''); }} onAdd={openPicker} addLabel="Add more images"/></div>

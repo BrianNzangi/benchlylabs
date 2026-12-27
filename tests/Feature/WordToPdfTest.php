@@ -34,25 +34,40 @@ function wordToPdfBinary(): string
 it('renders the operational Word to PDF page', function () {
     $this->get('/pdf/from-word')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/from-word')
+        ->where('limits.maxFiles', 5)
+        ->where('limits.maxFileSizeBytes', 20 * 1024 * 1024)
+        ->where('limits.maxOperationSizeBytes', 50 * 1024 * 1024)
         ->where('seo.title', 'Word to PDF Online | Benchly Labs'));
 });
 
 it('inspects a real DOCX without inventing a page count', function () {
     Storage::fake('tools');
 
-    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['file' => docxUpload()])
+    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => [docxUpload()]])
         ->assertRedirect('/pdf/from-word')->assertSessionHasNoErrors();
 
     expect(session('wordToPdfInspection'))
-        ->toHaveKeys(['operation', 'capability', 'filename', 'fileSize', 'characterCount', 'mediaCount', 'expiresAt'])
-        ->not->toHaveKey('pageCount');
+        ->toHaveKeys(['operation', 'capability', 'files', 'filename', 'fileSize', 'characterCount', 'mediaCount', 'expiresAt'])
+        ->not->toHaveKey('pageCount')
+        ->and(session('wordToPdfInspection.files'))->toHaveCount(1);
+});
+
+it('inspects multiple DOCX files together and enforces the file count limit', function () {
+    Storage::fake('tools');
+
+    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => [docxUpload(), docxUpload('second.docx')]])
+        ->assertRedirect('/pdf/from-word')->assertSessionHasNoErrors();
+    expect(session('wordToPdfInspection.files'))->toHaveCount(2);
+
+    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => array_fill(0, 6, docxUpload())])
+        ->assertSessionHasErrors('files');
 });
 
 it('rejects unsupported Word formats and fake DOCX files', function (string $name) {
     $file = UploadedFile::fake()->createWithContent($name, 'not an Open XML package');
 
-    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['file' => $file])
-        ->assertRedirect('/pdf/from-word')->assertSessionHasErrors('file');
+    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => [$file]])
+        ->assertRedirect('/pdf/from-word')->assertSessionHasErrors('files.0');
 })->with(['legacy.doc', 'macro.docm', 'fake.docx']);
 
 it('requires an unexpired processing capability', function () {
@@ -83,6 +98,41 @@ it('converts and securely downloads a real searchable PDF', function () {
         ->assertHeader('content-type', 'application/pdf')
         ->assertHeader('cache-control', 'no-store, private')
         ->assertHeader('x-content-type-options', 'nosniff');
+});
+
+it('converts multiple DOCX files with a custom output name into a ZIP', function () {
+    config(['documents.word_to_pdf.binary' => wordToPdfBinary()]);
+    $manager = app(ToolOperationManager::class);
+    $operation = $manager->create();
+    $inspector = app(DocxInspector::class);
+    $stored = [];
+    foreach (['first.docx', 'second.docx'] as $index => $name) {
+        $upload = docxUpload($name);
+        $path = $manager->storeDocumentInput($operation, $upload, $index + 1);
+        $inspection = $inspector->inspect($path);
+        $stored[] = [
+            'id' => 'file-'.($index + 1),
+            'position' => $index + 1,
+            'name' => $name,
+            'size' => (int) $upload->getSize(),
+            'characterCount' => $inspection->characterCount,
+            'mediaCount' => $inspection->mediaCount,
+            'hasTables' => $inspection->hasTables,
+            'hasImages' => $inspection->hasImages,
+            'hasHeadersOrFooters' => $inspection->hasHeadersOrFooters,
+        ];
+    }
+    $state = $manager->markWordToPdfInspected($operation, 'first.docx', array_sum(array_column($stored, 'size')), $inspector->inspect(Storage::disk('tools')->path($operation->documentInputPath(1)))->toArray(), $stored);
+
+    $result = app(ConvertWordToPdf::class)->handle($operation->id, $state['capability'], 'Annual Report');
+
+    expect($result['files'])->toHaveCount(2)
+        ->and(array_column($result['files'], 'filename'))->toBe(['annual-report-1.pdf', 'annual-report-2.pdf'])
+        ->and($result['downloadAllUrl'])->not->toBeNull();
+    $zip = new ZipArchive;
+    expect($zip->open(Storage::disk('tools')->path($operation->outputPath('annual-report.zip'))))->toBeTrue()
+        ->and([$zip->getNameIndex(0), $zip->getNameIndex(1)])->toBe(['annual-report-1.pdf', 'annual-report-2.pdf']);
+    $zip->close();
 });
 
 it('converts concurrently with isolated LibreOffice profiles', function () {

@@ -79,15 +79,21 @@ it('migrates split with a merge-style cut editor, toolbar and named multi-file r
         ->toContain('FileOutput', 'Scissors', 'Files', 'Check', 'Range {index + 1}', 'grid grid-cols-3 gap-2');
 });
 
-it('migrates rotate with sidebar controls, scope options and preview rotation', function () use ($read) {
+it('migrates rotate to merge-style page cards, floating toolbar and per-page rotation', function () use ($read) {
     $source = $read('rotate');
+    $toolbar = file_get_contents(resource_path('js/components/tools/pdf/rotate-toolbar.tsx'));
+    $pages = file_get_contents(resource_path('js/components/tools/pdf/rotate-pages-view.tsx'));
 
     expect($source)
         ->toContain('90° left', '90° right', '180°', 'ToolSidebar', 'ToolSidebarSection')
-        ->toContain('rotation={rotation.degrees}', 'ToolOptionCards')
-        ->toContain('parsePageRange', 'Enter at least one valid page to rotate.')
+        ->toContain('RotateToolbar', 'RotatePagesView', 'Output file name', 'rotate-output-name', 'output_name')
+        ->toContain('rotateTarget', 'undoStack', 'redoStack', 'zoomLevel', 'keepEditing', 'tool_started', 'tool_failed')
         ->toContain('/pdf/rotate/inspect', '/pdf/rotate/process')
-        ->not->toContain('ToolSegmentedControl', 'toolbar=');
+        ->not->toContain('ToolSegmentedControl', 'toolbar=', 'ToolOptionCards', 'parsePageRange')
+        ->and($toolbar)
+        ->toContain('role="toolbar"', 'aria-label="Rotate tools"', 'Rotate left 90°', 'Rotate right 90°', 'Rotate 180°', 'Select all pages', 'Deselect all pages', 'Undo', 'Redo', 'Zoom out', 'Zoom in')
+        ->and($pages)
+        ->toContain('RotatePageCard', 'PDF pages', 'renderPdfPage', 'rotation', 'Select', 'Deselect');
 });
 
 it('migrates delete and extract pages with live selection summaries', function () use ($read) {
@@ -157,14 +163,17 @@ it('migrates JPG to PDF with sidebar sorting, previews and object URL cleanup', 
         ->toContain('draggable', 'onDrop', 'Move ', 'Add more images');
 });
 
-it('migrates Word to PDF with DOCX fallback, package summary and security notice', function () use ($read) {
+it('migrates Word to PDF with DOCX fallback, package checks and shared upload workflow', function () use ($read) {
     $source = $read('from-word');
 
     expect($source)
-        ->toContain('.docx', 'Package summary', 'claimFileHandoff')
-        ->toContain('Inspecting package', 'Converting with LibreOffice')
-        ->toContain('passed security inspection')
-        ->toContain('ToolSingleFileStage');
+        ->toContain('.docx', 'claimFileHandoff', 'FromWordFileTable', 'FileDropZone')
+        ->toContain('Inspecting package', 'Converting with LibreOffice', 'actionLabel="Add files"', 'multiple', 'removeFile')
+        ->toContain('passed security inspection', 'Dismiss package inspection notice')
+        ->toContain('ToolSingleFileStage', 'DOCX only', 'Auto-deleted in', 'View conversion limits', 'Conversion limits')
+        ->toContain('Output file name', 'from-word-output-name', 'output_name', 'keepEditing', 'tool_started', 'tool_failed')
+        ->toContain('Takes DOCX · up to ${limits.maxFiles} files', 'maxFiles', 'maxOperationSizeBytes')
+        ->not->toContain('FileWorkflowActions', 'Convert another DOCX', 'Change action', 'Package summary');
 });
 
 it('uses shadcn select primitives for every tool dropdown', function () {
@@ -183,10 +192,11 @@ it('migrates page numbers and watermark with live previews and full control sets
     $watermark = $read('watermark');
 
     expect($numbers)
-        ->toContain('ToolSidebar', 'ToolSidebarSection', 'Position', 'previewText', 'ToolFilePreview', 'ToolSelectField')
+        ->toContain('ToolSidebar', 'ToolSidebarSection', 'Position', 'ToolSelectField')
+        ->toContain('PageNumbersToolbar', 'PageNumbersPagesView', 'Output file name', 'page-numbers-output-name', 'output_name')
         ->toContain('top-left', 'bottom-right', 'number-of-total')
-        ->toContain('starting_number', 'font_size')
-        ->not->toContain('ToolSegmentedControl', 'toolbar=')
+        ->toContain('starting_number', 'font_size', 'labels', 'position.area', 'Undo', 'Redo', 'keepEditing', 'tool_started', 'tool_failed')
+        ->not->toContain('ToolSegmentedControl', 'toolbar=', 'ToolFilePreview', 'previewText')
         ->and($watermark)
         ->toContain('ToolSidebar', 'ToolFilePreview', 'page={pageNumber}', 'Skipped', 'grid-cols-2', 'ToolSelectField', 'ToolSidebarSection')
         ->toContain('Watermark text', 'Pages', 'Position', 'Style', 'will receive the watermark')
@@ -196,7 +206,7 @@ it('migrates page numbers and watermark with live previews and full control sets
 });
 
 it('uploads single-file tools as soon as a file is chosen', function () use ($read) {
-    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'unlock', 'watermark'];
+    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'unlock', 'watermark'];
 
     foreach ($singleFile as $slug) {
         expect($read($slug))

@@ -15,7 +15,7 @@ final class PageNumbersPdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $add->handle($data['operation'], $data['capability'], $data['scope'], $data['selection'] ?? null, $data['starting_number'], $data['format'], $data['position'], $data['font_size']);
+            $result = $add->handle($data['operation'], $data['capability'], $data['scope'], $data['selection'] ?? null, $data['starting_number'], $data['format'], $data['position'], $data['font_size'], $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['page_numbers' => $exception->getMessage()]);
         }

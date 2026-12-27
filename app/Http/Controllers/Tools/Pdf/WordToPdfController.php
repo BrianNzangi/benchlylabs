@@ -14,7 +14,7 @@ final class WordToPdfController extends Controller
     public function __invoke(ProcessWordToPdfRequest $request, ConvertWordToPdf $convert): RedirectResponse
     {
         try {
-            $result = $convert->handle($request->string('operation')->toString(), $request->string('capability')->toString());
+            $result = $convert->handle($request->string('operation')->toString(), $request->string('capability')->toString(), $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['conversion' => $exception->getMessage()]);
         }

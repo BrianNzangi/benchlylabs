@@ -36,6 +36,33 @@ it('rotates all pages, preserves page count, and returns the secure result shape
         ->and($result->downloadUrl)->toContain('/tools/download/');
 });
 
+it('rotates individual pages through a per-page rotation map and uses a custom output name', function () {
+    Storage::fake('tools');
+    $manager = new ToolOperationManager;
+    $operation = $manager->create();
+    $upload = UploadedFile::fake()->createWithContent('source.pdf', file_get_contents(base_path('tests/Fixtures/valid.pdf')));
+    $manager->storeInput($operation, $upload, 1);
+    $state = $manager->markInspected($operation, 'source.pdf', $upload->getSize(), 3);
+    $processor = Mockery::mock(PdfProcessor::class);
+    $calls = [];
+    $processor->shouldReceive('rotatePages')->twice()->withArgs(function (string $source, string $rotation, ?array $pages, string $output) use (&$calls): bool {
+        $calls[] = [$rotation, $pages];
+        copy(base_path('tests/Fixtures/valid.pdf'), $output);
+
+        return true;
+    })->andReturn(Process::result());
+    $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, 3));
+    $action = new RotatePdf($manager, $processor, new PdfOutputValidator(new PdfInspector($processor)));
+
+    $result = $action->handle($operation->id, $state['capability'], 'all', 'clockwise', null, ['1' => 'clockwise', '3' => 'clockwise', '2' => 'half-turn'], 'Turned Pages');
+
+    expect($calls)->toBe([['clockwise', [1, 3]], ['half-turn', [2]]])
+        ->and($result->filename)->toBe('turned-pages.pdf')
+        ->and($result->rotation)->toBe('mixed')
+        ->and($result->rotatedPageCount)->toBe(3)
+        ->and($result->pageCount)->toBe(3);
+});
+
 it('passes only normalized selected pages and rejects bad capability', function () {
     Storage::fake('tools');
     $manager = new ToolOperationManager;

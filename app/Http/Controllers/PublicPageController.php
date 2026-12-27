@@ -274,7 +274,9 @@ final class PublicPageController extends Controller
 
         if ($slug === 'from-word') {
             $props['limits'] = [
-                'maxFileSizeBytes' => config('tools.max_upload_size_mb') * 1024 * 1024,
+                'maxFileSizeBytes' => config('documents.word_to_pdf.max_file_size_mb') * 1024 * 1024,
+                'maxOperationSizeBytes' => config('documents.word_to_pdf.max_total_size_mb') * 1024 * 1024,
+                'maxFiles' => config('documents.word_to_pdf.max_files'),
                 'ttlMinutes' => config('tools.temporary_file_ttl_minutes'),
             ];
 

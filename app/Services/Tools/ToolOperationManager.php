@@ -272,7 +272,8 @@ final class ToolOperationManager
      * @param  array{entries:int,expanded_bytes:int,characters:int,media_count:int,media_bytes:int,has_tables:bool,has_images:bool,has_headers_or_footers:bool}  $inspection
      * @return array{operation: ToolOperation, capability: string, expires_at: string}
      */
-    public function markWordToPdfInspected(ToolOperation $operation, string $displayName, int $fileSize, array $inspection): array
+    /** @param array<string, mixed> $inspection @param list<array{id:string,position:int,name:string,size:int,characterCount:int,mediaCount:int,hasTables:bool,hasImages:bool,hasHeadersOrFooters:bool}>|null $files */
+    public function markWordToPdfInspected(ToolOperation $operation, string $displayName, int $fileSize, array $inspection, ?array $files = null): array
     {
         $capability = Str::random(64);
         $metadata = $this->metadata($operation);
@@ -280,6 +281,9 @@ final class ToolOperationManager
         $metadata['source_name'] = Str::limit(basename(str_replace(['\\', '/'], '', $displayName)), 150, '');
         $metadata['source_size'] = $fileSize;
         $metadata['word_to_pdf_inspection'] = $inspection;
+        if ($files !== null) {
+            $metadata['word_to_pdf_files'] = $files;
+        }
         $metadata['processing_capability_hash'] = hash('sha256', $capability);
         $this->writeMetadata($operation, $metadata);
         Storage::disk('tools')->delete($operation->processingMarkerPath());

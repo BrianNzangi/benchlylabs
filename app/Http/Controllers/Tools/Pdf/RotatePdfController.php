@@ -15,7 +15,7 @@ class RotatePdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $rotate->handle($data['operation'], $data['capability'], $data['scope'], $data['rotation'], $data['selection'] ?? null);
+            $result = $rotate->handle($data['operation'], $data['capability'], $data['scope'] ?? 'all', $data['rotation'] ?? 'clockwise', $data['selection'] ?? null, $data['rotations'] ?? null, $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['rotate' => $exception->getMessage()]);
         }

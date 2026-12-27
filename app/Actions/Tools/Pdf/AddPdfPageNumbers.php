@@ -22,7 +22,7 @@ final readonly class AddPdfPageNumbers
         private PdfTextAnalyzer $text,
     ) {}
 
-    public function handle(string $operationId, string $capability, string $scope, ?string $selection, int $startingNumber, string $format, string $position, int $fontSize): AddPdfPageNumbersResult
+    public function handle(string $operationId, string $capability, string $scope, ?string $selection, int $startingNumber, string $format, string $position, int $fontSize, ?string $outputName = null): AddPdfPageNumbersResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
@@ -59,14 +59,15 @@ final readonly class AddPdfPageNumbers
                 }
             }
 
-            $finalRelative = $operation->outputPath('numbered.pdf');
+            $downloadName = $this->operations->safeDownloadName($outputName ?? 'numbered');
+            $finalRelative = $operation->outputPath($downloadName);
             $disk->move($candidateRelative, $finalRelative);
             $token = $this->operations->completeOutputs($operation, ['result-1' => [
-                'path' => 'numbered.pdf', 'name' => 'numbered.pdf', 'type' => 'application/pdf',
+                'path' => $downloadName, 'name' => $downloadName, 'type' => 'application/pdf',
                 'size' => $size, 'pageCount' => $pageCount,
             ]]);
 
-            return new AddPdfPageNumbersResult(true, route('tools.download.output', [$operation->id, $token, 'result-1']), 'numbered.pdf', $size, $pageCount, count($pages), $position, $format, $startingNumber, $fontSize, $conversion->durationMilliseconds, (string) $metadata['expires_at']);
+            return new AddPdfPageNumbersResult(true, route('tools.download.output', [$operation->id, $token, 'result-1']), $downloadName, $size, $pageCount, count($pages), $position, $format, $startingNumber, $fontSize, $conversion->durationMilliseconds, (string) $metadata['expires_at']);
         } catch (Throwable $exception) {
             $this->operations->fail($operation);
             Log::error('PDF page numbering failed.', ['tool' => 'pdf_page_numbers', 'operation_id' => $operation->id, 'page_count' => $pageCount, 'numbered_page_count' => count($pages), 'position' => $position, 'format' => $format, 'failure_category' => $exception::class]);

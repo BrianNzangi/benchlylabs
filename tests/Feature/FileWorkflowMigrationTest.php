@@ -18,7 +18,7 @@ it('keeps every operational PDF tool on the shared workbench shell', function ()
 });
 
 it('wires the memory-only handoff and inline success controls into single-file tools', function () use ($read) {
-    $singleFile = ['delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'to-jpg', 'unlock', 'watermark'];
+    $singleFile = ['delete-pages', 'extract-pages', 'ocr', 'page-numbers', 'protect', 'rotate', 'to-jpg', 'unlock', 'watermark'];
 
     foreach ($singleFile as $slug) {
         $source = $read('pdf/'.$slug.'.tsx');
@@ -33,16 +33,20 @@ it('wires the memory-only handoff and inline success controls into single-file t
         ->not->toContain('FileWorkflowActions', 'Split another PDF', 'Change action')
         ->and($read('pdf/to-word.tsx'))
         ->toContain('FileWorkflowHandoff', 'ToolProgressPanel')
-        ->not->toContain('FileWorkflowActions', 'Convert another PDF', 'Change action');
+        ->not->toContain('FileWorkflowActions', 'Convert another PDF', 'Change action')
+        ->and($read('pdf/from-word.tsx'))
+        ->toContain('ToolProgressPanel')
+        ->not->toContain('FileWorkflowActions', 'Convert another DOCX', 'Change action');
 });
 
 it('keeps multi-file destinations on deliberate Start Again only', function () use ($read) {
-    foreach (['merge', 'from-jpg'] as $slug) {
-        $source = $read('pdf/'.$slug.'.tsx');
-        expect($source)->toContain('FileWorkflowActions', 'file={null}', 'FileWorkflowHandoff', 'ToolProgressPanel')
-            ->and($source)->toContain('addFiles')
-            ->and($source)->not->toContain('FileResult');
-    }
+    $merge = $read('pdf/merge.tsx');
+    expect($merge)->toContain('FileWorkflowActions', 'file={null}', 'FileWorkflowHandoff', 'ToolProgressPanel')
+        ->and($merge)->toContain('addFiles')
+        ->and($merge)->not->toContain('FileResult')
+        ->and($read('pdf/from-jpg.tsx'))
+        ->toContain('ToolProgressPanel', 'addFiles')
+        ->not->toContain('FileResult');
 });
 
 it('never sends protection passwords into analytics', function () use ($read) {

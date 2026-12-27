@@ -14,9 +14,9 @@ final class WordToPdfInspectionController extends Controller
     public function __invoke(InspectWordToPdfRequest $request, InspectWordForPdf $inspect): RedirectResponse
     {
         try {
-            $result = $inspect->handle($request->document(), $request->inspection());
+            $result = $inspect->handle($request->orderedFiles(), $request->inspections());
         } catch (PdfProcessingException $exception) {
-            throw ValidationException::withMessages(['file' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['files' => $exception->getMessage()]);
         }
 
         return back()->with('wordToPdfInspection', $result);

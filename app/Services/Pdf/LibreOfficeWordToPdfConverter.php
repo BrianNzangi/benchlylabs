@@ -72,6 +72,13 @@ final class LibreOfficeWordToPdfConverter implements WordToPdfConverter
         if ($binary === '') {
             throw new PdfBinaryUnavailableException;
         }
+        if ($binary === 'soffice' && PHP_OS_FAMILY === 'Windows') {
+            foreach (['C:/Program Files/LibreOffice/program/soffice.exe', 'C:/Program Files (x86)/LibreOffice/program/soffice.exe'] as $candidate) {
+                if (is_file($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
 
         return $binary;
     }
