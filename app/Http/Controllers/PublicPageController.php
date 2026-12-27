@@ -259,7 +259,14 @@ final class PublicPageController extends Controller
         }
 
         if ($slug === 'to-word') {
-            $props['limits'] = ['maxFileSizeBytes' => config('tools.max_upload_size_mb') * 1024 * 1024, 'maxPages' => config('pdf.to_word.max_pages'), 'ttlMinutes' => config('tools.temporary_file_ttl_minutes')];
+            $props['limits'] = [
+                'maxFileSizeBytes' => config('tools.max_upload_size_mb') * 1024 * 1024,
+                'maxOperationSizeBytes' => config('tools.max_operation_size_mb') * 1024 * 1024,
+                'maxPages' => config('pdf.to_word.max_pages'),
+                'maxTotalPages' => config('pdf.to_word.max_total_pages'),
+                'maxFiles' => config('pdf.to_word.max_files'),
+                'ttlMinutes' => config('tools.temporary_file_ttl_minutes'),
+            ];
 
             return Inertia::render('tools/pdf/to-word', $props);
         }

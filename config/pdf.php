@@ -34,7 +34,9 @@ return [
     'to_word' => [
         'python' => env('PDF_TO_WORD_PYTHON', ''),
         'timeout_seconds' => (int) env('PDF_TO_WORD_TIMEOUT', 180),
+        'max_files' => (int) env('PDF_TO_WORD_MAX_FILES', 5),
         'max_pages' => (int) env('PDF_TO_WORD_MAX_PAGES', 25),
+        'max_total_pages' => (int) env('PDF_TO_WORD_MAX_TOTAL_PAGES', 50),
         'max_images' => (int) env('PDF_TO_WORD_MAX_IMAGES', 50),
         'max_output_size_mb' => (int) env('PDF_TO_WORD_MAX_OUTPUT_SIZE_MB', 100),
         'max_zip_entries' => (int) env('PDF_TO_WORD_MAX_ZIP_ENTRIES', 500),

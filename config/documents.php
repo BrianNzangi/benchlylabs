@@ -18,6 +18,11 @@ return [
         'max_output_size_mb' => (int) env('WORD_TO_PDF_MAX_OUTPUT_SIZE_MB', 100),
         'min_output_characters' => (int) env('WORD_TO_PDF_MIN_OUTPUT_CHARACTERS', 10),
     ],
+    'docx_to_doc' => [
+        'binary' => env('LIBREOFFICE_BINARY', 'soffice'),
+        'timeout_seconds' => (int) env('DOCX_TO_DOC_TIMEOUT', 90),
+        'max_output_size_mb' => (int) env('DOCX_TO_DOC_MAX_OUTPUT_SIZE_MB', 100),
+    ],
 
     /*
     |--------------------------------------------------------------------------

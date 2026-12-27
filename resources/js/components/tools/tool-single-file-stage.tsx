@@ -17,6 +17,7 @@ type Props = PropsWithChildren<{
     file: File | null;
     format: string | null;
     accept: string;
+    multiple?: boolean;
     disabled?: boolean;
     inspection?: ToolFileInspection | null;
     onChoose: (files: File[]) => void;
@@ -39,6 +40,7 @@ export function ToolSingleFileStage({
     file,
     format,
     accept,
+    multiple = false,
     disabled = false,
     inspection = null,
     onChoose,
@@ -58,7 +60,7 @@ export function ToolSingleFileStage({
 
     if (!file && !inspection) {
         return <div data-tool-upload tabIndex={-1} className={cn('w-full outline-none', className)}>
-            <FileDropZone variant="hero" onFiles={onChoose} accept={accept} disabled={disabled} notes={notes?.split(' · ')} aria-label="Upload your file"/>
+            <FileDropZone variant="hero" onFiles={onChoose} accept={accept} multiple={multiple} disabled={disabled} notes={notes?.split(' · ')} aria-label="Upload your file"/>
             {children}
         </div>;
     }

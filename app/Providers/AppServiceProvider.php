@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\Documents\DocumentRenderer;
+use App\Contracts\Pdf\DocxToDocConverter;
 use App\Contracts\Pdf\ImagePdfCreator;
 use App\Contracts\Pdf\PdfCompressor;
 use App\Contracts\Pdf\PdfDocumentComposer;
@@ -15,6 +16,7 @@ use App\Contracts\Pdf\WordToPdfConverter;
 use App\Mail\Transport\PlunkTransport;
 use App\Services\Documents\PythonDocumentRenderer;
 use App\Services\Pdf\Contracts\PdfProcessor;
+use App\Services\Pdf\LibreOfficeDocxToDocConverter;
 use App\Services\Pdf\LibreOfficeWordToPdfConverter;
 use App\Services\Pdf\MuPdfCompressor;
 use App\Services\Pdf\NativeJpegPdfCreator;
@@ -44,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PdfCompressor::class, MuPdfCompressor::class);
         $this->app->bind(PdfOcrProcessor::class, OcrMyPdfProcessor::class);
         $this->app->bind(PdfToWordConverter::class, PythonPdfToWordConverter::class);
+        $this->app->bind(DocxToDocConverter::class, LibreOfficeDocxToDocConverter::class);
         $this->app->bind(WordToPdfConverter::class, LibreOfficeWordToPdfConverter::class);
         $this->app->bind(PdfPageNumberer::class, PythonPdfPageNumberer::class);
         $this->app->bind(PdfWatermarker::class, PythonPdfWatermarker::class);

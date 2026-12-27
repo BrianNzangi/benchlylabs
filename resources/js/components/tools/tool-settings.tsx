@@ -66,15 +66,15 @@ export function ToolOptionCards({label, name, value, options, onChange, columns 
     </fieldset>;
 }
 
-export function ToolField({label, htmlFor, help, className, children}: PropsWithChildren<{label: string; htmlFor?: string; help?: ReactNode; className?: string}>) {
+export function ToolField({label, htmlFor, help, className, children, hideLabel = false}: PropsWithChildren<{label: string; htmlFor?: string; help?: ReactNode; className?: string; hideLabel?: boolean}>) {
     return <div className={className}>
-        <label htmlFor={htmlFor} className="font-medium text-slate-800">{label}</label>
+        <label htmlFor={htmlFor} className={hideLabel ? 'sr-only' : 'font-medium text-slate-800'}>{label}</label>
         <div className="mt-2">{children}</div>
         {help && <p className="mt-1 text-sm text-slate-500">{help}</p>}
     </div>;
 }
 
-export function ToolSelectField({label, id, value, onValueChange, options, help, disabled = false, className}: {
+export function ToolSelectField({label, id, value, onValueChange, options, help, disabled = false, className, hideLabel = false}: {
     label: string;
     id: string;
     value: string;
@@ -83,8 +83,9 @@ export function ToolSelectField({label, id, value, onValueChange, options, help,
     help?: ReactNode;
     disabled?: boolean;
     className?: string;
+    hideLabel?: boolean;
 }) {
-    return <ToolField label={label} htmlFor={id} help={help} className={className}>
+    return <ToolField label={label} htmlFor={id} help={help} className={className} hideLabel={hideLabel}>
         <Select value={value} onValueChange={onValueChange} disabled={disabled}>
             <SelectTrigger id={id} aria-label={label}><SelectValue/></SelectTrigger>
             <SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>

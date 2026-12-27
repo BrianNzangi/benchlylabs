@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Tools\Pdf\ConvertPdfToWord;
+use App\Contracts\Pdf\DocxToDocConverter;
 use App\Contracts\Pdf\PdfOcrProcessor;
 use App\Contracts\Pdf\PdfToWordConverter;
 use App\Services\Pdf\Contracts\PdfProcessor;
@@ -37,7 +38,9 @@ it('renders the operational PDF to Word page', function () {
     $this->get('/pdf/to-word')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/to-word')
         ->where('tool.name', 'Convert to Word')
+        ->where('limits.maxFiles', 5)
         ->where('limits.maxPages', 25)
+        ->where('limits.maxTotalPages', 50)
         ->where('seo.title', 'PDF to Word Online | Benchly Labs'));
 });
 
@@ -47,15 +50,34 @@ it('classifies native scanned and mixed PDFs during inspection', function (strin
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, $pages));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', ['file' => wordUpload($fixture)])->assertSessionHasNoErrors();
+    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', ['files' => [wordUpload($fixture)]])->assertSessionHasNoErrors();
 
-    expect(session('pdfToWordInspection')['documentType'])->toBe($type)
-        ->and(session('pdfToWordInspection')['ocrRequired'])->toBe($type !== 'native');
+    expect(session('pdfToWordInspection.files.0.documentType'))->toBe($type)
+        ->and(session('pdfToWordInspection.files.0.ocrRequired'))->toBe($type !== 'native')
+        ->and(session('pdfToWordInspection.documentType'))->toBe($type)
+        ->and(session('pdfToWordInspection.ocrRequired'))->toBe($type !== 'native');
 })->with([
     ['pdf-to-word-native.pdf', 'native', 2],
     ['ocr-image-only.pdf', 'image_only', 2],
     ['ocr-mixed.pdf', 'mixed', 2],
 ]);
+
+it('inspects multiple PDFs together and enforces the free batch limit', function () {
+    Storage::fake('tools');
+    $processor = Mockery::mock(PdfProcessor::class);
+    $processor->shouldReceive('inspect')->times(8)->andReturn(new PdfInspection(true, false, 2));
+    app()->instance(PdfProcessor::class, $processor);
+
+    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+        'files' => [wordUpload('pdf-to-word-native.pdf'), wordUpload('pdf-to-word-native.pdf')],
+    ])->assertSessionHasNoErrors();
+    expect(session('pdfToWordInspection.files'))->toHaveCount(2)
+        ->and(session('pdfToWordInspection.pageCount'))->toBe(4);
+
+    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+        'files' => array_fill(0, 6, wordUpload('pdf-to-word-native.pdf')),
+    ])->assertSessionHasErrors('files');
+});
 
 it('rejects encrypted PDFs with the unlock guidance', function () {
     Storage::fake('tools');
@@ -63,9 +85,9 @@ it('rejects encrypted PDFs with the unlock guidance', function () {
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, true, null));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', ['file' => wordUpload('pdf-to-word-native.pdf')])
+    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', ['files' => [wordUpload('pdf-to-word-native.pdf')]])
         ->assertRedirect('/pdf/to-word')
-        ->assertSessionHasErrors(['file' => 'This PDF is password protected. Unlock it before converting it to Word.']);
+        ->assertSessionHasErrors(['files' => 'This PDF is password protected. Unlock it before converting it to Word.']);
 });
 
 it('rejects arbitrary converter and OCR controls', function () {
@@ -76,6 +98,28 @@ it('rejects arbitrary converter and OCR controls', function () {
         'python' => 'evil',
         'xml' => '<w:document/>',
     ])->assertSessionHasErrors(['language']);
+
+    $this->from('/pdf/to-word')->post('/pdf/to-word/process', [
+        'operation' => '11111111-1111-4111-8111-111111111111',
+        'capability' => str_repeat('a', 64),
+        'output_format' => 'pdf',
+        'output_name' => str_repeat('a', 101),
+    ])->assertSessionHasErrors(['output_format', 'output_name']);
+});
+
+it('uses a custom output file name for converted documents', function () {
+    Storage::fake('tools');
+    $manager = new ToolOperationManager;
+    $operation = $manager->create();
+    $upload = UploadedFile::fake()->createWithContent('report.pdf', file_get_contents(base_path('tests/Fixtures/pdf-to-word-native.pdf')));
+    $manager->storeInput($operation, $upload, 1);
+    $files = [['id' => 'file-1', 'position' => 1, 'name' => 'report.pdf', 'size' => $upload->getSize(), 'pageCount' => 2, 'documentType' => 'native', 'ocrRequired' => false, 'pagesNeedingOcr' => 0]];
+    $state = $manager->markPdfToWordInspected($operation, 'report.pdf', $upload->getSize(), 2, ['status' => 'searchable', 'pages_needing_ocr' => 0, 'text_pages' => 2, 'total_characters' => 100], $files);
+
+    $result = app(ConvertPdfToWord::class)->handle($operation->id, $state['capability'], null, 'docx', 'Annual Report');
+
+    expect($result['filename'])->toBe('annual-report.docx')
+        ->and($result['files'][0]['filename'])->toBe('annual-report.docx');
 });
 
 it('creates a real editable DOCX from a native PDF', function () {
@@ -140,6 +184,61 @@ it('combines native extraction and page-aware OCR for a mixed PDF', function () 
         ->and($result['documentType'])->toBe('mixed')
         ->and($result['pageCount'])->toBe(2)
         ->and($result['editableCharacters'])->toBeGreaterThan(30);
+});
+
+it('converts multiple PDFs into named Word files with a ZIP download', function () {
+    Storage::fake('tools');
+    $manager = new ToolOperationManager;
+    $operation = $manager->create();
+    $uploadA = UploadedFile::fake()->createWithContent('quarterly report.pdf', file_get_contents(base_path('tests/Fixtures/pdf-to-word-native.pdf')));
+    $uploadB = UploadedFile::fake()->createWithContent('quarterly report.pdf', file_get_contents(base_path('tests/Fixtures/pdf-to-word-native.pdf')));
+    $manager->storeInput($operation, $uploadA, 1);
+    $manager->storeInput($operation, $uploadB, 2);
+    $files = [
+        ['id' => 'file-1', 'position' => 1, 'name' => 'quarterly report.pdf', 'size' => $uploadA->getSize(), 'pageCount' => 2, 'documentType' => 'native', 'ocrRequired' => false, 'pagesNeedingOcr' => 0],
+        ['id' => 'file-2', 'position' => 2, 'name' => 'quarterly report.pdf', 'size' => $uploadB->getSize(), 'pageCount' => 2, 'documentType' => 'native', 'ocrRequired' => false, 'pagesNeedingOcr' => 0],
+    ];
+    $state = $manager->markPdfToWordInspected($operation, 'quarterly report.pdf', $uploadA->getSize() + $uploadB->getSize(), 4, ['status' => 'searchable', 'pages_needing_ocr' => 0, 'text_pages' => 4, 'total_characters' => 200], $files);
+
+    $result = app(ConvertPdfToWord::class)->handle($operation->id, $state['capability'], null);
+
+    expect($result['files'])->toHaveCount(2)
+        ->and(array_column($result['files'], 'filename'))->toBe(['quarterly-report.docx', 'quarterly-report-2.docx'])
+        ->and($result['downloadUrl'])->toBeNull()
+        ->and($result['downloadAllUrl'])->not->toBeNull()
+        ->and($result['pageCount'])->toBe(4);
+    $zip = new ZipArchive;
+    expect($zip->open(Storage::disk('tools')->path($operation->outputPath('converted-word-files.zip'))))->toBeTrue()
+        ->and([$zip->getNameIndex(0), $zip->getNameIndex(1)])->toBe(['quarterly-report.docx', 'quarterly-report-2.docx']);
+    $zip->close();
+});
+
+it('converts to legacy .doc format through the configured converter', function () {
+    Storage::fake('tools');
+    $manager = new ToolOperationManager;
+    $operation = $manager->create();
+    $upload = UploadedFile::fake()->createWithContent('report.pdf', file_get_contents(base_path('tests/Fixtures/pdf-to-word-native.pdf')));
+    $manager->storeInput($operation, $upload, 1);
+    $files = [['id' => 'file-1', 'position' => 1, 'name' => 'report.pdf', 'size' => $upload->getSize(), 'pageCount' => 2, 'documentType' => 'native', 'ocrRequired' => false, 'pagesNeedingOcr' => 0]];
+    $state = $manager->markPdfToWordInspected($operation, 'report.pdf', $upload->getSize(), 2, ['status' => 'searchable', 'pages_needing_ocr' => 0, 'text_pages' => 2, 'total_characters' => 100], $files);
+    $docConverter = Mockery::mock(DocxToDocConverter::class);
+    $docConverter->shouldReceive('convert')->once()->withArgs(function (string $input, string $output, string $profile): bool {
+        expect(is_file($input))->toBeTrue()
+            ->and(dirname($output))->toBe(dirname($input));
+        file_put_contents($output, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".str_repeat('doc', 40));
+
+        return true;
+    });
+    app()->instance(DocxToDocConverter::class, $docConverter);
+
+    $result = app(ConvertPdfToWord::class)->handle($operation->id, $state['capability'], null, 'doc');
+
+    expect($result['outputFormat'])->toBe('doc')
+        ->and($result['filename'])->toBe('converted.doc')
+        ->and($result['files'][0]['filename'])->toBe('converted.doc')
+        ->and($result['downloadUrl'])->not->toBeNull();
+    $this->get($result['downloadUrl'])->assertDownload('converted.doc')
+        ->assertHeader('content-type', 'application/msword');
 });
 
 it('requires a valid operation capability', function () {

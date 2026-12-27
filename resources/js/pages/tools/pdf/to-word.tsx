@@ -1,10 +1,11 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {FilePlus2, FileType2, RotateCcw, ScanText} from '@/components/icons';
+import {FilePlus2, FileType2, RotateCcw, ScanText, X} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
+import {FileDropZone} from '@/components/tools/file-drop-zone';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
-import {UploadedDocumentTable} from '@/components/tools/pdf/uploaded-document-table';
+import {ToWordFileTable, type ToWordFileRow} from '@/components/tools/pdf/to-word-file-table';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
@@ -15,11 +16,13 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
-import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
+import {useToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {AdConfig, PdfToWordInspection, PdfToWordLimits, PdfToWordResult, Seo, Tool} from '@/types';
 
+type WordFormat = 'docx' | 'doc';
+type WordProcess = {operation: string; capability: string; language: string; output_format: WordFormat; output_name: string};
 type Props = {
     tool: Tool;
     relatedTools: Tool[];
@@ -33,26 +36,51 @@ const toolId = 'pdf-to-word';
 const descriptions = {
     native: 'This PDF contains editable text that can be converted directly to Word.',
     image_only: 'This PDF contains scanned pages. English OCR will be used during conversion.',
-    mixed: 'This PDF contains text and scanned content. OCR will be used only where needed.',
+    mixed: 'Editable text and scans detected—OCR will run only on scanned pages.',
 };
 
 export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}: Props) {
-    const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm({operation: '', capability: '', language: 'eng'});
+    const upload = useForm<{files: File[]}>({files: []});
+    const process = useForm<WordProcess>({operation: '', capability: '', language: 'eng', output_format: 'docx', output_name: 'converted'});
     const [inspection, setInspection] = useState<PdfToWordInspection | null>(flash?.pdfToWordInspection ?? null);
     const [result, setResult] = useState<PdfToWordResult | null>(flash?.pdfToWordResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
+    const [noticeDismissed, setNoticeDismissed] = useState(false);
     const fileInput = useRef<HTMLInputElement>(null);
     const preserveOnInspect = useRef(false);
     const preserveLanguage = useRef<string | null>(null);
+    const preserveFormat = useRef<WordFormat | null>(null);
 
-    useSingleFileToolPersistence({
+    useToolPersistence<{version: number; files: File[]; process: WordProcess; inspection: PdfToWordInspection | null; result: PdfToWordResult | null}>({
         storageKey: 'tool:to-word',
         ttlMinutes: limits.ttlMinutes,
-        upload, process, inspection, setInspection, result, setResult, setProgressOpen, sourceFormat, setSourceFormat,
+        expiresAt: inspection?.expiresAt ?? result?.expiresAt ?? null,
+        snapshot: upload.data.files.length > 0 || inspection || result ? {
+            version: 2,
+            files: upload.data.files,
+            process: process.data,
+            inspection,
+            result,
+        } : null,
+        restore: snapshot => {
+            if (snapshot.version !== 2 || ! Array.isArray(snapshot.files)) {
+                return;
+            }
+            upload.setData('files', snapshot.files);
+            process.setData({
+                operation: snapshot.process?.operation ?? '',
+                capability: snapshot.process?.capability ?? '',
+                language: snapshot.process?.language ?? 'eng',
+                output_format: snapshot.process?.output_format === 'doc' ? 'doc' : 'docx',
+                output_name: snapshot.process?.output_name ?? 'converted',
+            });
+            setInspection(snapshot.inspection?.files ? snapshot.inspection : null);
+            setResult(snapshot.result?.files ? snapshot.result : null);
+            setProgressOpen(Boolean(snapshot.result?.files));
+        },
     });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_to_word'}), []);
@@ -63,44 +91,97 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
         }
 
         setInspection(value);
-        const preferredLanguage = preserveOnInspect.current ? preserveLanguage.current : null;
+        setNoticeDismissed(false);
+        const preserved = preserveOnInspect.current;
+        const preferredLanguage = preserved ? preserveLanguage.current : null;
+        const preferredFormat = preserved ? preserveFormat.current : null;
         const language = preferredLanguage && value.languages.some(item => item.code === preferredLanguage)
             ? preferredLanguage
             : value.languages[0]?.code ?? 'eng';
+        const outputFormat: WordFormat = preferredFormat === 'doc' ? 'doc' : 'docx';
         preserveOnInspect.current = false;
         preserveLanguage.current = null;
-        process.setData(data => ({...data, operation: value.operation, capability: value.capability, language}));
+        preserveFormat.current = null;
+        process.setData(data => ({...data, operation: value.operation, capability: value.capability, language, output_format: outputFormat}));
     }, [flash?.pdfToWordInspection]);
     useEffect(() => { const value = flash?.pdfToWordResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pdfToWordResult]);
 
-    const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
-    const choose = (files: File[], format = 'pdf') => {
-        const file = files[0];
+    const files = upload.data.files ?? [];
+    const inspectedFiles = inspection?.files ?? [];
+    const rows: ToWordFileRow[] = files.length > 0
+        ? files.map((file, index) => {
+            const meta = inspectedFiles[index];
+
+            return {
+                id: meta?.id ?? `${file.name}-${file.size}-${file.lastModified}-${index}`,
+                file,
+                name: meta?.name ?? file.name,
+                fileSize: meta?.fileSize ?? file.size,
+                pageCount: meta?.pageCount ?? null,
+                documentType: meta?.documentType,
+                ocrRequired: meta?.ocrRequired,
+                uploading: upload.processing,
+            };
+        })
+        : inspectedFiles.map(meta => ({
+            id: meta.id,
+            file: null,
+            name: meta.name,
+            fileSize: meta.fileSize,
+            pageCount: meta.pageCount,
+            documentType: meta.documentType,
+            ocrRequired: meta.ocrRequired,
+            uploading: false,
+        }));
+    const hasUpload = files.length > 0 || Boolean(inspection);
+    const busy = upload.processing || process.processing;
+    const totalSize = inspection?.totalSize ?? files.reduce((sum, file) => sum + file.size, 0);
+    const showLanguage = Boolean(inspection?.ocrRequired && inspection.languages.length > 1);
+    const languageLabel = inspection?.languages.find(language => language.code === process.data.language)?.label ?? process.data.language.toUpperCase();
+    const outputFormat = process.data.output_format ?? 'docx';
+
+    const collectErrors = (values: Record<string, string>) => setErrors(Array.from(new Set(Object.values(values).filter((item): item is string => typeof item === 'string'))));
+    const clearFeedback = () => {
         setErrors([]);
+        upload.clearErrors();
+        process.clearErrors();
+    };
+    const validateFiles = (nextFiles: File[]): string[] => {
+        if (nextFiles.length === 0) {
+            return ['Choose at least one PDF.'];
+        }
+        if (nextFiles.some(file => file.type !== 'application/pdf' && ! file.name.toLowerCase().endsWith('.pdf'))) {
+            return ['Please choose PDF files only.'];
+        }
+        if (nextFiles.some(file => file.size > limits.maxFileSizeBytes)) {
+            return [`Each PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`];
+        }
+        if (nextFiles.length > limits.maxFiles) {
+            return [`You can convert up to ${limits.maxFiles} PDFs at once.`];
+        }
+        if (nextFiles.reduce((sum, file) => sum + file.size, 0) > limits.maxOperationSizeBytes) {
+            return [`The combined size must not exceed ${formatFileSize(limits.maxOperationSizeBytes)}.`];
+        }
+
+        return [];
+    };
+    const inspectFiles = (nextFiles: File[], preserveOptions: boolean) => {
         setInspection(null);
         setResult(null);
-        upload.setData('file', null);
-        process.reset();
-        setSourceFormat(null);
-        preserveOnInspect.current = false;
-        preserveLanguage.current = null;
-        if (! file) {
-            return;
+        setNoticeDismissed(false);
+        clearFeedback();
+        if (preserveOptions) {
+            preserveLanguage.current = process.data.language;
+            preserveFormat.current = process.data.output_format;
+            preserveOnInspect.current = true;
+        } else {
+            preserveLanguage.current = null;
+            preserveFormat.current = null;
+            preserveOnInspect.current = false;
         }
-        if (file.size > limits.maxFileSizeBytes) {
-            return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
-        }
-        if (file.type !== 'application/pdf' && ! file.name.toLowerCase().endsWith('.pdf')) {
-            return setErrors(['Please choose a PDF file.']);
-        }
-        upload.setData('file', file);
-        setSourceFormat(format);
-        inspect(file);
-    };
-    const inspect = (file: File) => {
-        setErrors([]);
-        track('tool_started', {tool: 'pdf_to_word'});
-        upload.transform(data => ({...data, file}));
+        upload.setData('files', nextFiles);
+        upload.transform(data => ({...data, files: nextFiles}));
+        track('tool_started', {tool: 'pdf_to_word', file_count: String(nextFiles.length)});
         upload.post('/pdf/to-word/inspect', {
             forceFormData: true,
             preserveScroll: true,
@@ -108,14 +189,58 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
             onError: value => {
                 preserveOnInspect.current = false;
                 preserveLanguage.current = null;
+                preserveFormat.current = null;
                 collectErrors(value);
                 track('tool_failed', {tool: 'pdf_to_word'});
             },
         });
     };
+    const choose = (incoming: File[]) => {
+        clearFeedback();
+        setResult(null);
+        const validation = validateFiles(incoming);
+        if (validation.length > 0) {
+            setErrors(validation);
+
+            return;
+        }
+        process.reset();
+        upload.clearErrors();
+        upload.setData('files', incoming);
+        inspectFiles(incoming, false);
+    };
+    const addFiles = (incoming: File[]) => {
+        if (incoming.length === 0) {
+            return;
+        }
+        clearFeedback();
+        setResult(null);
+        const nextFiles = [...files, ...incoming];
+        const validation = validateFiles(nextFiles);
+        if (validation.length > 0) {
+            setErrors(validation);
+
+            return;
+        }
+        inspectFiles(nextFiles, hasUpload);
+    };
+    const removeFile = (index: number) => {
+        clearFeedback();
+        setResult(null);
+        const nextFiles = files.filter((_, position) => position !== index);
+        if (nextFiles.length === 0) {
+            reset();
+
+            return;
+        }
+        inspectFiles(nextFiles, hasUpload);
+    };
     const convert = (event: FormEvent) => {
         event.preventDefault();
-        setErrors([]);
+        clearFeedback();
+        if (! inspection) {
+            return;
+        }
         setProgressOpen(true);
         setStage('processing');
         process.post('/pdf/to-word/process', {
@@ -124,7 +249,13 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
                 const value = (page.props.flash as {pdfToWordResult?: PdfToWordResult}).pdfToWordResult;
                 if (value) {
                     setResult(value);
-                    track('tool_completed', {tool: 'pdf_to_word', source_page_count: String(value.pageCount), document_type: value.documentType});
+                    track('tool_completed', {
+                        tool: 'pdf_to_word',
+                        source_page_count: String(value.pageCount),
+                        document_type: value.documentType,
+                        output_format: value.outputFormat,
+                        file_count: String(value.files.length),
+                    });
                 }
             },
             onError: value => {
@@ -135,32 +266,34 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
         });
     };
     const reset = () => {
-        upload.setData('file', null);
-        process.setData({operation: '', capability: '', language: 'eng'});
+        upload.reset();
+        process.reset();
         upload.clearErrors();
         process.clearErrors();
+        upload.setData('files', []);
+        process.setData({operation: '', capability: '', language: 'eng', output_format: 'docx', output_name: 'converted'});
         setInspection(null);
         setResult(null);
         setErrors([]);
         setSourceFormat(null);
         setProgressOpen(false);
         setStage('idle');
+        setNoticeDismissed(false);
         preserveOnInspect.current = false;
         preserveLanguage.current = null;
+        preserveFormat.current = null;
         if (fileInput.current) {
             fileInput.current.value = '';
         }
     };
     const cancelProcessing = () => {
-        preserveLanguage.current = process.data.language;
-        preserveOnInspect.current = true;
         router.cancelAll();
         setProgressOpen(false);
         setStage('idle');
         setErrors([]);
         setResult(null);
-        if (upload.data.file) {
-            inspect(upload.data.file);
+        if (files.length > 0) {
+            inspectFiles(files, true);
         } else {
             reset();
         }
@@ -169,14 +302,12 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
         setProgressOpen(false);
         setResult(null);
         setErrors([]);
-        if (! upload.data.file) {
+        if (files.length === 0) {
             reset();
 
             return;
         }
-        preserveLanguage.current = process.data.language;
-        preserveOnInspect.current = true;
-        inspect(upload.data.file);
+        inspectFiles(files, true);
     };
     const closeDialog = () => {
         if (process.processing) {
@@ -195,9 +326,10 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
     const download = (event: MouseEvent<HTMLAnchorElement>) => {
         event.preventDefault();
         track('download_started', {tool: 'pdf_to_word'});
-        if (result) {
+        const url = result?.downloadAllUrl ?? result?.files?.[0]?.downloadUrl ?? result?.downloadUrl;
+        if (url) {
             const link = document.createElement('a');
-            link.href = result.downloadUrl;
+            link.href = url;
             link.rel = 'noopener';
             document.body.appendChild(link);
             link.click();
@@ -206,26 +338,32 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
     };
     const openPicker = () => fileInput.current?.click();
 
-    const hasUpload = Boolean(upload.data.file || inspection);
-    const busy = upload.processing || process.processing;
-    const displayFilename = inspection?.filename ?? upload.data.file?.name ?? 'Selected file';
-    const displayFileSize = inspection?.fileSize ?? upload.data.file?.size ?? 0;
-    const showLanguage = Boolean(inspection?.ocrRequired && inspection.languages.length > 1);
-    const languageLabel = inspection?.languages.find(language => language.code === process.data.language)?.label ?? process.data.language.toUpperCase();
     const canSubmit = Boolean(inspection) && ! busy;
     const submitLabel = upload.processing ? 'Uploading…' : process.processing ? 'Building Word document…' : 'Convert to Word';
     const submitButton = <button type="submit" form="to-word-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const resultFiles = result?.files ?? [];
+    const singleResult = resultFiles.length <= 1;
+    const resultFormat = (result?.outputFormat ?? outputFormat).toUpperCase();
     const dialogResult: ToolProgressResult | null = result ? {
         summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${result.paragraphCount} paragraphs · ${result.tableCount} tables`,
-        filename: result.filename,
-        size: result.fileSize,
-        metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Paragraphs', value: String(result.paragraphCount)}, {label: 'Tables', value: String(result.tableCount)}],
-        downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download DOCX',
+        filename: singleResult ? resultFiles[0]?.filename ?? result.filename : null,
+        size: singleResult ? resultFiles[0]?.fileSize ?? result.fileSize : result.totalSize,
+        metrics: [
+            {label: 'Files', value: String(resultFiles.length || 1)},
+            {label: 'Pages', value: String(result.pageCount)},
+            {label: 'Format', value: resultFormat},
+        ],
+        files: resultFiles.map(file => ({id: file.id, filename: file.filename, fileSize: file.fileSize, meta: `${file.pageCount} ${file.pageCount === 1 ? 'page' : 'pages'}`, downloadUrl: file.downloadUrl})),
+        downloadUrl: singleResult ? resultFiles[0]?.downloadUrl ?? result.downloadUrl : result.downloadAllUrl,
+        downloadLabel: singleResult ? `Download ${resultFormat}` : 'Download all',
+        downloadAllUrl: result.downloadAllUrl,
+        downloadAllLabel: 'Download all',
         expiresAt: result.expiresAt,
     } : null;
-    const progressSummary = inspection ? `${inspection.pageCount} pages · ${inspection.documentType.replace('_', ' ')}` : 'Preparing your PDF';
-    const interstitialVisible = Boolean(inspection) && ! result && stage === 'idle' && ! process.processing;
+    const progressSummary = inspection
+        ? `${inspection.files.length} ${inspection.files.length === 1 ? 'PDF' : 'PDFs'} · ${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}`
+        : `${files.length} ${files.length === 1 ? 'PDF' : 'PDFs'} · ${formatFileSize(totalSize)}`;
+    const interstitialVisible = hasUpload && ! result && stage === 'idle' && ! busy;
     const sidebar = result && dialogResult ? <ToolResultSidebar
         tool={tool}
         toolId={toolId}
@@ -238,48 +376,75 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
         onDeleteFiles={reset}
     /> : <ToolSidebar
         title={tool.name}
-        description="Convert native, scanned, and mixed PDFs into editable Word documents."
+        description={`Convert up to ${limits.maxFiles} PDFs into editable Word documents in .docx or .doc format.`}
         empty={! hasUpload}
         icon={tool.icon}
         settingsDisabled={busy || Boolean(result)}
         actions={<>
             {! hasUpload ? <>
-                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
+                <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDFs</ToolSidebarPrimaryButton>
             </> : <>
                 <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result) || upload.processing}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
-                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={busy || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={busy || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Add files</ToolSidebarSecondaryButton>
                     <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={busy}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
                 </div>
             </>}
         </>}
     >
-        {inspection && <ToolSidebarSection title="Document scan" description="Review the document type and OCR requirement.">
-            <ToolInlineNotice icon={inspection.ocrRequired ? <ScanText size={18}/> : <FileType2 size={18}/>}>{descriptions[inspection.documentType]}</ToolInlineNotice>
-            {showLanguage
-                ? <div className="mt-3"><ToolSelectField label="OCR language" id="word-ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/></div>
-                : inspection.ocrRequired ? <p className="mt-3 text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p> : null}
-            <div className="mt-3"><ToolSummaryLine>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} → DOCX{inspection.ocrRequired ? ` · OCR in ${languageLabel}` : ''}</ToolSummaryLine></div>
-        </ToolSidebarSection>}
+        {inspection && <>
+            <ToolSidebarSection title="Output format">
+                <ToolSelectField
+                    label="Output format"
+                    id="word-output-format"
+                    value={outputFormat}
+                    onValueChange={value => process.setData('output_format', value as WordFormat)}
+                    options={[{value: 'docx', label: 'Word (.docx)'}, {value: 'doc', label: 'Word (.doc)'}]}
+                    help="Choose between modern .docx or legacy .doc format."
+                    hideLabel
+                />
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Output file name">
+                <label htmlFor="word-output-name" className="sr-only">Output file name</label>
+                <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
+                    <input
+                        id="word-output-name"
+                        value={process.data.output_name ?? 'converted'}
+                        onChange={event => process.setData('output_name', event.target.value)}
+                        maxLength={100}
+                        placeholder="converted"
+                        className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
+                    />
+                    <span className="border-l px-3 py-2 text-sm text-slate-500">.{outputFormat}</span>
+                </div>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">{inspection.files.length > 1 ? 'Each converted file uses this name with a number and downloads together as a ZIP.' : 'Name the Word file that downloads.'}</p>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Document scan" description="Review the OCR requirement and choose a language.">
+                {showLanguage
+                    ? <ToolSelectField label="OCR language" id="word-ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/>
+                    : inspection.ocrRequired ? <p className="text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p> : null}
+                <div className={showLanguage || inspection.ocrRequired ? 'mt-3' : undefined}><ToolSummaryLine>{inspection.files.length} {inspection.files.length === 1 ? 'file' : 'files'} · {inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} → {resultFormat}{inspection.ocrRequired ? ` · OCR in ${languageLabel}` : ''}</ToolSummaryLine></div>
+            </ToolSidebarSection>
+        </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
-        title={displayFilename}
+        title={inspection?.filename ?? files[0]?.name ?? tool.name}
         icon={tool.icon}
         hasTask={hasUpload}
-        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        summary={inspection ? `${inspection.files.length} ${inspection.files.length === 1 ? 'file' : 'files'} · ${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : files.length > 0 ? `${files.length} ${files.length === 1 ? 'file' : 'files'} · ${formatFileSize(totalSize)}` : undefined}
         busy={busy}
         busyLabel={submitLabel}
-        detail={displayFilename}
+        detail={inspection?.filename ?? files[0]?.name}
         progress={upload.progress?.percentage ?? null}
         onNewTask={reset}
         newTaskDisabled={busy}
-        primaryAction={!hasUpload || result ? undefined : submitButton}
+        primaryAction={!inspection || result ? undefined : submitButton}
         onCancel={closeDialog}
     />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/to-word" acceptedFormats={['pdf']} acceptedTargets={['docx']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
-        <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
+        <FileWorkflowHandoff route="/pdf/to-word" acceptedFormats={['pdf']} acceptedTargets={['docx', 'doc']} toolId={toolId} onClaim={file => choose([file])}/>
+        <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const incoming = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length > 0 || inspection) { addFiles(incoming); } else { choose(incoming); } }}/>
 
         <ToolWorkbench
             title={tool.name}
@@ -302,7 +467,9 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
-                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
+                items={inspection
+                    ? inspection.files.map(file => ({name: file.name, meta: `${file.pageCount} ${file.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(file.fileSize)}`}))
+                    : files.map(file => ({name: file.name, meta: formatFileSize(file.size)}))}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
@@ -316,21 +483,34 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
             ) : <>
             <PdfPreviewProvider>
                 {! hasUpload ? <div className="w-full">
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatNoteFileSize(limits.maxFileSizeBytes)} · max ${limits.maxPages} pages · deleted after ${limits.ttlMinutes} min`} >
+                        <ToolSingleFileStage file={null} format={sourceFormat} accept="application/pdf,.pdf" multiple disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${limits.maxFiles} files · max ${limits.maxPages} pages each · max ${limits.maxTotalPages} pages total · deleted after ${limits.ttlMinutes} min`} >
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div> : <div className="mx-auto w-full max-w-4xl space-y-5">
-                        <UploadedDocumentTable
-                            file={upload.data.file}
-                            format={sourceFormat}
-                            filename={displayFilename}
-                            fileSize={displayFileSize}
-                            pageCount={inspection?.pageCount}
-                            uploading={upload.processing}
+                        {inspection && ! noticeDismissed && <div className="relative">
+                            <ToolInlineNotice icon={inspection.ocrRequired ? <ScanText size={18}/> : <FileType2 size={18}/>} className="pr-12">{descriptions[inspection.documentType]}</ToolInlineNotice>
+                            <button
+                                type="button"
+                                onClick={() => setNoticeDismissed(true)}
+                                aria-label="Dismiss document scan notice"
+                                title="Dismiss"
+                                className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                            >
+                                <X aria-hidden="true" size={16} strokeWidth={2}/>
+                            </button>
+                        </div>}
+                        <ToWordFileTable rows={rows} disabled={busy} uploading={upload.processing} onRemove={removeFile}/>
+                        <FileDropZone
+                            variant="hero"
+                            className="min-h-[16rem] lg:min-h-[16rem]"
+                            media={<img src="/images/upload-file.png" alt="" width={428} height={233} className="h-20 w-auto sm:h-24"/>}
+                            onFiles={files => addFiles(files)}
+                            accept="application/pdf,.pdf"
+                            multiple
                             disabled={busy}
-                            relatedTools={relatedTools}
-                            onReplace={openPicker}
-                            onRemove={reset}
+                            actionLabel="Add files"
+                            hint="drop or paste a file here"
+                            aria-label="Add PDF files"
                         />
                         <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{process.processing ? 'Building Word document…' : 'Convert to Word'}</button>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}

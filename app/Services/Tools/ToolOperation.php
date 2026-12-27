@@ -75,7 +75,7 @@ final readonly class ToolOperation
 
     public function outputPath(string $name = 'result.pdf'): string
     {
-        if (! preg_match('/\A(?:images'.preg_quote(DIRECTORY_SEPARATOR, '/').')?[a-zA-Z0-9][a-zA-Z0-9._-]*\.(pdf|docx|zip|jpg|png|webp)\z/', $name)) {
+        if (! preg_match('/\A(?:images'.preg_quote(DIRECTORY_SEPARATOR, '/').')?[a-zA-Z0-9][a-zA-Z0-9._-]*\.(pdf|docx|doc|zip|jpg|png|webp)\z/', $name)) {
             throw new InvalidArgumentException('Invalid output name.');
         }
 

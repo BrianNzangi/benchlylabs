@@ -18,6 +18,8 @@ final class PdfToWordController extends Controller
                 $request->string('operation')->toString(),
                 $request->string('capability')->toString(),
                 $request->filled('language') ? $request->string('language')->toString() : null,
+                $request->outputFormat(),
+                $request->outputName(),
             );
         } catch (PdfProcessingException $e) {
             throw ValidationException::withMessages(['conversion' => $e->getMessage()]);

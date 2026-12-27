@@ -150,3 +150,43 @@ Verification on 2026-12-27:
 - Laravel Pint passed.
 - Headless Chrome verified upload → inspected table/drop zone → Document scan sidebar → conversion result → Keep editing → second conversion (`converted.docx`) with no session error and no legacy result actions.
 - `pnpm exec tsc --noEmit` passed.
+
+### Post-refactor workspace cleanup
+
+- Removed the hero `FileDropZone` below the uploaded workspace once a file has been uploaded/inspected. The inspected state now shows only `UploadedDocumentTable`; replacement remains available through Replace in the table actions and sidebar, while `ToolSingleFileStage` still owns the initial empty upload state.
+- Updated `ToolRolloutTest` source contract and re-ran build plus 35 focused tests (869 assertions); all passed.
+- Moved the document scan notice (native / scanned / mixed OCR copy) out of the sidebar into a dismissible notice on top of `UploadedDocumentTable`, with a `Dismiss document scan notice` button. Dismissal resets on new inspection and new upload; OCR language controls and page → DOCX summary remain in the Document scan sidebar.
+- Rebuilt and reran 30 focused tests (656 assertions); all passed, and `tsc --noEmit` passed.
+
+## Multi-file batch conversion and Word format options (2026-12-27)
+
+- Added an **Output format** selector under `OUTPUT FORMAT` with `Word (.docx)` and `Word (.doc)`, plus helper copy `Choose between modern .docx or legacy .doc format.`
+- Restored the hero `FileDropZone` below the uploaded file table with `multiple` support and `Add files` / `drop or paste a file here`; adding, removing, or replacing files re-inspects the current local batch and preserves the selected output format and OCR language.
+- Replaced the single uploaded table with `ToWordFileTable`, showing every file's name, pages, size, scan status (`Editable text`, `Scanned · OCR`, `Mixed · OCR`), and per-file remove control.
+- Free batch limit chosen and enforced: **up to 5 PDFs per conversion**, **up to 25 pages per PDF**, **up to 50 combined pages**, **up to 100 MB combined**, with the existing rate limiter (`PDF_TO_WORD_RATE_LIMIT`, default 2 conversions/minute). Limits are configurable through `PDF_TO_WORD_MAX_FILES` and `PDF_TO_WORD_MAX_TOTAL_PAGES`.
+- Inspection now accepts `files[]`, analyzes every PDF, stores per-file document type / OCR metadata, and returns an aggregate scan notice plus per-file metadata.
+- Conversion processes each inspected file independently into its own Word output. Single outputs keep `converted.docx` / `converted.doc`; multiple outputs use unique source-derived names (`report.docx`, `report-2.docx`) and are packaged in `converted-word-files.zip` with a `Download all` result flow.
+- Legacy `.doc` conversion uses a new `DocxToDocConverter` contract and `LibreOfficeDocxToDocConverter` (LibreOffice `doc:MS Word 97` filter) with OLE header validation, output-size limits, and cleanup. On Windows the converter falls back to the standard LibreOffice install path when `soffice` is not on PATH; production requires LibreOffice or `LIBREOFFICE_BINARY` configured.
+- Result screen now lists all converted files individually with per-file actions, `Download all` for batches, and aggregated page/paragraph/table metrics. Keep editing re-inspects the local batch while preserving language and output format.
+- `ToolSingleFileStage` gained optional `multiple` support for the initial upload drop zone.
+
+Verification on 2026-12-27:
+
+- `pnpm run build` and `pnpm exec tsc --noEmit` passed.
+- Focused Pest run: 55 tests, 1,476 assertions passed (including multi-PDF ZIP conversion, legacy `.doc` output with mocked converter, batch-limit validation, and workflow contracts).
+- Headless Chrome verified two-file upload, both file rows and per-file OCR/type statuses, restored drop zone, Output format options, conversion to legacy `.doc` with two files (`sample.doc`, `sample2.doc`), Download all result, single-file conversion, and Keep editing → second conversion.
+- Laravel Pint passed.
+
+### Blank-page fix for legacy persisted state (2026-12-27)
+
+- Root cause: browsers with an existing IndexedDB snapshot from the earlier single-file `to-word` implementation stored `{file, process, inspection, result}` instead of the new multi-file `{files, ...}` snapshot. Restoring it set `upload.data.files` to `undefined`, crashing the page during render.
+- Added snapshot `version: 2` and defensive restore validation in `to-word.tsx`; legacy/invalid snapshots are ignored (and cleaned up by the persistence effect), and `files` falls back to an empty array.
+- Rebuilt and verified with a simulated legacy IndexedDB record: `/pdf/to-word` renders normally with no runtime exceptions; focused Pest run passed (28 tests, 559 assertions).
+
+### Output file name input (2026-12-27)
+
+- Added an `Output file name` section to the Convert to Word sidebar with a `.docx` / `.doc` suffix reflecting the selected output format. Default is `converted`.
+- Single-file outputs download as `<name>.<format>`; batch outputs use `<name>-1.<format>`, `<name>-2.<format>`, etc., and the ZIP uses `<name>.zip`.
+- Added optional `output_name` validation (max 100 chars) to the process endpoint and server-side slug sanitisation. Empty/omitted names preserve legacy `converted`/source-derived naming.
+- Persistence restores the output name safely for snapshots created before this field existed.
+- Build, `tsc`, Pint, and focused tests passed (46 tests, 1,127 assertions).

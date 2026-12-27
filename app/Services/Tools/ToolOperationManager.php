@@ -250,13 +250,19 @@ final class ToolOperationManager
         return $state;
     }
 
-    /** @param array{status:string,pages_needing_ocr:int,text_pages:int,total_characters:int} $analysis */
-    public function markPdfToWordInspected(ToolOperation $operation, string $displayName, int $fileSize, int $pageCount, array $analysis): array
+    /** @param array{status:string,pages_needing_ocr:int,text_pages:int,total_characters:int} $analysis @param list<array{id:string,position:int,name:string,size:int,pageCount:int,documentType:string,ocrRequired:bool,pagesNeedingOcr:int}>|null $files */
+    public function markPdfToWordInspected(ToolOperation $operation, string $displayName, int $fileSize, int $pageCount, array $analysis, ?array $files = null): array
     {
         $state = $this->markInspected($operation, $displayName, $fileSize, $pageCount);
         $metadata = $this->metadata($operation);
         $metadata['pdf_to_word_analysis'] = $analysis;
         $metadata['document_type'] = $analysis['status'] === 'searchable' ? 'native' : $analysis['status'];
+        if ($files !== null) {
+            $metadata['pdf_to_word_files'] = $files;
+            $types = array_column($files, 'documentType');
+            $uniqueTypes = array_values(array_unique($types));
+            $metadata['document_type'] = count($uniqueTypes) === 1 ? $uniqueTypes[0] : 'mixed';
+        }
         $this->writeMetadata($operation, $metadata);
 
         return $state;

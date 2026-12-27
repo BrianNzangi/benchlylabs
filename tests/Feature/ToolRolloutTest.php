@@ -124,11 +124,14 @@ it('migrates OCR and PDF to Word with status notices and language sync', functio
         ->toContain('ToolSelectField', 'languages.length > 1', 'will receive a text layer')
         ->and($word)
         ->toContain('descriptions[inspection.documentType]', 'ocrRequired', 'ToolSelectField')
-        ->toContain('→ DOCX')
-        ->toContain('UploadedDocumentTable')
-        ->toContain('keepEditing', 'preserveOnInspect', 'preserveLanguage', 'tool_started', 'tool_failed')
+        ->toContain('→ {resultFormat}')
+        ->toContain('ToWordFileTable', 'noticeDismissed', 'Dismiss document scan notice', 'setNoticeDismissed(true)')
+        ->toContain('FileDropZone', 'actionLabel="Add files"', 'multiple', 'removeFile')
+        ->toContain('Output format', 'Word (.docx)', 'Word (.doc)', 'Choose between modern .docx or legacy .doc format.', 'output_format')
+        ->toContain('Output file name', 'word-output-name', 'output_name', 'Name the Word file that downloads.')
+        ->toContain('maxFiles', 'maxTotalPages', 'keepEditing', 'preserveOnInspect', 'preserveLanguage', 'preserveFormat', 'tool_started', 'tool_failed')
         ->toContain('Converting to Word', 'Converting and verifying')
-        ->not->toContain('FileDropZone', 'actionLabel="Add files"', 'hint="drop or paste a file here"', 'FileWorkflowActions', 'Convert another PDF', 'Change action');
+        ->not->toContain('FileWorkflowActions', 'Convert another PDF', 'Change action');
 });
 
 it('migrates PDF to JPG with sidebar page scope, quality controls and limit states', function () use ($read) {
@@ -193,7 +196,7 @@ it('migrates page numbers and watermark with live previews and full control sets
 });
 
 it('uploads single-file tools as soon as a file is chosen', function () use ($read) {
-    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+    $singleFile = ['compress', 'delete-pages', 'extract-pages', 'from-word', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'unlock', 'watermark'];
 
     foreach ($singleFile as $slug) {
         expect($read($slug))

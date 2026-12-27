@@ -14,9 +14,9 @@ final class PdfToWordInspectionController extends Controller
     public function __invoke(InspectPdfToWordRequest $request, InspectPdfForWord $inspect): RedirectResponse
     {
         try {
-            $result = $inspect->handle($request->pdf(), $request->inspection());
+            $result = $inspect->handle($request->orderedFiles(), $request->inspections());
         } catch (PdfProcessingException $e) {
-            throw ValidationException::withMessages(['file' => $e->getMessage()]);
+            throw ValidationException::withMessages(['files' => $e->getMessage()]);
         }
 
         return back()->with('pdfToWordInspection', $result);
