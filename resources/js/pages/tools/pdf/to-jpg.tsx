@@ -8,6 +8,7 @@ import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
+import {UploadedPdfTable} from '@/components/tools/pdf/uploaded-pdf-table';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
@@ -74,6 +75,8 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
+    const preserveOnInspect = useRef(false);
+    const preserveOptions = useRef<{page_mode: PageMode; selected_pages: string; quality: Quality} | null>(null);
     const pages = useMemo(() => inspection ? (process.data.page_mode === 'all' ? Array.from({length: inspection.pageCount}, (_, index) => index + 1) : parsePageRange(process.data.selected_pages, inspection.pageCount)) : [], [inspection, process.data.page_mode, process.data.selected_pages]);
     const overLimit = pages.length > limits.maxRenderPages;
     const allUnavailable = Boolean(inspection && inspection.pageCount > limits.maxRenderPages);
@@ -86,10 +89,28 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
     });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_to_jpg'}), []);
-    useEffect(() => { if (flash?.pdfToJpgInspection) { setInspection(flash.pdfToJpgInspection); process.setData({operation: flash.pdfToJpgInspection.operation, capability: flash.pdfToJpgInspection.capability, page_mode: flash.pdfToJpgInspection.pageCount > limits.maxRenderPages ? 'selected' : 'all', selected_pages: '', quality: 'standard'}); } }, [flash?.pdfToJpgInspection]);
+    useEffect(() => {
+        const value = flash?.pdfToJpgInspection;
+        if (!value) {
+            return;
+        }
+        const preserved = preserveOnInspect.current ? preserveOptions.current : null;
+        preserveOnInspect.current = false;
+        preserveOptions.current = null;
+        setInspection(value);
+        const defaultMode: PageMode = value.pageCount > limits.maxRenderPages ? 'selected' : 'all';
+        const pageMode = preserved?.page_mode === 'all' && value.pageCount > limits.maxRenderPages ? 'selected' : preserved?.page_mode ?? defaultMode;
+        process.setData({
+            operation: value.operation,
+            capability: value.capability,
+            page_mode: pageMode,
+            selected_pages: preserved?.selected_pages ?? '',
+            quality: preserved?.quality ?? 'standard',
+        });
+    }, [flash?.pdfToJpgInspection, limits.maxRenderPages]);
     useEffect(() => { const value = flash?.pdfToJpgResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pdfToJpgResult]);
 
-    const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
+    const collectErrors = (values: Record<string, string>) => setErrors(Array.from(new Set(Object.values(values).filter((item): item is string => typeof item === 'string'))));
     const choose = (files: File[], format = 'pdf') => {
         const file = files[0];
         setErrors([]);
@@ -98,6 +119,8 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         upload.setData('file', null);
         process.reset();
         setSourceFormat(null);
+        preserveOnInspect.current = false;
+        preserveOptions.current = null;
         if (!file) return;
         if (file.size > limits.maxFileSizeBytes) return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
         if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return setErrors(['Please choose a PDF file.']);
@@ -105,10 +128,42 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         setSourceFormat(format);
         inspect(file);
     };
-    const inspect = (file: File) => { setErrors([]); track('tool_started', {tool: 'pdf_to_jpg'}); upload.transform(data => ({...data, file})); upload.post('/pdf/to-jpg/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: (value) => { collectErrors(value); track('tool_failed', {tool: 'pdf_to_jpg'}); }}); };
+    const inspect = (file: File) => {
+        setErrors([]);
+        setProgressOpen(true);
+        setStage('uploading');
+        track('tool_started', {tool: 'pdf_to_jpg'});
+        upload.transform(data => ({...data, file}));
+        upload.post('/pdf/to-jpg/inspect', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => { setProgressOpen(false); scrollToToolbar(); },
+            onError: value => {
+                preserveOnInspect.current = false;
+                preserveOptions.current = null;
+                collectErrors(value);
+                track('tool_failed', {tool: 'pdf_to_jpg'});
+            },
+            onFinish: () => setStage('idle'),
+        });
+    };
     const convert = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (!pages.length) return setErrors(['Enter at least one valid page to convert.']); if (overLimit) return setErrors([`You can convert up to ${limits.maxRenderPages} pages at a time.`]); setProgressOpen(true); setStage('processing'); process.post('/pdf/to-jpg/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {pdfToJpgResult?: PdfToJpgResult}).pdfToJpgResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_to_jpg', converted_page_count: String(value.imageCount), quality_preset: process.data.quality, output_type: value.outputType}); } }, onError: value => { collectErrors(value); track('tool_failed', {tool: 'pdf_to_jpg'}); }, onFinish: () => setStage('idle')}); };
-    const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
+    const keepEditing = () => {
+        setProgressOpen(false);
+        setResult(null);
+        setErrors([]);
+        if (!upload.data.file) {
+            reset();
+
+            return;
+        }
+        preserveOptions.current = {page_mode: process.data.page_mode, selected_pages: process.data.selected_pages, quality: process.data.quality};
+        preserveOnInspect.current = true;
+        setInspection(null);
+        inspect(upload.data.file);
+    };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', page_mode: 'all', selected_pages: '', quality: 'standard'}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); preserveOnInspect.current = false; preserveOptions.current = null; if (fileInput.current) { fileInput.current.value = ''; } };
+    const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_jpg', output_type: result?.outputType ?? 'unknown'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
@@ -128,7 +183,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${pages.length} ${pages.length === 1 ? 'image' : 'images'} · ${quality.label}` : 'Preparing your PDF';
-    const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !busy;
     const sidebar = result && dialogResult ? <ToolResultSidebar
         tool={tool}
         toolId={toolId}
@@ -136,7 +191,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         relatedTools={relatedTools}
         ttlMinutes={limits.ttlMinutes}
         onDownload={download}
-        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onKeepEditing={keepEditing}
         onNewTask={reset}
         onDeleteFiles={reset}
     /> : <ToolSidebar
@@ -183,14 +238,14 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
         </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
-        title={tool.name}
+        title={inspection?.filename ?? upload.data.file?.name ?? tool.name}
         icon={tool.icon}
         iconUrl={tool.iconUrl}
         iconBackground={tool.iconBackground}
         emptyTitle="Add a PDF to start"
         emptySummary="Takes PDF · add one file"
         hasTask={Boolean(inspection)}
-        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
+        summary={inspection ? `1 file · ${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
         busy={busy}
         busyLabel={submitLabel}
         detail={inspection?.filename ?? upload.data.file?.name}
@@ -221,22 +276,22 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
             {progressOpen ? (<ToolProgressPanel
                 toolId={toolId}
                 open={progressOpen}
-                label="Rendering pages"
-                steps={[{title: 'Uploading PDF'}, {title: 'Rendering pages'}, {title: 'Ready to download'}]}
+                label={inspection ? 'Rendering pages' : 'Uploading and inspecting PDF'}
+                steps={[{title: 'Uploading PDF'}, {title: inspection ? 'Rendering pages' : 'Inspecting PDF'}, {title: 'Ready to download'}]}
                 stage={stage}
                 progress={upload.progress?.percentage ?? null}
                 summary={progressSummary}
-                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : []}
+                items={inspection ? [{name: inspection.filename, meta: `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(inspection.fileSize)}`}] : upload.data.file ? [{name: upload.data.file.name, meta: formatFileSize(upload.data.file.size)}] : []}
                 result={dialogResult}
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeDialog}
-                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
                 actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Convert another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle={`Your ${result?.outputType === 'jpg' ? 'JPG is' : 'JPG images are'} ready`}
-                errorTitle="The pages were not converted"
+                errorTitle={inspection ? 'The pages were not converted' : 'The PDF could not be inspected'}
             />
             ) : <>
             <PdfPreviewProvider>
@@ -244,12 +299,25 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={uploadNotes} notesExtra={<PdfToJpgLimitsInfo limits={limits}/>}>
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showActions={false} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
-                        </ToolSingleFileStage>
+                    </div> : <div className="mx-auto w-full max-w-4xl space-y-4">
+                        <UploadedPdfTable
+                            file={upload.data.file}
+                            format={sourceFormat}
+                            filename={inspection.filename}
+                            fileSize={inspection.fileSize}
+                            pageCount={inspection.pageCount}
+                            status={{label: 'Ready', tone: 'emerald'}}
+                            disabled={process.processing}
+                            relatedTools={relatedTools}
+                            allAppsRoute="/pdf"
+                            footerNote="Each selected page becomes a JPG"
+                            onReplace={openPicker}
+                            onRemove={reset}
+                        >
+                            <button type="submit" disabled={!canSubmit} className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
+                        </UploadedPdfTable>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </>}
+                    </div>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>

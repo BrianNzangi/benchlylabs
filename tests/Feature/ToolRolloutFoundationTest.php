@@ -73,6 +73,7 @@ it('builds a single-file stage from the drop zone, provider preview and inspecti
         ->toContain('FileDropZone', 'ToolFilePreview', 'data-tool-upload', 'inspection')
         ->toContain('onChoose', 'onReplace', 'onRemove', 'progress', 'rotation', 'overlay', 'showPreview')
         ->toContain('Replace', 'Remove', 'aria-busy', 'size-14', 'PdfDocumentPreview', 'ZoomIn', 'Preview ${filename}')
+        ->toContain('ready', 'Format', 'Size', 'Pages', 'details.map', 'md:grid-cols-[minmax(180px,240px)_minmax(0,1fr)]', 'overflow-hidden rounded-xl border bg-white shadow-sm')
         ->and($preview)
         ->toContain('useOptionalPdfPreview', 'openPdfDocument', 'renderPdfPage', 'IntersectionObserver', 'FileText', 'rotate(')
         ->toContain('page = 1', 'page, 320')

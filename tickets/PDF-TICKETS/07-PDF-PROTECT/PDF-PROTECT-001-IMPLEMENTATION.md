@@ -43,3 +43,23 @@ Local qpdf help was inspected with `qpdf --help=encryption`. The selected comman
 ## Configuration and scope
 
 No new packages, tables, queues, Redis, R2, or persistent secret storage were added. Production must enforce HTTPS for password submission. The existing upload limit is reused.
+
+## Workspace alignment with JPG to PDF — 2026-12-28
+
+- Improved the post-upload workspace in the shared `ToolSingleFileStage`: full-width white document workspace card with a ready heading, filename/format/size summary, preview card, format/size/page stat tiles, preview modal trigger, and mobile submit slot. This replaces the narrow centered thumbnail for uploaded PDF stages across the single-file PDF tools.
+- `/pdf/protect` now renders its inspected file with the shared `UploadedPdfTable`: Name, Pages, Size, and Status columns; thumbnail preview; Uploaded state; status badge; file actions menu (View, Replace, Open with, More apps); direct delete button; and the footer note “Encrypted with AES-256”.
+- Aligned `/pdf/protect` with the `/pdf/to-word` workbench style: shared hero upload stage, `ToolSidebar` empty state (`Add a PDF to start`, `Add PDF`), side-by-side `Replace` and `New task` actions, filename workspace header with `1 file · pages` summary, result sidebar, and conditional progress panel for inspection/upload and processing.
+- Added `tool_started` and `tool_failed` analytics, plus safe `source_page_count` on completion. Passwords remain excluded from analytics and persistence.
+- Keep editing now re-inspects the source to issue a fresh capability and clears password state. Processing errors also clear both password fields.
+- Password inputs and visibility toggles disable during processing. Added concise non-recovery guidance, `aria-invalid`/`aria-describedby` error association, and shared client-side PDF validation.
+- Updated `tests/Feature/ToolRolloutTest.php` to lock in the workflow alignment.
+
+Verification on 2026-12-28:
+
+- `pnpm exec tsc --noEmit` — passed.
+- `pnpm run build` — passed (client and SSR).
+- `vendor/bin/pint --dirty --format agent` — passed.
+- `ToolRolloutTest`, `ToolInlineWorkspaceTest`, `FileWorkflowMigrationTest`, `ToolRolloutFoundationTest` — 37 tests, 36 passed, 1 pre-existing failure (`ToolRolloutFoundationTest` expects `"Open with"` inside `tool-result-workspace.tsx`; the copy now lives in shared `ResultFileActions`).
+- `ToolWorkbenchTest`, `UniversalFileHandoffTest`, `BrandSystemTest` — 20 tests, 599 assertions passed.
+- `JpgToPdfTest`, `PdfToJpgTest`, `OcrPdfTest`, `RealJpgToPdfTest`, `ProtectPdfTest` — 39 tests, 271 assertions passed.
+- Headless Chrome CDP: upload, inspect, protect with matching password, result download link, Keep editing clearing passwords and re-inspecting with a fresh capability, then protecting again all passed with zero console errors.

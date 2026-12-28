@@ -116,9 +116,13 @@ it('migrates protection tools with reveal toggles, autocomplete and private pass
         ->toContain('autoComplete="new-password"', 'Show password', 'Hide password', 'AES-256')
         ->toContain('The passwords do not match.', 'Use at least 8 characters.')
         ->toContain('never stored or logged')
+        ->toContain('emptyTitle="Add a PDF to start"', 'emptyDescription="Protect PDF works on PDF files.', 'Add PDF', 'Replace')
+        ->toContain('keepEditing', 'tool_started', 'tool_failed', 'upload.processing || process.processing')
         ->and($unlock)
         ->toContain('autoComplete="current-password"', 'Show password', 'Hide password')
-        ->toContain('never stored or logged');
+        ->toContain('never stored or logged')
+        ->toContain('emptyTitle="Add a PDF to start"', 'emptyDescription="Unlock PDF works on password-protected PDF files.', 'Add PDF', 'Replace')
+        ->toContain('keepEditing', 'tool_started', 'tool_failed', 'Please choose a PDF file.');
 });
 
 it('migrates OCR and PDF to Word with status notices and language sync', function () use ($read) {
@@ -128,6 +132,8 @@ it('migrates OCR and PDF to Word with status notices and language sync', functio
     expect($ocr)
         ->toContain('statusCopy', 'image_only', 'mixed', 'searchable')
         ->toContain('ToolSelectField', 'languages.length > 1', 'will receive a text layer')
+        ->toContain('emptyTitle="Add a PDF to start"', 'emptyDescription="OCR PDF works on scanned or image PDFs.', 'Add PDF', 'Replace')
+        ->toContain('keepEditing', 'preserveOnInspect', 'preserveLanguage', 'tool_started', 'tool_failed')
         ->and($word)
         ->toContain('descriptions[inspection.documentType]', 'ocrRequired', 'ToolSelectField')
         ->toContain('ToWordFileTable', 'noticeDismissed', 'Dismiss document scan notice', 'setNoticeDismissed(true)')
@@ -147,7 +153,27 @@ it('migrates PDF to JPG with sidebar page scope, quality controls and limit stat
         ->toContain('ToolSidebar', 'ToolSidebarSection', 'Quality', 'Standard', 'High')
         ->toContain('maxRenderPages', 'overLimit', 'ToolSummaryLine')
         ->toContain('will be created', 'pdfToJpgInspection', 'pdfToJpgResult')
+        ->toContain('emptyTitle="Add a PDF to start"', 'emptyDescription="PDF to JPG works on PDF files.', 'Add PDF', 'Replace')
+        ->toContain('keepEditing', 'preserveOnInspect', 'preserveOptions', 'tool_started', 'tool_failed')
         ->not->toContain('ToolSegmentedControl', 'toolbar=');
+});
+
+it('renders uploaded single-file PDF tools as an actionable file table', function () use ($read) {
+    $table = file_get_contents(resource_path('js/components/tools/pdf/uploaded-pdf-table.tsx'));
+
+    foreach (['protect', 'unlock', 'to-jpg', 'ocr'] as $slug) {
+        expect($read($slug))
+            ->toContain("import {UploadedPdfTable} from '@/components/tools/pdf/uploaded-pdf-table';")
+            ->toContain('<UploadedPdfTable')
+            ->toContain('onReplace={openPicker}', 'onRemove={reset}', 'status={', 'footerNote=');
+    }
+
+    expect($table)
+        ->toContain('aria-label="Uploaded file"', '>Name<', '>Pages<', '>Size<', '>Status<', '1 file')
+        ->toContain('Preview ${filename}', 'File actions for ${filename}', 'File actions', 'Open with', 'More apps', 'Remove ${filename}')
+        ->toContain('MoreHorizontal', 'Trash2', 'ToolFilePreview', 'PdfDocumentPreview', 'footerNote', 'onReplace', 'onRemove')
+        ->and($read('unlock'))->toContain("label: 'Password protected'")
+        ->and($read('ocr'))->toContain("label: 'Mixed · OCR'", "label: 'Scanned · OCR'", "label: 'Searchable text'");
 });
 
 it('migrates JPG to PDF with sidebar sorting, previews and object URL cleanup', function () use ($read) {

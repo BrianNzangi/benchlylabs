@@ -168,3 +168,22 @@ The incomplete `PdfToJpg` scaffold was removed after its responsibilities were r
 - `pdfinfo` was added as a Poppler companion executable for pre-render geometry protection. Post-render validation remains in place as defense in depth.
 - Browser QA is pending because the automation environment exposed no usable browser. Automated Inertia rendering, TypeScript, production build, HTTP behavior, actual Poppler rendering, and direct visual image inspection all passed.
 - The ticket suggested `storage/app/private/tools/{uuid}/output/images/`; the implementation uses the existing private `tools` disk with the equivalent operation-scoped `output/images/` structure rather than introducing another storage root.
+
+## Workspace alignment with JPG to PDF — 2026-12-28
+
+- Improved the post-upload workspace in the shared `ToolSingleFileStage`: full-width white document workspace card with a ready heading, filename/format/size summary, preview card, format/size/page stat tiles, preview modal trigger, and mobile submit slot. This replaces the narrow centered thumbnail for uploaded PDF stages across the single-file PDF tools.
+- `/pdf/to-jpg` now renders its inspected file with the shared `UploadedPdfTable`: Name, Pages, Size, and Status columns; thumbnail preview; Uploaded state; ready status badge; file actions menu (View, Replace, Open with, More apps); direct delete button; and the footer note “Each selected page becomes a JPG”.
+- Aligned `/pdf/to-jpg` with the `/pdf/to-word` workbench style: explicit sidebar empty state (`Add a PDF to start`, `Add PDF`), side-by-side `Replace` and `New task` actions, filename workspace header with `1 file · pages` summary, upload/inspection progress panel, and same result behavior.
+- Added `tool_started` during inspection with `tool_failed` on inspection and processing failures, and kept safe completion analytics.
+- Keep editing now re-inspects the source for a fresh capability while preserving selected page scope, page selection text, and quality. Inspection errors reset the preserved options.
+- Updated `tests/Feature/ToolRolloutTest.php` to cover the new workflow behavior.
+
+Verification on 2026-12-28:
+
+- `pnpm exec tsc --noEmit` — passed.
+- `pnpm run build` — passed (client and SSR).
+- `vendor/bin/pint --dirty --format agent` — passed.
+- `ToolRolloutTest`, `ToolInlineWorkspaceTest`, `FileWorkflowMigrationTest`, `ToolRolloutFoundationTest` — 37 tests, 36 passed, 1 pre-existing failure (`ToolRolloutFoundationTest` expects `"Open with"` inside `tool-result-workspace.tsx`; the copy now lives in shared `ResultFileActions`).
+- `ToolWorkbenchTest`, `UniversalFileHandoffTest`, `BrandSystemTest` — 20 tests, 599 assertions passed.
+- `JpgToPdfTest`, `PdfToJpgTest`, `OcrPdfTest`, `RealJpgToPdfTest`, `ProtectPdfTest` — 39 tests, 271 assertions passed.
+- Headless Chrome CDP: inspected a three-page PDF, selected High quality, converted, used Keep editing to re-inspect with High preserved, converted again successfully via a fresh capability, and observed zero console errors.

@@ -41,3 +41,23 @@ PHP/Pest, Pint, route inspection, cleanup, and PHP configuration checks are pend
 ## Scope
 
 No packages, database tables, queues, Redis, R2, or authentication were added. The existing upload limit and temporary-file TTL are reused.
+
+## Workspace alignment with JPG to PDF — 2026-12-28
+
+- Improved the post-upload workspace in the shared `ToolSingleFileStage`: full-width white document workspace card with a ready heading, filename/format/size summary, preview card, format/size/page stat tiles, preview modal trigger, and mobile submit slot. This replaces the narrow centered thumbnail for uploaded PDF stages across the single-file PDF tools.
+- `/pdf/unlock` now renders its inspected file with the shared `UploadedPdfTable`: Name, Pages, Size, and Status columns; thumbnail preview; Uploaded state; “Password protected” status badge; file actions menu (View, Replace, Open with, More apps); direct delete button; and the footer note “Unlocked into a new PDF”.
+- Aligned `/pdf/unlock` with the `/pdf/to-word` workbench style: shared hero upload stage, `ToolSidebar` empty state (`Add a PDF to start`, `Add PDF`), side-by-side `Replace` and `New task` actions, filename workspace header with `1 file · pages` summary, result sidebar, and conditional progress panel for inspection/upload and processing.
+- Added `tool_started` and `tool_failed` analytics, plus safe `source_page_count` on completion. Passwords remain excluded from analytics and persistence.
+- Keep editing now re-inspects the source to issue a fresh capability and clears password state. Processing errors also clear the password.
+- Password input and visibility toggle disable during processing. Added client-side PDF validation before upload.
+- Updated `tests/Feature/ToolRolloutTest.php` to lock in the workflow alignment.
+
+Verification on 2026-12-28:
+
+- `pnpm exec tsc --noEmit` — passed.
+- `pnpm run build` — passed (client and SSR).
+- `vendor/bin/pint --dirty --format agent` — passed.
+- `ToolRolloutTest`, `ToolInlineWorkspaceTest`, `FileWorkflowMigrationTest`, `ToolRolloutFoundationTest` — 37 tests, 36 passed, 1 pre-existing failure (`ToolRolloutFoundationTest` expects `"Open with"` inside `tool-result-workspace.tsx`; the copy now lives in shared `ResultFileActions`).
+- `ToolWorkbenchTest`, `UniversalFileHandoffTest`, `BrandSystemTest` — 20 tests, 599 assertions passed.
+- `JpgToPdfTest`, `PdfToJpgTest`, `OcrPdfTest`, `RealJpgToPdfTest`, `ProtectPdfTest` — 39 tests, 271 assertions passed.
+- Headless Chrome CDP: uploaded a protected PDF produced by the Protect PDF flow, unlocked it with the correct password, confirmed the result download link, used Keep editing to clear the password and re-inspect with a fresh capability, then unlocked again with zero console errors.

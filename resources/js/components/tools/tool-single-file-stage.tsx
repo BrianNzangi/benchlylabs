@@ -70,37 +70,56 @@ export function ToolSingleFileStage({
     const filename = inspection?.filename ?? file?.name ?? 'Selected file';
     const pages = inspection?.pageCount;
     const size = inspection?.fileSize ?? file?.size ?? 0;
-    const meta = <>{format?.toUpperCase() ?? 'File'} · {formatFileSize(size)}{pages != null && <> · {pages} {pages === 1 ? 'page' : 'pages'}</>}{overlay && <> · {overlay}</>}</>;
+    const formatLabel = format?.toUpperCase() ?? 'File';
+    const heading = pages != null ? `${pages} ${pages === 1 ? 'page' : 'pages'} ready` : 'File selected';
+    const details = [
+        {label: 'Format', value: formatLabel},
+        {label: 'Size', value: formatFileSize(size)},
+        ...(pages != null ? [{label: 'Pages', value: String(pages)}] : []),
+    ];
+    const meta = <>{formatLabel} · {formatFileSize(size)}{pages != null && <> · {pages} {pages === 1 ? 'page' : 'pages'}</>}{overlay && <> · {overlay}</>}</>;
 
-    return <div data-tool-upload tabIndex={-1} className={cn('space-y-4 outline-none', showPreview && 'mx-auto w-full max-w-sm', className)}>
-        {showPreview ? <section aria-busy={progress != null} className="rounded-xl border bg-white p-2 shadow-sm">
-            <div className="relative">
-                <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                    <ToolFilePreview file={file} format={format} rotation={rotation} className="w-full rounded-none border-0"/>
+    return <div data-tool-upload tabIndex={-1} className={cn('w-full space-y-4 outline-none', className)}>
+        {showPreview ? <section aria-busy={progress != null} className="overflow-hidden rounded-xl border bg-white shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-4 sm:px-5">
+                <div className="min-w-0">
+                    <h2 className="truncate text-base font-bold text-brand-heading" title={filename}>{heading}</h2>
+                    <p className="mt-1 truncate text-sm text-slate-500" title={filename}>{filename} · {formatLabel} · {formatFileSize(size)}</p>
                 </div>
-                {isPdf && file && <button type="button" onClick={() => setPreviewOpen(true)} aria-label={`Preview ${filename}`} title={`Preview ${filename}`} className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full border bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                    <ZoomIn aria-hidden="true" size={15}/>
-                </button>}
+                {overlay && <span className="inline-flex max-w-full items-center rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink">{overlay}</span>}
             </div>
-            <div className="mt-2 min-w-0 px-1">
-                <p className="truncate text-sm font-semibold text-brand-strong" title={filename}>{filename}</p>
-                <p className="mt-0.5 truncate text-xs text-slate-500">{meta}</p>
+            <div className="grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(180px,240px)_minmax(0,1fr)] md:items-start">
+                <div className="relative w-full max-w-[240px] overflow-hidden rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
+                    <ToolFilePreview file={file} format={format} rotation={rotation} className="w-full rounded-md border-0"/>
+                    {isPdf && file && <button type="button" onClick={() => setPreviewOpen(true)} aria-label={`Preview ${filename}`} title={`Preview ${filename}`} className="absolute bottom-3 right-3 grid size-9 place-items-center rounded-full border bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                        <ZoomIn aria-hidden="true" size={16}/>
+                    </button>}
+                </div>
+                <div className="min-w-0">
+                    <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {details.map(detail => <div key={detail.label} className="min-w-0 rounded-lg border bg-slate-50/70 px-3 py-2.5">
+                            <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{detail.label}</dt>
+                            <dd className="mt-0.5 truncate text-sm font-semibold text-brand-strong" title={detail.value}>{detail.value}</dd>
+                        </div>)}
+                    </dl>
+                    {showActions && <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <label className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-soft focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-secondary">
+                            <FilePlus2 aria-hidden="true" size={14}/>Replace
+                            <input type="file" accept={accept} disabled={disabled} className="sr-only" onChange={event => {
+                                const replacement = event.target.files?.[0];
+                                if (replacement) {
+                                    onReplace(replacement);
+                                }
+                                event.currentTarget.value = '';
+                            }}/>
+                        </label>
+                        <button type="button" onClick={onRemove} disabled={disabled} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:pointer-events-none disabled:opacity-40">
+                            <Trash2 aria-hidden="true" size={14}/>Remove
+                        </button>
+                    </div>}
+                    {children && <div className="mt-4">{children}</div>}
+                </div>
             </div>
-            {showActions && <div className="mt-2 flex items-center gap-1.5 px-1 pb-1">
-                <label className="inline-flex min-h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border bg-white px-2.5 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-soft focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-secondary">
-                    <FilePlus2 aria-hidden="true" size={14}/>Replace
-                    <input type="file" accept={accept} disabled={disabled} className="sr-only" onChange={event => {
-                        const replacement = event.target.files?.[0];
-                        if (replacement) {
-                            onReplace(replacement);
-                        }
-                        event.currentTarget.value = '';
-                    }}/>
-                </label>
-                <button type="button" onClick={onRemove} disabled={disabled} className="inline-flex min-h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:pointer-events-none disabled:opacity-40">
-                    <Trash2 aria-hidden="true" size={14}/>Remove
-                </button>
-            </div>}
         </section> : <section aria-busy={progress != null} className="flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5 shadow-sm">
             <div className="relative size-14 shrink-0">
                 <span className="grid size-14 place-items-center rounded-lg bg-brand-soft text-brand-ink"><FileText aria-hidden="true" size={20}/></span>
@@ -134,7 +153,7 @@ export function ToolSingleFileStage({
             <ProgressValue/>
         </Progress>}
 
-        {children}
+        {!showPreview && children}
         {previewOpen && file && isPdf && <PdfDocumentPreview file={file} onClose={() => setPreviewOpen(false)}/>}
     </div>;
 }

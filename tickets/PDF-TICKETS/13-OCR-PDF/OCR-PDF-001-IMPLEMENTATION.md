@@ -87,3 +87,23 @@ The mixed fixture verifies classification, but vectors, existing fonts, links, f
 - Only English is exposed, though configuration supports later verified packs.
 - Untested advanced PDF-feature preservation is documented rather than claimed.
 - The isolated runtime uses CPython 3.14.8 instead of the proposed 3.12; it passed real conversion and the complete application suite.
+
+## Workspace alignment with JPG to PDF — 2026-12-28
+
+- Improved the post-upload workspace in the shared `ToolSingleFileStage`: full-width white document workspace card with a ready heading, filename/format/size summary, preview card, format/size/page stat tiles, preview modal trigger, and mobile submit slot. This replaces the narrow centered thumbnail for uploaded PDF stages across the single-file PDF tools.
+- `/pdf/ocr` now renders its inspected file with the shared `UploadedPdfTable`: Name, Pages, Size, and Status columns; thumbnail preview; Uploaded state; OCR classification badge (`Scanned · OCR`, `Mixed · OCR`, or `Searchable text`); file actions menu (View, Replace, Open with, More apps); direct delete button; and the footer note “Adds a searchable text layer”.
+- Aligned `/pdf/ocr` with the `/pdf/to-word` workbench style: explicit sidebar empty state (`Add a PDF to start`, `Add PDF`), side-by-side `Replace` and `New task` actions, filename workspace header with `1 file · pages` summary, upload/inspection progress panel, and same result behavior.
+- Added `tool_started` and `tool_failed` analytics while keeping language and page-count completion properties safe.
+- Keep editing now re-inspects the source for a fresh capability while preserving the selected OCR language when still available. Inspection errors reset the preserved language.
+- OCR language selection disables during processing, and the sidebar summary and status notice remain intact.
+- Updated `tests/Feature/ToolRolloutTest.php` to cover the new workflow behavior.
+
+Verification on 2026-12-28:
+
+- `pnpm exec tsc --noEmit` — passed.
+- `pnpm run build` — passed (client and SSR).
+- `vendor/bin/pint --dirty --format agent` — passed.
+- `ToolRolloutTest`, `ToolInlineWorkspaceTest`, `FileWorkflowMigrationTest`, `ToolRolloutFoundationTest` — 37 tests, 36 passed, 1 pre-existing failure (`ToolRolloutFoundationTest` expects `"Open with"` inside `tool-result-workspace.tsx`; the copy now lives in shared `ResultFileActions`).
+- `ToolWorkbenchTest`, `UniversalFileHandoffTest`, `BrandSystemTest` — 20 tests, 599 assertions passed.
+- `JpgToPdfTest`, `PdfToJpgTest`, `OcrPdfTest`, `RealJpgToPdfTest`, `ProtectPdfTest` — 39 tests, 271 assertions passed.
+- Headless Chrome CDP: uploaded an image-only PDF, confirmed the OCR summary/settings, ran OCR to a searchable result with a download link, and observed zero console errors.
