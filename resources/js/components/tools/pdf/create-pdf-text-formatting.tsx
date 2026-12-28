@@ -1,13 +1,15 @@
 import {Bold, Italic} from '@/components/icons';
 import {SelectField} from '@/components/ui/select-field';
-import {FLOW_BLOCK_STYLE_IDS, FLOW_BLOCK_STYLES, type FlowBlockStyle, type FlowFormatState} from '@/lib/pdf-flow';
+import {FLOW_BLOCK_STYLE_IDS, FLOW_BLOCK_STYLES, FONT_FAMILY_LABELS, type FlowBlockStyle, type FlowFormatState} from '@/lib/pdf-flow';
 import type {PdfAlign} from '@/lib/pdf-editor-model';
 
 type Props = {
     format: FlowFormatState;
+    fontFamilies: string[];
     fontSizes: number[];
     colors: string[];
     disabled?: boolean;
+    onFontFamilyChange: (family: string) => void;
     onStyleChange: (style: FlowBlockStyle) => void;
     onFontSizeChange: (size: number) => void;
     onToggleBold: () => void;
@@ -18,9 +20,11 @@ type Props = {
 
 export function CreatePdfTextFormatting({
     format,
+    fontFamilies,
     fontSizes,
     colors,
     disabled = false,
+    onFontFamilyChange,
     onStyleChange,
     onFontSizeChange,
     onToggleBold,
@@ -30,6 +34,13 @@ export function CreatePdfTextFormatting({
 }: Props) {
     return <section aria-label="Text formatting" className="space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-brand-ink">Text formatting</h3>
+
+        <SelectField
+            label="Font"
+            value={format.fontFamily}
+            onValueChange={onFontFamilyChange}
+            options={fontFamilies.map(family => ({value: family, label: FONT_FAMILY_LABELS[family] ?? family}))}
+        />
 
         <SelectField
             label="Text style"

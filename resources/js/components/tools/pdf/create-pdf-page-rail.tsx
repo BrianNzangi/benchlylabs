@@ -1,5 +1,6 @@
 import {ChevronDown, ChevronUp, Copy, Plus, Trash2} from '@/components/icons';
 import {CreatePdfElementView} from '@/components/tools/pdf/create-pdf-element';
+import {CreatePdfHeaderFooter} from '@/components/tools/pdf/create-pdf-header-footer';
 import type {PdfDocument, PdfImageAsset} from '@/lib/pdf-editor-model';
 
 type Props = {
@@ -24,6 +25,7 @@ export function CreatePdfPageRail({document, pageWidth, pageHeight, images, acti
         {document.pages.map((page, index) => <div key={page.id} className="w-[104px] shrink-0">
             <button type="button" onClick={() => onSelectPage(index)} aria-current={activePage === index ? 'page' : undefined} className={`group relative block w-full overflow-hidden rounded-md border-2 bg-white transition-colors ${activePage === index ? 'border-brand-secondary' : 'border-slate-200 hover:border-brand-secondary/60'}`} style={{aspectRatio: `${pageWidth} / ${pageHeight}`}} aria-label={`Page ${index + 1}`}>
                 <div className="pointer-events-none absolute left-1 top-1" style={{width: pageWidth, height: pageHeight, transform: `scale(${scale})`, transformOrigin: 'top left'}}>
+                    <CreatePdfHeaderFooter document={document} pageIndex={index} images={images} readOnly/>
                     <div className="pdf-flow-surface select-none" aria-hidden="true" dangerouslySetInnerHTML={{__html: page.body ?? ''}}/>
                     {page.elements.map(element => <CreatePdfElementView key={element.id} element={element} scale={1} imageUrl={element.type === 'image' ? images[element.imageIndex ?? -1]?.url : undefined}/>)}
                 </div>

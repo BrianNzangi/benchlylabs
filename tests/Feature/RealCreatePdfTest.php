@@ -21,6 +21,48 @@ function realCreatePdfPng(): string
     return $contents;
 }
 
+it('embeds a downloaded Google font in a real generated PDF', function () {
+    $python = (string) config('pdf.create.python');
+    if ($python === '' || ! is_file($python)) {
+        $this->markTestSkipped('The configured PDF creation Python runtime is unavailable.');
+    }
+    $qpdf = (string) config('pdf.qpdf.binary');
+    if (Process::run([$qpdf, '--version'])->failed()) {
+        $this->markTestSkipped('The configured qpdf binary is unavailable.');
+    }
+
+    Storage::fake('tools');
+
+    $document = [
+        'name' => 'Embedded font test',
+        'pageSize' => 'a4',
+        'orientation' => 'portrait',
+        'pages' => [['elements' => [
+            ['type' => 'text', 'x' => 60, 'y' => 60, 'width' => 460, 'height' => 60, 'text' => "\u{0141}\u{00F3}d\u{017A} caf\u{00E9}", 'fontFamily' => 'inter', 'fontSize' => 24, 'bold' => true, 'italic' => true, 'color' => '#111827', 'align' => 'left', 'lineHeight' => 1.3, 'opacity' => 1],
+        ]]],
+    ];
+
+    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode($document)])
+        ->assertRedirect('/pdf/create')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('createPdfResult');
+
+    $result = session('createPdfResult');
+    expect($result)->toMatchArray(['success' => true, 'filename' => 'embedded-font-test.pdf', 'pageCount' => 1]);
+
+    $files = Storage::disk('tools')->allFiles();
+    $output = collect($files)->first(fn (string $path): bool => str_ends_with($path, 'output/result.pdf'));
+    expect($output)->not->toBeNull();
+    $path = Storage::disk('tools')->path((string) $output);
+    expect((int) filesize($path))->toBeGreaterThan(100000);
+
+    $mutool = (string) config('pdf.compressor.binary');
+    if (Process::run([$mutool, '--version'])->failed() === false) {
+        $textLayer = (new PdfTextAnalyzer)->extractPage($path, 1);
+        expect($textLayer)->toContain("\u{0141}\u{00F3}d\u{017A}");
+    }
+});
+
 it('creates a real multi-page PDF with text shapes annotations and an image', function () {
     $python = (string) config('pdf.create.python');
     if ($python === '' || ! is_file($python)) {

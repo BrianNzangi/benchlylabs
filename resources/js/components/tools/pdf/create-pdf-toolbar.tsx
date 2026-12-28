@@ -4,7 +4,7 @@ import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {useMediaQuery} from '@/hooks/use-media-query';
 import {PDF_TOOLBAR_PROMOTION_THRESHOLD, usePdfToolbarPreferences} from '@/hooks/use-pdf-toolbar-preferences';
-import {FLOW_BLOCK_STYLE_IDS, FLOW_BLOCK_STYLES, type FlowBlockStyle, type FlowFormatState} from '@/lib/pdf-flow';
+import {FLOW_BLOCK_STYLE_IDS, FLOW_BLOCK_STYLES, FONT_FAMILY_LABELS, type FlowBlockStyle, type FlowFormatState} from '@/lib/pdf-flow';
 import {cn} from '@/lib/utils';
 import type {PdfAlign, PdfElementType} from '@/lib/pdf-editor-model';
 
@@ -18,9 +18,11 @@ type Props = {
     pageCount: number;
     snapEnabled: boolean;
     format: FlowFormatState;
+    fontFamilies: string[];
     fontSizes: number[];
     colors: string[];
     formatDisabled?: boolean;
+    onFontFamilyChange: (family: string) => void;
     onStyleChange: (style: FlowBlockStyle) => void;
     onFontSizeChange: (size: number) => void;
     onToggleBold: () => void;
@@ -77,7 +79,7 @@ function ToolbarDivider() {
     return <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200"/>;
 }
 
-export function CreatePdfToolbar({canUndo, canRedo, hasSelection, zoom, elementCount, pageNumber, pageCount, snapEnabled, format, fontSizes, colors, formatDisabled = false, onStyleChange, onFontSizeChange, onToggleBold, onToggleItalic, onAlignChange, onColorChange, onAddElement, onAddImage, onUndo, onRedo, onZoomIn, onZoomOut, onFit, onDelete, onToggleSnap}: Props) {
+export function CreatePdfToolbar({canUndo, canRedo, hasSelection, zoom, elementCount, pageNumber, pageCount, snapEnabled, format, fontFamilies, fontSizes, colors, formatDisabled = false, onFontFamilyChange, onStyleChange, onFontSizeChange, onToggleBold, onToggleItalic, onAlignChange, onColorChange, onAddElement, onAddImage, onUndo, onRedo, onZoomIn, onZoomOut, onFit, onDelete, onToggleSnap}: Props) {
     const {preferences, recordUsage, togglePin, suppressTool, isPinned} = usePdfToolbarPreferences();
     const [moreOpen, setMoreOpen] = useState(false);
     const [colorOpen, setColorOpen] = useState(false);
@@ -263,6 +265,10 @@ export function CreatePdfToolbar({canUndo, canRedo, hasSelection, zoom, elementC
 
         <ToolbarDivider/>
 
+        <Select value={format.fontFamily} onValueChange={onFontFamilyChange} disabled={formatDisabled}>
+            <SelectTrigger aria-label="Font" className={cn(selectTriggerClass, 'w-[104px]')}><SelectValue/></SelectTrigger>
+            <SelectContent>{fontFamilies.map(family => <SelectItem key={family} value={family}>{FONT_FAMILY_LABELS[family] ?? family}</SelectItem>)}</SelectContent>
+        </Select>
         <Select value={format.block} onValueChange={value => onStyleChange(value as FlowBlockStyle)} disabled={formatDisabled}>
             <SelectTrigger aria-label="Text style" className={cn(selectTriggerClass, 'w-[88px]')}><SelectValue/></SelectTrigger>
             <SelectContent>{FLOW_BLOCK_STYLE_IDS.map(style => <SelectItem key={style} value={style}>{FLOW_BLOCK_STYLES[style].label}</SelectItem>)}</SelectContent>

@@ -128,31 +128,34 @@
     "/build/assets/filter-chip-CdSbQCio.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-canvas.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-element.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-flow-editor.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
+  ],
+  "resources/js/components/tools/pdf/create-pdf-header-footer.tsx": [
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-inspector.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-layout-picker.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-page-rail.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-ruler.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-text-formatting.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-toolbar.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/components/tools/pdf/from-word-file-table.tsx": [
     "/build/assets/from-word-92kasKp9.js"
@@ -323,13 +326,13 @@
     "/build/assets/textarea-D-Vf5N3a.js"
   ],
   "resources/js/hooks/use-media-query.ts": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/hooks/use-pdf-document-editor.ts": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/hooks/use-pdf-toolbar-preferences.ts": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/hooks/use-tool-apps.ts": [
     "/build/assets/use-tool-apps-Cuz_55Ru.js"
@@ -380,16 +383,22 @@
     "/build/assets/page-range-C08xfVsi.js"
   ],
   "resources/js/lib/pdf-editor-model.ts": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/lib/pdf-flow.ts": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
+  ],
+  "resources/js/lib/pdf-font-metrics.json": [
+    "/build/assets/create-Cuvntgf7.js"
+  ],
+  "resources/js/lib/pdf-header-footer.ts": [
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/lib/pdf-preview.ts": [
     "/build/assets/use-tool-apps-Cuz_55Ru.js"
   ],
   "resources/js/lib/pdf-text-metrics.ts": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/lib/scroll-to-toolbar.ts": [
     "/build/assets/scroll-to-toolbar-EcdjqJiK.js"
@@ -509,7 +518,7 @@
     "/build/assets/compress-DXf8jFQI.js"
   ],
   "resources/js/pages/tools/pdf/create.tsx": [
-    "/build/assets/create-CBL1Za36.js"
+    "/build/assets/create-Cuvntgf7.js"
   ],
   "resources/js/pages/tools/pdf/delete-pages.tsx": [
     "/build/assets/delete-pages-BEuc3UeM.js"

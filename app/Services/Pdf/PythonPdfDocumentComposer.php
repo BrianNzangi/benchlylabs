@@ -19,10 +19,22 @@ final class PythonPdfDocumentComposer implements PdfDocumentComposer
         }
 
         $manifest = $outputPath.'.json';
+        $fontCatalogPath = $outputPath.'.fonts.json';
+        $fontFamilies = collect(config('pdf.create.font_families', []))
+            ->map(fn (array $family): array => [
+                'label' => (string) ($family['label'] ?? ''),
+                'embedded' => (bool) ($family['embedded'] ?? false),
+                'styles' => collect($family['styles'] ?? [])
+                    ->map(fn (string $path): string => str_starts_with($path, '/') ? $path : public_path($path))
+                    ->all(),
+            ])
+            ->all();
+        file_put_contents($fontCatalogPath, json_encode($fontFamilies, JSON_THROW_ON_ERROR));
         $started = hrtime(true);
         $arguments = [
             $this->python(), base_path('resources/scripts/create_pdf.py'),
             '--document', $documentPath, '--output', $outputPath, '--manifest', $manifest,
+            '--font-catalog', $fontCatalogPath,
             '--max-pages', (string) config('pdf.create.max_pages'),
             '--max-elements', (string) config('pdf.create.max_elements'),
             '--max-text-length', (string) config('pdf.create.max_text_length'),
@@ -36,19 +48,26 @@ final class PythonPdfDocumentComposer implements PdfDocumentComposer
         try {
             $result = Process::timeout((int) config('pdf.create.timeout_seconds'))->run($arguments);
         } catch (ProcessTimedOutException) {
-            $this->cleanup($outputPath, $manifest);
+            $this->cleanup($outputPath, $manifest, $fontCatalogPath);
 
             throw new PdfProcessingException('PDF generation took too long. Try a smaller document.');
         } catch (Throwable $exception) {
-            $this->cleanup($outputPath, $manifest);
+            $this->cleanup($outputPath, $manifest, $fontCatalogPath);
 
             throw new PdfBinaryUnavailableException(previous: $exception);
         }
 
         if ($result->failed() || ! is_file($outputPath) || filesize($outputPath) < 1 || ! is_file($manifest)) {
-            $this->cleanup($outputPath, $manifest);
+            $failureMessage = null;
+            if (is_file($manifest)) {
+                $failure = json_decode((string) file_get_contents($manifest), true);
+                if (is_array($failure) && is_string($failure['error']['message'] ?? null)) {
+                    $failureMessage = $failure['error']['message'];
+                }
+            }
+            $this->cleanup($outputPath, $manifest, $fontCatalogPath);
 
-            throw new PdfProcessingException("We couldn't create this PDF. Please try again.");
+            throw new PdfProcessingException($failureMessage ?: "We couldn't create this PDF. Please try again.");
         }
 
         try {
@@ -76,6 +95,7 @@ final class PythonPdfDocumentComposer implements PdfDocumentComposer
             throw $exception instanceof PdfProcessingException ? $exception : new PdfProcessingException('The generated PDF could not be verified.', previous: $exception);
         } finally {
             @unlink($manifest);
+            @unlink($fontCatalogPath);
         }
     }
 

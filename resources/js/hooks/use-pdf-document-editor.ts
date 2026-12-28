@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import type {CreatePdfLimits} from '@/types';
 import {clampElement, createElement, createPdfDocument, DEFAULT_PDF_LAYOUT, newId, pageDimensions, PDF_LAYOUTS, type PdfDocument, type PdfElement, type PdfElementType, type PdfImageAsset, type PdfLayoutId, type PdfOrientation, type PdfPageSize} from '@/lib/pdf-editor-model';
 import {FLOW_MARGIN_BOTTOM, FLOW_MARGIN_TOP, flowPlainText, flowTemplate, legacyTextElementsToFlowHtml} from '@/lib/pdf-flow';
+import {createHeaderFooter, headerFooterHasContent, sanitizeHeaderFooter, type PdfHeaderFooter} from '@/lib/pdf-header-footer';
 
 const DRAFT_KEY = 'benchly:create-pdf-draft';
 const MAX_HISTORY = 50;
@@ -47,13 +48,15 @@ function loadDraft(limits: CreatePdfLimits): PdfDocument | null {
         });
 
         const documentName = String(candidate.name ?? 'Untitled document').slice(0, limits.maxNameLength);
-        const hasContent = pages.some(page => page.elements.length > 0 || flowPlainText(page.body).trim() !== '') || documentName !== 'Untitled document';
+        const headerFooter = sanitizeHeaderFooter((candidate as {headerFooter?: PdfHeaderFooter}).headerFooter);
+        const hasContent = pages.some(page => page.elements.length > 0 || flowPlainText(page.body).trim() !== '') || headerFooterHasContent(headerFooter.header) || headerFooterHasContent(headerFooter.footer) || headerFooterHasContent(headerFooter.firstHeader) || headerFooterHasContent(headerFooter.firstFooter) || documentName !== 'Untitled document';
 
         return hasContent ? {
             name: documentName,
             pageSize,
             orientation,
             pages: pages.length > 0 ? pages : [{id: newId(), elements: [], body: flowTemplate(DEFAULT_PDF_LAYOUT, 595.276, 841.89), layout: DEFAULT_PDF_LAYOUT}],
+            headerFooter,
         } : null;
     } catch {
         return null;
@@ -277,6 +280,17 @@ export function usePdfDocumentEditor(limits: CreatePdfLimits) {
         return {pageIndex: nextIndex, pageId: pages[nextIndex].id};
     }, [limits, updateTransient]);
 
+    const updateHeaderFooter = useCallback((updater: (current: PdfHeaderFooter) => PdfHeaderFooter, record = false) => {
+        const current = documentRef.current;
+        const headerFooter = updater(current.headerFooter ?? createHeaderFooter());
+        const next = {...current, headerFooter};
+        if (record) {
+            apply(next);
+        } else {
+            updateTransient(() => next);
+        }
+    }, [apply, updateTransient]);
+
     const updateNextPageAfterPull = useCallback((pageIndex: number, nextBody: string) => {
         const current = documentRef.current;
         const next = current.pages[pageIndex + 1];
@@ -495,6 +509,7 @@ export function usePdfDocumentEditor(limits: CreatePdfLimits) {
         updatePageBody,
         applyPageOverflow,
         updateNextPageAfterPull,
+        updateHeaderFooter,
         addElement,
         updateElement,
         updateTransient,

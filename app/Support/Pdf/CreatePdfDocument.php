@@ -15,6 +15,8 @@ final readonly class CreatePdfDocument
 
     private const WINANSI_NAME_PATTERN = '/\A[\x{20}-\x{7E}\x{A0}-\x{FF}\x{2013}\x{2014}\x{2018}\x{2019}\x{201A}\x{201C}\x{201D}\x{201E}\x{2020}\x{2021}\x{2022}\x{2026}\x{2030}\x{2039}\x{203A}\x{20AC}\x{2122}]+\z/u';
 
+    private const EXTENDED_LATIN_PATTERN = '/\A[\x{20}-\x{7E}\x{A0}-\x{24F}\x{2013}\x{2014}\x{2018}\x{2019}\x{201A}\x{201C}\x{201D}\x{201E}\x{2020}\x{2021}\x{2022}\x{2026}\x{2030}\x{2039}\x{203A}\x{20AC}\x{2122}\n\t]+\z/u';
+
     private const BASE_KEYS = ['type', 'x', 'y', 'width', 'height', 'opacity'];
 
     /**
@@ -176,13 +178,17 @@ final readonly class CreatePdfDocument
                 throw new InvalidCreatePdfDocumentException('Text elements must contain between 1 and '.config('pdf.create.max_text_length').' characters.');
             }
 
-            if (preg_match('/\A[\x{20}-\x{7E}\x{A0}-\x{FF}\x{2013}\x{2014}\x{2018}\x{2019}\x{201A}\x{201C}\x{201D}\x{201E}\x{2020}\x{2021}\x{2022}\x{2026}\x{2030}\x{2039}\x{203A}\x{20AC}\x{2122}\n\t]+\z/u', $text) !== 1) {
-                throw new InvalidCreatePdfDocumentException('Use printable Latin-1 letters, numbers, spaces and punctuation only.');
+            if (preg_match(self::EXTENDED_LATIN_PATTERN, $text) !== 1) {
+                throw new InvalidCreatePdfDocumentException('Use extended Latin letters, numbers, spaces and punctuation only.');
             }
 
             $fontFamily = $element['fontFamily'] ?? 'helvetica';
             if (! is_string($fontFamily) || ! isset(config('pdf.create.font_families')[$fontFamily])) {
                 throw new InvalidCreatePdfDocumentException('Choose a supported font.');
+            }
+
+            if ($fontFamily === 'helvetica' && preg_match('/\A[\x{20}-\x{7E}\x{A0}-\x{FF}\x{2013}\x{2014}\x{2018}\x{2019}\x{201A}\x{201C}\x{201D}\x{201E}\x{2020}\x{2021}\x{2022}\x{2026}\x{2030}\x{2039}\x{203A}\x{20AC}\x{2122}\n\t]+\z/u', $text) !== 1) {
+                throw new InvalidCreatePdfDocumentException('Use printable Latin-1 letters, numbers, spaces and punctuation only.');
             }
 
             $fontSize = $element['fontSize'] ?? 14;

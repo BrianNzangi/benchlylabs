@@ -1,5 +1,27 @@
-import { textWidth, WINANSI_PATTERN } from '@/lib/pdf-text-metrics';
+import { EXTENDED_LATIN_PATTERN, textWidth } from '@/lib/pdf-text-metrics';
 import type {PdfAlign, PdfElement, PdfLayoutId} from '@/lib/pdf-editor-model';
+
+export const FONT_FAMILY_LABELS: Record<string, string> = {
+    helvetica: 'Helvetica',
+    inter: 'Inter',
+    lora: 'Lora',
+    'jetbrains-mono': 'JetBrains Mono',
+};
+
+export function fontFamilyFromValue(value: string | null | undefined): string {
+    const normalized = (value ?? '').toLowerCase();
+    if (normalized.includes('inter')) {
+        return 'inter';
+    }
+    if (normalized.includes('lora')) {
+        return 'lora';
+    }
+    if (normalized.includes('jetbrains')) {
+        return 'jetbrains-mono';
+    }
+
+    return 'helvetica';
+}
 
 export type FlowBlockStyle = 'title' | 'subtitle' | 'heading' | 'body' | 'small';
 
@@ -35,6 +57,7 @@ const ALLOWED_COLORS = new Set([
 
 export type FlowFormatState = {
     block: FlowBlockStyle;
+    fontFamily: string;
     fontSize: number;
     bold: boolean;
     italic: boolean;
@@ -45,6 +68,7 @@ export type FlowFormatState = {
 
 export const DEFAULT_FLOW_FORMAT: FlowFormatState = {
     block: 'body',
+    fontFamily: 'helvetica',
     fontSize: FLOW_BLOCK_STYLES.body.fontSize,
     bold: false,
     italic: false,
@@ -165,6 +189,7 @@ export function normalizeHexColor(value: string | null | undefined, fallback = '
 }
 
 type RunStyle = {
+    fontFamily: string;
     fontSize: number;
     bold: boolean;
     italic: boolean;
@@ -248,6 +273,11 @@ function applyInlineOverrides(style: RunStyle, element: Element, tag: string): R
     }
     if (inline['font-style']) {
         next.italic = inline['font-style'].toLowerCase() === 'italic';
+    }
+    if (element.getAttribute('data-font-family')) {
+        next.fontFamily = fontFamilyFromValue(element.getAttribute('data-font-family'));
+    } else if (inline['font-family']) {
+        next.fontFamily = fontFamilyFromValue(inline['font-family']);
     }
     if (inline.color) {
         next.color = normalizeHexColor(inline.color, next.color);
@@ -373,6 +403,7 @@ function normalizeAlign(value: string | null | undefined): PdfAlign {
 function baseRunStyle(blockStyle: FlowBlockStyle, _selector: string, element?: Element): RunStyle {
     const config = FLOW_BLOCK_STYLES[blockStyle];
     const style: RunStyle = {
+        fontFamily: 'helvetica',
         fontSize: config.fontSize,
         bold: config.bold,
         italic: config.italic,
@@ -381,6 +412,11 @@ function baseRunStyle(blockStyle: FlowBlockStyle, _selector: string, element?: E
 
     if (element) {
         const inline = parseStyleDeclarations(element.getAttribute('style') ?? '');
+        if (element.getAttribute('data-font-family')) {
+            style.fontFamily = fontFamilyFromValue(element.getAttribute('data-font-family'));
+        } else if (inline['font-family']) {
+            style.fontFamily = fontFamilyFromValue(inline['font-family']);
+        }
         if (inline['font-size']) {
             const size = parseStyleNumber(inline['font-size']);
             if (size !== null) {
@@ -528,9 +564,9 @@ function appendSegment(line: BuildLine, text: string, style: RunStyle): void {
     if (text === '') {
         return;
     }
-    const width = textWidth(text, style.fontSize);
+    const width = textWidth(text, style.fontSize, style.fontFamily, style.bold, style.italic);
     const previous = line.segments[line.segments.length - 1];
-    if (previous && previous.style.fontSize === style.fontSize && previous.style.bold === style.bold && previous.style.italic === style.italic && previous.style.color === style.color) {
+    if (previous && previous.style.fontSize === style.fontSize && previous.style.fontFamily === style.fontFamily && previous.style.bold === style.bold && previous.style.italic === style.italic && previous.style.color === style.color) {
         previous.text += text;
         previous.width += width;
     } else {
@@ -551,7 +587,7 @@ function buildParagraphLines(runs: FlowRun[], paragraph: FlowParagraphStyle, max
     };
 
     const appendToken = (token: Token) => {
-        const tokenWidth = textWidth(token.text, token.style.fontSize);
+        const tokenWidth = textWidth(token.text, token.style.fontSize, token.style.fontFamily, token.style.bold, token.style.italic);
         if (token.type === 'space') {
             if (current.width + tokenWidth <= maxWidth || current.segments.length === 0) {
                 appendSegment(current, token.text, token.style);
@@ -576,7 +612,7 @@ function buildParagraphLines(runs: FlowRun[], paragraph: FlowParagraphStyle, max
             let cut = 0;
             let measured = 0;
             for (let index = 0; index < remaining.length; index += 1) {
-                const nextWidth = textWidth(remaining[index], token.style.fontSize);
+                const nextWidth = textWidth(remaining[index], token.style.fontSize, token.style.fontFamily, token.style.bold, token.style.italic);
                 if (cut > 0 && measured + nextWidth > available) {
                     break;
                 }
@@ -654,7 +690,7 @@ export function compileFlowPage(html: string | undefined | null, pageWidth: numb
                         height: Math.max(fontSize * 1.2, lineStep - verticalShift),
                         opacity: 1,
                         text: segment.text,
-                        fontFamily: 'helvetica',
+                        fontFamily: segment.style.fontFamily,
                         fontSize,
                         bold: segment.style.bold,
                         italic: segment.style.italic,
@@ -723,5 +759,5 @@ export function flowTextIsValid(html: string | undefined | null): boolean {
         return true;
     }
 
-    return WINANSI_PATTERN.test(text);
+    return EXTENDED_LATIN_PATTERN.test(text);
 }

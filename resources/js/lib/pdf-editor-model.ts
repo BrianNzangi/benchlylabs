@@ -1,6 +1,7 @@
 import type {CreatePdfLimits} from '@/types';
 import {compileFlowPage, flowPlainText, flowTemplate, flowTextIsValid} from '@/lib/pdf-flow';
-import {WINANSI_PATTERN} from '@/lib/pdf-text-metrics';
+import {compileHeaderFooterPage, createHeaderFooter, sanitizeHeaderFooter, type PdfHeaderFooter} from '@/lib/pdf-header-footer';
+import {EXTENDED_LATIN_PATTERN, WINANSI_PATTERN} from '@/lib/pdf-text-metrics';
 
 export type PdfElementType = 'text' | 'date' | 'time' | 'highlight' | 'blackout' | 'rectangle' | 'ellipse' | 'line' | 'check' | 'image';
 export type PdfAlign = 'left' | 'center' | 'right';
@@ -30,7 +31,7 @@ export type PdfElement = {
 };
 
 export type PdfPage = {id: string; elements: PdfElement[]; body?: string; layout?: PdfLayoutId};
-export type PdfDocument = {name: string; pageSize: PdfPageSize; orientation: PdfOrientation; pages: PdfPage[]};
+export type PdfDocument = {name: string; pageSize: PdfPageSize; orientation: PdfOrientation; pages: PdfPage[]; headerFooter?: PdfHeaderFooter};
 export type PdfImageAsset = {file: File; url: string; width: number; height: number};
 
 const MIN_SIZE = 8;
@@ -60,6 +61,7 @@ export function createPdfDocument(limits: CreatePdfLimits): PdfDocument {
         pageSize,
         orientation: 'portrait',
         pages: [{id: newId(), elements: [], body: flowTemplate(DEFAULT_PDF_LAYOUT, width, height), layout: DEFAULT_PDF_LAYOUT}],
+        headerFooter: createHeaderFooter(),
     };
 }
 
@@ -155,9 +157,10 @@ export function toServerDocument(document: PdfDocument, limits: CreatePdfLimits)
         name: document.name,
         pageSize: document.pageSize,
         orientation: document.orientation,
-        pages: document.pages.map(page => {
+        pages: document.pages.map((page, pageIndex) => {
             const flowElements = compileFlowPage(page.body ?? '', dimensions.width, dimensions.height).elements;
-            const elements = [...flowElements, ...page.elements].map(element => {
+            const decorationElements = compileHeaderFooterPage(document, pageIndex, dimensions.width, dimensions.height);
+            const elements = [...flowElements, ...decorationElements, ...page.elements].map(element => {
                 const {id: _id, imageIndex, ...rest} = element;
 
                 return element.type === 'image' ? {...rest, image: imageIndex ?? 0} : rest;
@@ -192,7 +195,8 @@ export function validateDocument(document: PdfDocument, images: PdfImageAsset[],
             errors.push('Use printable Latin-1 letters, numbers, spaces and punctuation only.');
         }
 
-        const pageElements = [...flow.elements, ...page.elements];
+        const decorationElements = compileHeaderFooterPage(document, pageIndex, dimensions.width, dimensions.height);
+        const pageElements = [...flow.elements, ...decorationElements, ...page.elements];
         if (pageElements.length > limits.maxElementsPerPage) {
             errors.push(`A page has too many elements (maximum ${limits.maxElementsPerPage}).`);
         }
@@ -209,8 +213,17 @@ export function validateDocument(document: PdfDocument, images: PdfImageAsset[],
                     errors.push(`Text elements must be ${limits.maxTextLength} characters or fewer.`);
                     break;
                 }
-                if (!WINANSI_PATTERN.test(text)) {
+                const fontFamily = element.fontFamily ?? 'helvetica';
+                if (!limits.fonts.includes(fontFamily)) {
+                    errors.push('Choose a supported font.');
+                    break;
+                }
+                if (fontFamily === 'helvetica' && !WINANSI_PATTERN.test(text)) {
                     errors.push('Use printable Latin-1 letters, numbers, spaces and punctuation only.');
+                    break;
+                }
+                if (fontFamily !== 'helvetica' && !EXTENDED_LATIN_PATTERN.test(text)) {
+                    errors.push('Use extended Latin letters, numbers, spaces and punctuation only.');
                     break;
                 }
             }

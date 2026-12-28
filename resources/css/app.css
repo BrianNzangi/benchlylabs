@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+@font-face { font-family: 'Inter'; src: url('/fonts/google/inter/Inter-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('/fonts/google/inter/Inter-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('/fonts/google/inter/Inter-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('/fonts/google/inter/Inter-BoldItalic.ttf') format('truetype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Lora'; src: url('/fonts/google/lora/Lora-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lora'; src: url('/fonts/google/lora/Lora-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Lora'; src: url('/fonts/google/lora/Lora-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Lora'; src: url('/fonts/google/lora/Lora-BoldItalic.ttf') format('truetype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/google/jetbrains-mono/JetBrainsMono-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/google/jetbrains-mono/JetBrainsMono-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/google/jetbrains-mono/JetBrainsMono-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/google/jetbrains-mono/JetBrainsMono-BoldItalic.ttf') format('truetype'); font-weight: 700; font-style: italic; font-display: swap; }
+
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
@@ -248,6 +261,18 @@ body {
 
 .pdf-flow-surface span {
     white-space: pre-wrap;
+}
+
+.pdf-flow-surface [data-font-family="inter"] {
+    font-family: 'Inter', Helvetica, Arial, sans-serif;
+}
+
+.pdf-flow-surface [data-font-family="lora"] {
+    font-family: 'Lora', Helvetica, Arial, sans-serif;
+}
+
+.pdf-flow-surface [data-font-family="jetbrains-mono"] {
+    font-family: 'JetBrains Mono', Helvetica, Arial, monospace;
 }
 
 .tool-sidebar-scroll {

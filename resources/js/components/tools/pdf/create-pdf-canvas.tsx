@@ -4,6 +4,7 @@ import type {PdfSelection} from '@/hooks/use-pdf-document-editor';
 import type {FlowFormatState} from '@/lib/pdf-flow';
 import {CreatePdfElementView} from '@/components/tools/pdf/create-pdf-element';
 import {CreatePdfFlowEditor, type CreatePdfFlowEditorHandle} from '@/components/tools/pdf/create-pdf-flow-editor';
+import {CreatePdfHeaderFooter, type HeaderFooterBand, type HeaderFooterFieldKey, type HeaderFooterScope} from '@/components/tools/pdf/create-pdf-header-footer';
 import {CreatePdfRuler} from '@/components/tools/pdf/create-pdf-ruler';
 
 type Props = {
@@ -28,6 +29,10 @@ type Props = {
     onCaretApplied?: () => void;
     onOverflow: (pageIndex: number, keepHtml: string, overflowHtml: string, caretOffsetInOverflow: number | null) => boolean;
     onPullFromNext: (pageIndex: number, nextBody: string) => void;
+    onHeaderFooterChange: (scope: HeaderFooterScope, band: HeaderFooterBand, zone: 'left' | 'center' | 'right', value: string) => void;
+    onHeaderFooterFocus: (key: HeaderFooterFieldKey) => void;
+    onHeaderFooterBlur: () => void;
+    onHeaderFooterImageClick: (scope: HeaderFooterScope, band: HeaderFooterBand) => void;
     onUndo: () => void;
     onRedo: () => void;
 };
@@ -63,7 +68,7 @@ const HANDLES: {direction: string; className: string}[] = [
     {direction: 'w', className: 'top-1/2 -left-1 -translate-y-1/2 cursor-ew-resize'},
 ];
 
-export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, scale, selection, images, snapEnabled, flowEditorRef, onSelect, onBeginTransaction, onEndTransaction, onUpdate, onBodyChange, onFlowFocus, onFlowFormatChange, nextPageBody, initialCaretOffset, onCaretApplied, onOverflow, onPullFromNext, onUndo, onRedo}: Props) {
+export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, scale, selection, images, snapEnabled, flowEditorRef, onSelect, onBeginTransaction, onEndTransaction, onUpdate, onBodyChange, onFlowFocus, onFlowFormatChange, nextPageBody, initialCaretOffset, onCaretApplied, onOverflow, onPullFromNext, onHeaderFooterChange, onHeaderFooterFocus, onHeaderFooterBlur, onHeaderFooterImageClick, onUndo, onRedo}: Props) {
     const page = document.pages[pageIndex] ?? document.pages[0];
     const dragging = useRef(false);
     const [guides, setGuides] = useState<Guides>({x: null, y: null});
@@ -235,6 +240,15 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
                         onFormatChange={onFlowFormatChange}
                         onOverflow={onOverflow}
                         onPullFromNext={onPullFromNext}
+                    />
+                    <CreatePdfHeaderFooter
+                        document={document}
+                        pageIndex={pageIndex}
+                        images={images}
+                        onFieldChange={onHeaderFooterChange}
+                        onFieldFocus={onHeaderFooterFocus}
+                        onFieldBlur={onHeaderFooterBlur}
+                        onImageClick={onHeaderFooterImageClick}
                     />
                 </div>
 

@@ -11,6 +11,7 @@ from pathlib import Path
 import pikepdf
 from PIL import Image, ImageOps
 
+from document_font import TrueTypeError, TrueTypeFace, embed_face, encode_text
 from pdf_text_overlay import HELVETICA_WIDTHS, pdf_number
 
 PAGE_SIZES = {
@@ -18,14 +19,8 @@ PAGE_SIZES = {
     "letter": (612.0, 792.0),
 }
 
-FONT_NAMES = {
-    "helvetica": {
-        "regular": "/Helvetica",
-        "bold": "/Helvetica-Bold",
-        "italic": "/Helvetica-Oblique",
-        "bold_italic": "/Helvetica-BoldOblique",
-    },
-}
+FONT_CATALOG: dict[str, dict] = {}
+FONT_FACES: dict[str, dict[str, TrueTypeFace]] = {}
 
 ELEMENT_TYPES = {
     "text", "date", "time", "highlight", "blackout",
@@ -38,7 +33,39 @@ FALLBACK_WIDTH = 556.0
 ELLIPSE_KAPPA = 0.5522847498307936
 
 
-def text_width(text: str, font_size: float) -> float:
+def load_font_catalog(path: str) -> None:
+    global FONT_CATALOG, FONT_FACES
+    catalog = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(catalog, dict):
+        raise ValueError("Invalid font catalog")
+    FONT_CATALOG = catalog
+    FONT_FACES = {}
+    for family, info in catalog.items():
+        if not isinstance(info, dict):
+            raise ValueError("Invalid font catalog")
+        styles = info.get("styles")
+        if not isinstance(styles, dict):
+            raise ValueError("Invalid font catalog")
+        if info.get("embedded"):
+            FONT_FACES[family] = {style: TrueTypeFace(str(styles[style])) for style in ("regular", "bold", "italic", "bold_italic")}
+
+
+def text_style(element: dict) -> str:
+    return "bold_italic" if element.get("bold") and element.get("italic") else "bold" if element.get("bold") else "italic" if element.get("italic") else "regular"
+
+
+def text_face(element: dict) -> TrueTypeFace | None:
+    family = element.get("fontFamily", "helvetica")
+    if family not in FONT_CATALOG:
+        raise ValueError("Invalid font family")
+    if not FONT_CATALOG[family].get("embedded"):
+        return None
+    return FONT_FACES[family][text_style(element)]
+
+
+def text_width(text: str, font_size: float, face: TrueTypeFace | None = None) -> float:
+    if face is not None:
+        return face.text_width(text, font_size)
     total = 0.0
     for character in text:
         if character == "\t":
@@ -53,7 +80,7 @@ def text_width(text: str, font_size: float) -> float:
     return total * font_size / 1000
 
 
-def wrap_text(text: str, font_size: float, max_width: float) -> list[str]:
+def wrap_text(text: str, font_size: float, max_width: float, face: TrueTypeFace | None = None) -> list[str]:
     lines: list[str] = []
     for paragraph in text.split("\n"):
         if paragraph == "":
@@ -63,16 +90,16 @@ def wrap_text(text: str, font_size: float, max_width: float) -> list[str]:
         current = ""
         for word in paragraph.split(" "):
             candidate = word if current == "" else current + " " + word
-            if text_width(candidate, font_size) <= max_width:
+            if text_width(candidate, font_size, face) <= max_width:
                 current = candidate
                 continue
 
             if current != "":
                 lines.append(current)
 
-            while text_width(word, font_size) > max_width and len(word) > 1:
-                cut = max(1, int(len(word) * max_width / max(text_width(word, font_size), 1)))
-                while cut > 1 and text_width(word[:cut], font_size) > max_width:
+            while text_width(word, font_size, face) > max_width and len(word) > 1:
+                cut = max(1, int(len(word) * max_width / max(text_width(word, font_size, face), 1)))
+                while cut > 1 and text_width(word[:cut], font_size, face) > max_width:
                     cut -= 1
                 lines.append(word[:cut])
                 word = word[cut:]
@@ -115,27 +142,37 @@ def ensure_text(value: object, max_length: int) -> str:
         raise ValueError("Invalid text element")
     if value == "" or len(value) > max_length:
         raise ValueError("Invalid text element")
-    value.encode("cp1252")
     return value
 
 
-def page_fonts(pdf: pikepdf.Pdf) -> tuple[dict[str, str], pikepdf.Dictionary]:
+def page_fonts(pdf: pikepdf.Pdf, used_glyphs: dict[tuple[str, str], dict[int, str]]) -> tuple[dict[str, str], pikepdf.Dictionary]:
     fonts = pikepdf.Dictionary()
     names: dict[str, str] = {}
     index = 1
-    for family, styles in FONT_NAMES.items():
-        for style, base_font in styles.items():
-            name = f"F{index}"
-            fonts[pikepdf.Name("/" + name)] = pdf.make_indirect(
-                pikepdf.Dictionary(
-                    Type=pikepdf.Name("/Font"),
-                    Subtype=pikepdf.Name("/Type1"),
-                    BaseFont=pikepdf.Name(base_font),
-                    Encoding=pikepdf.Name("/WinAnsiEncoding"),
-                )
+    base14 = FONT_CATALOG.get("helvetica", {}).get("styles", {})
+    for style, base_font in base14.items():
+        name = f"F{index}"
+        fonts[pikepdf.Name("/" + name)] = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Type=pikepdf.Name("/Font"),
+                Subtype=pikepdf.Name("/Type1"),
+                BaseFont=pikepdf.Name(base_font),
+                Encoding=pikepdf.Name("/WinAnsiEncoding"),
             )
-            names[f"{family}:{style}"] = name
-            index += 1
+        )
+        names[f"helvetica:{style}"] = name
+        index += 1
+
+    for (family, style), used in used_glyphs.items():
+        if not used:
+            continue
+        face = FONT_FACES[family][style]
+        name = f"E{index}"
+        label = str(FONT_CATALOG[family].get("label", family)).replace(" ", "")
+        base_name = f"{label}-{style.replace('_', '')}"
+        fonts[pikepdf.Name("/" + name)] = pdf.make_indirect(embed_face(pdf, face, base_name, used))
+        names[f"{family}:{style}"] = name
+        index += 1
 
     return names, fonts
 
@@ -166,7 +203,7 @@ def render_text(element: dict, page_height: float, names: dict[str, str], opacit
         raise ValueError("Invalid line height")
 
     family = element.get("fontFamily", "helvetica")
-    if family not in FONT_NAMES:
+    if family not in FONT_CATALOG:
         raise ValueError("Invalid font family")
 
     style = "bold_italic" if element.get("bold") and element.get("italic") else "bold" if element.get("bold") else "italic" if element.get("italic") else "regular"
@@ -185,14 +222,15 @@ def render_text(element: dict, page_height: float, names: dict[str, str], opacit
     if width <= 0 or height <= 0:
         raise ValueError("Invalid text box")
 
-    lines = wrap_text(text, font_size, width)
+    face = text_face(element)
+    lines = wrap_text(text, font_size, width, face)
     baseline_offset = font_size * 0.8
     line_step = font_size * line_height
     max_lines = max(1, int(height / max(line_step, 1)))
 
     commands = [b"q\n", f"{pdf_number(x)} {pdf_number(y)} {pdf_number(width)} {pdf_number(height)} re W n\n".encode("ascii"), opacity.encode("ascii")]
     for index, line in enumerate(lines[:max_lines]):
-        line_width = text_width(line, font_size)
+        line_width = text_width(line, font_size, face)
         offset = 0.0
         if align == "center":
             offset = (width - line_width) / 2
@@ -200,13 +238,18 @@ def render_text(element: dict, page_height: float, names: dict[str, str], opacit
             offset = width - line_width
 
         line_y = y + height - baseline_offset - (index * line_step)
+        if face is None:
+            text_command = pdf_literal(line) + b" Tj\n"
+        else:
+            hex_codes, _ = encode_text(face, line)
+            text_command = f"<{hex_codes}> Tj\n".encode("ascii")
         commands.append(
             b"BT\n"
             + f"/{names[f'{family}:{style}']} {pdf_number(font_size)} Tf\n".encode("ascii")
             + color_command(color, False)
             + f"1 0 0 1 {pdf_number(x + offset)} {pdf_number(line_y)} Tm\n".encode("ascii")
-            + pdf_literal(line)
-            + b" Tj\nET\n"
+            + text_command
+            + b"ET\n"
         )
     commands.append(b"Q\n")
 
@@ -447,7 +490,23 @@ def build(arguments: argparse.Namespace) -> dict:
             if not isinstance(page, dict) or not isinstance(page.get("elements"), list):
                 raise ValueError("Invalid page")
 
-            names, fonts = page_fonts(pdf)
+            used_glyphs: dict[tuple[str, str], dict[int, str]] = {}
+            for element in page["elements"]:
+                if not isinstance(element, dict) or element.get("type") not in TEXT_TYPES:
+                    continue
+                face = text_face(element)
+                if face is None:
+                    continue
+                key = (element.get("fontFamily", "helvetica"), text_style(element))
+                glyphs = used_glyphs.setdefault(key, {})
+                element_text = ensure_text(element.get("text"), arguments.max_text_length)
+                width_value = number(element.get("width"), "width")
+                for line in wrap_text(element_text, number(element.get("fontSize"), "fontSize"), width_value, face):
+                    _, pairs = encode_text(face, line)
+                    for glyph, character in pairs:
+                        glyphs[glyph] = character
+
+            names, fonts = page_fonts(pdf, used_glyphs)
             states: dict[str, pikepdf.Object] = {}
             xobjects = pikepdf.Dictionary()
             commands: list[bytes] = []
@@ -514,13 +573,22 @@ def main() -> None:
     parser.add_argument("--document", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--manifest", required=True)
+    parser.add_argument("--font-catalog", required=True)
     parser.add_argument("--image", action="append", default=[])
     parser.add_argument("--max-pages", required=True, type=int)
     parser.add_argument("--max-elements", required=True, type=int)
     parser.add_argument("--max-text-length", required=True, type=int)
     arguments = parser.parse_args()
 
-    Path(arguments.manifest).write_text(json.dumps(build(arguments)), encoding="utf-8")
+    try:
+        load_font_catalog(arguments.font_catalog)
+        Path(arguments.manifest).write_text(json.dumps(build(arguments)), encoding="utf-8")
+    except TrueTypeError as error:
+        message = str(error)
+        if message.startswith("Unsupported character"):
+            message = "This font does not support one or more characters in your document."
+        Path(arguments.manifest).write_text(json.dumps({"error": {"message": message}}), encoding="utf-8")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {CreatePdfCanvas} from '@/components/tools/pdf/create-pdf-canvas';
 import type {CreatePdfFlowEditorHandle} from '@/components/tools/pdf/create-pdf-flow-editor';
+import {CreatePdfHeaderFooterSettings, type HeaderFooterBand, type HeaderFooterFieldKey, type HeaderFooterScope} from '@/components/tools/pdf/create-pdf-header-footer';
 import {CreatePdfInspector} from '@/components/tools/pdf/create-pdf-inspector';
 import {CreatePdfLayoutSelect} from '@/components/tools/pdf/create-pdf-layout-picker';
 import {CreatePdfPageRail} from '@/components/tools/pdf/create-pdf-page-rail';
@@ -22,6 +23,7 @@ import {useMediaQuery} from '@/hooks/use-media-query';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {DEFAULT_FLOW_FORMAT, countDocumentWords, type FlowFormatState} from '@/lib/pdf-flow';
+import {createHeaderFooter, type HeaderFooterZone, type PdfHeaderFooter} from '@/lib/pdf-header-footer';
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
 import {toServerDocument, validateDocument, type PdfElementType, type PdfLayoutId} from '@/lib/pdf-editor-model';
@@ -36,6 +38,7 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     const [activePage, setActivePage] = useState(0);
     const [sidebarTab, setSidebarTab] = useState<'document' | 'settings'>('document');
     const [flowFormat, setFlowFormat] = useState<FlowFormatState>(DEFAULT_FLOW_FORMAT);
+    const [headerFooterField, setHeaderFooterField] = useState<HeaderFooterFieldKey>('all-header-center');
     const [snapEnabled, setSnapEnabled] = useState(true);
     const isWideEditor = useMediaQuery('(min-width: 1280px)');
     const [result, setResult] = useState<CreatePdfResult | null>(flash?.createPdfResult ?? null);
@@ -43,6 +46,8 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const [hostWidth, setHostWidth] = useState(0);
     const imageInput = useRef<HTMLInputElement>(null);
+    const headerFooterImageInput = useRef<HTMLInputElement>(null);
+    const headerFooterImageTarget = useRef<{scope: HeaderFooterScope; band: HeaderFooterBand}>({scope: 'all', band: 'header'});
     const canvasHost = useRef<HTMLDivElement>(null);
     const flowEditorRef = useRef<CreatePdfFlowEditorHandle>(null);
     const caretRequestRef = useRef<{pageId: string; offset: number} | null>(null);
@@ -59,6 +64,7 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     const wordCount = countDocumentWords(editor.document);
     const hasContent = wordCount > 0 || elementCount > 0;
     const currentPage = editor.document.pages[activePage] ?? editor.document.pages[0];
+    const headerFooterConfig = editor.document.headerFooter ?? createHeaderFooter();
     const interstitialVisible = !result && hasContent && stage === 'idle' && !form.processing && !selection;
 
     useEffect(() => track('tool_viewed', {tool: 'create-pdf'}), []);
@@ -199,6 +205,54 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     };
 
     const resetFlowFormat = () => setFlowFormat({...DEFAULT_FLOW_FORMAT});
+
+    const patchHeaderFooterZone = (scope: HeaderFooterScope, band: HeaderFooterBand, patch: Partial<HeaderFooterZone>, record = false) => {
+        editor.updateHeaderFooter(config => {
+            const key = scope === 'first' ? (band === 'header' ? 'firstHeader' : 'firstFooter') : band;
+
+            return {...config, [key]: {...config[key], ...patch}};
+        }, record);
+    };
+
+    const appendHeaderFooterToken = (token: string) => {
+        const [scope, band, zone] = headerFooterField.split('-') as [HeaderFooterScope, HeaderFooterBand, 'left' | 'center' | 'right'];
+        editor.beginTransaction();
+        editor.updateHeaderFooter(config => {
+            const key = scope === 'first' ? (band === 'header' ? 'firstHeader' : 'firstFooter') : band;
+
+            return {...config, [key]: {...config[key], [zone]: `${config[key][zone]}${token}`}};
+        }, false);
+        editor.endTransaction();
+    };
+
+    const openHeaderFooterImagePicker = (scope: HeaderFooterScope, band: HeaderFooterBand) => {
+        headerFooterImageTarget.current = {scope, band};
+        if (headerFooterImageInput.current) {
+            headerFooterImageInput.current.value = '';
+            headerFooterImageInput.current.click();
+        }
+    };
+
+    const addHeaderFooterImage = async (file?: File | null) => {
+        if (!file) {
+            return;
+        }
+
+        clearErrors();
+        try {
+            const {asset, index} = await editor.addImage(file);
+            const height = 24;
+            const width = Math.max(24, Math.min(140, Math.round((asset.width / asset.height) * height)));
+            const {scope, band} = headerFooterImageTarget.current;
+            patchHeaderFooterZone(scope, band, {left: '', leftImageIndex: index, leftImageWidth: width, leftImageHeight: height}, true);
+        } catch (error) {
+            setErrors([error instanceof Error ? error.message : 'That image could not be added.']);
+        }
+    };
+
+    const removeHeaderFooterImage = (scope: HeaderFooterScope, band: HeaderFooterBand) => {
+        patchHeaderFooterZone(scope, band, {leftImageIndex: null, leftImageWidth: undefined, leftImageHeight: undefined}, true);
+    };
 
     const addImages = async (files: File[]) => {
         clearErrors();
@@ -391,6 +445,24 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
             <ToolSidebarSection title="Page layout">
                 <CreatePdfLayoutSelect value={(currentPage?.layout ?? 'document') as PdfLayoutId} onApply={applyLayout}/>
             </ToolSidebarSection>
+            <ToolSidebarSection title="Header & footer">
+                <CreatePdfHeaderFooterSettings
+                    config={headerFooterConfig}
+                    images={editor.images}
+                    activeField={headerFooterField}
+                    disabled={form.processing || Boolean(result)}
+                    onChange={(scope, band, zone, value) => patchHeaderFooterZone(scope, band, {[zone]: value})}
+                    onDifferentFirstPageChange={value => editor.updateHeaderFooter(config => ({...config, differentFirstPage: value}), true)}
+                    onFieldFocus={key => {
+                        setHeaderFooterField(key);
+                        editor.beginTransaction();
+                    }}
+                    onFieldBlur={() => editor.endTransaction()}
+                    onPickImage={openHeaderFooterImagePicker}
+                    onRemoveImage={removeHeaderFooterImage}
+                    onInsertToken={appendHeaderFooterToken}
+                />
+            </ToolSidebarSection>
             <ToolSidebarSection title="Document">
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                     <div><dt className="text-slate-500">Pages</dt><dd className="font-semibold">{editor.document.pages.length}</dd></div>
@@ -402,9 +474,11 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
         </div> : <div role="tabpanel" id="create-pdf-panel-settings" aria-labelledby="create-pdf-tab-settings" className="space-y-5">
             {!selectedElement && <CreatePdfTextFormatting
                 format={flowFormat}
+                fontFamilies={limits.fonts}
                 fontSizes={limits.fontSizes}
                 colors={limits.colors}
                 disabled={form.processing || Boolean(result)}
+                onFontFamilyChange={family => flowEditorRef.current?.applyFontFamily(family)}
                 onStyleChange={style => flowEditorRef.current?.applyBlockStyle(style)}
                 onFontSizeChange={size => flowEditorRef.current?.applyFontSize(size)}
                 onToggleBold={() => flowEditorRef.current?.toggleBold()}
@@ -444,6 +518,7 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void addImages(files); }}/>
+        <input ref={headerFooterImageInput} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void addHeaderFooterImage(file); }}/>
 
         <ToolWorkbench
             title={tool.name}
@@ -491,9 +566,11 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                             pageCount={editor.document.pages.length}
                             snapEnabled={snapEnabled}
                             format={flowFormat}
+                            fontFamilies={limits.fonts}
                             fontSizes={limits.fontSizes}
                             colors={limits.colors}
                             formatDisabled={Boolean(selectedElement) || form.processing}
+                            onFontFamilyChange={family => flowEditorRef.current?.applyFontFamily(family)}
                             onStyleChange={style => flowEditorRef.current?.applyBlockStyle(style)}
                             onFontSizeChange={size => flowEditorRef.current?.applyFontSize(size)}
                             onToggleBold={() => flowEditorRef.current?.toggleBold()}
@@ -539,6 +616,13 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                                         onCaretApplied={() => { caretRequestRef.current = null; }}
                                         onOverflow={handleFlowOverflow}
                                         onPullFromNext={handlePullFromNext}
+                                        onHeaderFooterChange={(scope, band, zone, value) => patchHeaderFooterZone(scope, band, {[zone]: value})}
+                                        onHeaderFooterFocus={key => {
+                                            setHeaderFooterField(key);
+                                            editor.beginTransaction();
+                                        }}
+                                        onHeaderFooterBlur={() => editor.endTransaction()}
+                                        onHeaderFooterImageClick={openHeaderFooterImagePicker}
                                         onUndo={editor.undo}
                                         onRedo={editor.redo}
                                     />

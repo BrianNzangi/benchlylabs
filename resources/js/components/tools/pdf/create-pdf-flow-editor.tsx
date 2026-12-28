@@ -1,9 +1,10 @@
 import {forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState} from 'react';
-import {FLOW_BLOCK_STYLES, FLOW_MARGIN_BOTTOM, flowPlainText, normalizeHexColor, type FlowBlockStyle, type FlowFormatState, DEFAULT_FLOW_FORMAT} from '@/lib/pdf-flow';
+import {FLOW_BLOCK_STYLES, FLOW_MARGIN_BOTTOM, flowPlainText, fontFamilyFromValue, normalizeHexColor, type FlowBlockStyle, type FlowFormatState, DEFAULT_FLOW_FORMAT} from '@/lib/pdf-flow';
 import type {PdfAlign} from '@/lib/pdf-editor-model';
 
 export type CreatePdfFlowEditorHandle = {
     applyBlockStyle: (style: FlowBlockStyle) => void;
+    applyFontFamily: (family: string) => void;
     applyFontSize: (size: number) => void;
     toggleBold: () => void;
     toggleItalic: () => void;
@@ -354,6 +355,18 @@ function stripFontSizes(root: ParentNode): void {
     });
 }
 
+function fontFamilyAt(node: Node, surface: HTMLElement): string {
+    let current: Element | null = node instanceof HTMLElement ? node : node.parentElement;
+    while (current && current !== surface) {
+        if (current instanceof HTMLElement && current.dataset.fontFamily) {
+            return fontFamilyFromValue(current.dataset.fontFamily);
+        }
+        current = current.parentElement;
+    }
+
+    return 'helvetica';
+}
+
 function readFormat(surface: HTMLElement, range: Range): FlowFormatState {
     const anchorNode = range.startContainer;
     const block = closestBlock(anchorNode, surface);
@@ -372,6 +385,7 @@ function readFormat(surface: HTMLElement, range: Range): FlowFormatState {
 
     return {
         block: blockStyle,
+        fontFamily: fontFamilyAt(anchorNode, surface),
         fontSize: parseFontSize(computed.fontSize),
         bold,
         italic,
@@ -379,6 +393,14 @@ function readFormat(surface: HTMLElement, range: Range): FlowFormatState {
         align: blockAlign(block),
         hasSelection: Boolean(selection && !collapsed),
     };
+}
+
+function stripFontFamilies(root: ParentNode): void {
+    root.querySelectorAll('[data-font-family]').forEach(node => {
+        if (node instanceof HTMLElement) {
+            delete node.dataset.fontFamily;
+        }
+    });
 }
 
 export const CreatePdfFlowEditor = forwardRef<CreatePdfFlowEditorHandle, Props>(function CreatePdfFlowEditor({
@@ -564,6 +586,41 @@ export const CreatePdfFlowEditor = forwardRef<CreatePdfFlowEditorHandle, Props>(
                     delete block.dataset.align;
                 } else {
                     block.dataset.align = align;
+                }
+            }
+
+            persistChange(true);
+        },
+        applyFontFamily: family => {
+            const context = ensureSelection();
+            if (!context) {
+                return;
+            }
+
+            const normalized = fontFamilyFromValue(family);
+            const blocks = blocksInRange(context.range, context.surface);
+
+            if (context.range.collapsed) {
+                const block = closestBlock(context.range.startContainer, context.surface);
+                if (block) {
+                    block.dataset.fontFamily = normalized;
+                }
+            } else if (blocks.length === 1) {
+                const range = context.range;
+                const span = document.createElement('span');
+                span.dataset.fontFamily = normalized;
+                const fragment = range.extractContents();
+                stripFontFamilies(fragment);
+                span.appendChild(fragment);
+                range.insertNode(span);
+                const nextRange = document.createRange();
+                nextRange.selectNodeContents(span);
+                context.selection.removeAllRanges();
+                context.selection.addRange(nextRange);
+                savedRangeRef.current = nextRange.cloneRange();
+            } else {
+                for (const block of blocks) {
+                    block.dataset.fontFamily = normalized;
                 }
             }
 

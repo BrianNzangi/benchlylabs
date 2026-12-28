@@ -596,3 +596,26 @@ Verification on 2026-12-28:
 - `pnpm run build`, `pnpm exec tsc --noEmit`, and Laravel Pint passed.
 - `CreatePdfTest` + `BrandSystemTest`: 19 tests, 252 assertions passed.
 - Headless Chrome verified: workspace computed background `rgb(245, 245, 245)`, toolbar labels include Text style, Font size, Bold, Italic, Align left/center/right, and Text color; selecting text and using toolbar Bold produced `<span style="font-weight: bold;">`, toolbar Center set the paragraph alignment, and toolbar Text color applied red `rgb(220, 38, 38)`; no console errors.
+
+## Google Fonts and document headers/footers (2026-12-28)
+
+- **Self-hosted Google Fonts**:
+  - Downloaded full static TTF files (Regular, Bold, Italic, Bold Italic) for **Inter**, **Lora**, and **JetBrains Mono** from Google Fonts (instanced from the official variable fonts) into `public/fonts/google/{family}/`, with each family's OFL license.
+  - Added `@font-face` rules and `data-font-family` utility styles in `app.css`.
+  - Added `resources/scripts/generate_pdf_font_metrics.py` and generated `resources/js/lib/pdf-font-metrics.json` for client layout/pagination width calculations.
+  - Extended `config/pdf.php` font catalog, `CreatePdfDocument` validation, `PythonPdfDocumentComposer` font-catalog passing, and `create_pdf.py` to embed TrueType fonts via `document_font.py` (Type0/CIDFontType2 + ToUnicode) with per-style faces.
+  - Added **Font** selectors to the toolbar and Settings formatting; supports selection/paragraph font changes and extended Latin validation for embedded fonts.
+- **Document headers and footers**:
+  - Added document-level header/footer config with left/center/right zones, `{page}`, `{pages}`, `{title}`, `{date}` tokens, and different-first-page support.
+  - Added both **inline editing** on the page header/footer bands and **sidebar controls** in the Document tab, including token insertion buttons.
+  - Added JPEG/PNG image/logo upload for the left zone (replaces left text) with replace/remove controls; image elements are embedded in the generated PDF.
+  - Added live resolved previews on the canvas and page-rail thumbnails; compiled decoration elements per page into `toServerDocument` and `validateDocument`.
+  - Header/footer settings persist in drafts (image references are cleared safely when drafts are restored without image blobs).
+- **Tests**: Extended `CreatePdfDocumentTest` and `CreatePdfTest` source assertions; added a real embedded-font PDF test to `RealCreatePdfTest`.
+
+Verification on 2026-12-28:
+
+- `pnpm run build`, `pnpm exec tsc --noEmit`, and Laravel Pint passed.
+- `CreatePdfTest` + `CreatePdfDocumentTest` + `RealCreatePdfTest` + `BrandSystemTest`: 44 tests, 395 assertions passed.
+- Direct Python render test embedded all three Google font families with extended Latin text and produced a valid PDF (~296 KB).
+- Headless Chrome verified: toolbar Font selector applied `data-font-family="inter"` to selected text; inline header editing accepted `Doc {page} of {pages}` and displayed resolved `Doc 1 of 2` on page 1 and `Doc 2 of 2` on auto/added page 2; sidebar Header & Footer section showed zones, token buttons and different-first-page option; two-page PDF downloaded successfully through the real server pipeline; no console errors.

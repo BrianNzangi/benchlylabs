@@ -17,9 +17,25 @@ const FALLBACK_WIDTH = 556;
 
 export const WINANSI_PATTERN = /^[\u0020-\u007E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201A\u201C\u201D\u201E\u2020\u2021\u2022\u2026\u2030\u2039\u203A\u20AC\u2122\n\t]+$/u;
 
-export function textWidth(text: string, fontSize: number): number {
+import fontMetrics from './pdf-font-metrics.json';
+
+export const EXTENDED_LATIN_PATTERN = /^[\u0020-\u007E\u00A0-\u024F\u2013\u2014\u2018\u2019\u201A\u201C\u201D\u201E\u2020\u2021\u2022\u2026\u2030\u2039\u203A\u20AC\u2122\n\t]+$/u;
+
+type FontMetrics = Record<string, Record<string, Record<string, number>>>;
+const embeddedMetrics = fontMetrics as FontMetrics;
+
+export function fontStyleKey(bold: boolean, italic: boolean): string {
+    return bold && italic ? 'bold_italic' : bold ? 'bold' : italic ? 'italic' : 'regular';
+}
+
+export function textWidth(text: string, fontSize: number, fontFamily = 'helvetica', bold = false, italic = false): number {
+    const familyMetrics = fontFamily !== 'helvetica' ? embeddedMetrics[fontFamily]?.[fontStyleKey(bold, italic)] : undefined;
     let total = 0;
     for (const character of text) {
+        if (familyMetrics?.[character] != null) {
+            total += familyMetrics[character];
+            continue;
+        }
         if (character === '\t') {
             total += (HELVETICA_WIDTHS[' '] ?? FALLBACK_WIDTH) * 4;
             continue;

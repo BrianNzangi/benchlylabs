@@ -100,25 +100,31 @@ it('provides rich text flow editing, rulers, snap guides and predefined page lay
     $formatting = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-text-formatting.tsx'));
     $picker = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-layout-picker.tsx'));
     $model = file_get_contents(resource_path('js/lib/pdf-editor-model.ts'));
+    $headerFooter = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-header-footer.tsx'));
+    $headerFooterLib = file_get_contents(resource_path('js/lib/pdf-header-footer.ts'));
+    $css = file_get_contents(resource_path('css/app.css'));
 
     expect($page)
         ->toContain('snapEnabled', 'applyLayout', 'editor.applyLayout', 'sidebarTab', 'role="tablist"', 'Settings', 'CreatePdfInspector')
         ->toContain('CreatePdfLayoutSelect', 'CreatePdfTextFormatting', 'flowEditorRef', 'xl:absolute xl:right-full xl:top-0')
+        ->toContain('CreatePdfHeaderFooterSettings', 'headerFooterImageInput', 'onHeaderFooterChange', 'appendHeaderFooterToken', 'differentFirstPage')
         ->toContain('onBodyChange={editor.updatePageBody}', 'onOverflow={handleFlowOverflow}', 'onPullFromNext={handlePullFromNext}', 'CreatePdfToolbar', 'onAddImage')
-        ->toContain('format={flowFormat}', 'onStyleChange', 'onFontSizeChange', 'onToggleBold', 'onToggleItalic', 'onAlignChange', 'onColorChange')
-        ->and(file_get_contents(resource_path('css/app.css')))
-        ->toContain('.bg-workspace', '#F5F5F5')
-        ->and(file_get_contents(resource_path('js/components/tools/tool-workbench.tsx')))
-        ->toContain('bg-workspace')
+        ->toContain('format={flowFormat}', 'fontFamilies={limits.fonts}', 'onFontFamilyChange', 'onStyleChange', 'onFontSizeChange', 'onToggleBold', 'onToggleItalic', 'onAlignChange', 'onColorChange')
+        ->and($css)
+        ->toContain('.bg-workspace', '#F5F5F5', "@font-face { font-family: 'Inter'", "@font-face { font-family: 'Lora'", "@font-face { font-family: 'JetBrains Mono'", 'data-font-family="inter"')
+        ->and($headerFooter)
+        ->toContain('InlineZoneInput', 'Different first page', 'All pages', 'First page', 'Insert token', 'Image / logo', 'Replace', '{page}', '{pages}', '{title}', '{date}')
+        ->and($headerFooterLib)
+        ->toContain('compileHeaderFooterPage', 'differentFirstPage', 'leftImageIndex', 'firstHeader', 'firstFooter', 'resolveHeaderFooterTokens')
         ->not->toContain('xl:grid-cols-[104px_minmax(0,1fr)_288px]')
         ->not->toContain('Used as the filename', 'Generated PDFs use Helvetica', 'Title, date and editable body text', 'Applies to Page')
         ->and($canvas)
-        ->toContain('CreatePdfFlowEditor', 'CreatePdfRuler', 'snapAxis', 'data-guide', 'snapEnabled')
+        ->toContain('CreatePdfFlowEditor', 'CreatePdfRuler', 'snapAxis', 'data-guide', 'snapEnabled', 'CreatePdfHeaderFooter')
         ->and($flowEditor)
         ->toContain('contentEditable', 'execCommand', 'applyBlockStyle', 'applyFontSize', 'toggleBold', 'toggleItalic', 'applyAlign', 'applyColor', 'onBeforeInput', 'onPaste', 'data-block')
         ->toContain('resolveOverflow', 'pullFromNextPage', 'splitOverflowingBlock', 'scheduleReflow')
         ->and($flow)
-        ->toContain('FLOW_BLOCK_STYLES', 'compileFlowPage', 'flowTemplate', 'legacyTextElementsToFlowHtml', 'DEFAULT_FLOW_FORMAT')
+        ->toContain('FLOW_BLOCK_STYLES', 'compileFlowPage', 'flowTemplate', 'legacyTextElementsToFlowHtml', 'DEFAULT_FLOW_FORMAT', 'FONT_FAMILY_LABELS', 'fontFamilyFromValue')
         ->and($picker)
         ->toContain('PDF_LAYOUTS', 'ariaLabel="Page layout"')
         ->not->toContain('Replaces the current page', 'Applies to Page')
@@ -137,7 +143,7 @@ it('replaces toolbar scrolling with a more menu and persisted frequency preferen
 
     expect($toolbar)
         ->toContain('MoreHorizontal', 'Frequently used', 'In toolbar', 'PinOff', 'usePdfToolbarPreferences', 'data-toolbar="create-pdf"', 'PDF_TOOLBAR_PROMOTION_THRESHOLD', 'role="toolbar"', 'aria-label="Create PDF tools"', 'Add image')
-        ->toContain('FLOW_BLOCK_STYLE_IDS', 'Text style', 'Font size', 'Bold', 'Italic', 'Align left', 'Align center', 'Align right', 'Text color', 'onStyleChange', 'onFontSizeChange', 'onToggleBold', 'onToggleItalic', 'onAlignChange', 'onColorChange')
+        ->toContain('FLOW_BLOCK_STYLE_IDS', 'FONT_FAMILY_LABELS', 'Text style', 'Font', 'aria-label="Font"', 'onFontFamilyChange', 'Font size', 'Bold', 'Italic', 'Align left', 'Align center', 'Align right', 'Text color', 'onStyleChange', 'onFontSizeChange', 'onToggleBold', 'onToggleItalic', 'onAlignChange', 'onColorChange')
         ->not->toContain('overflow-x-auto', 'Add text', 'Apply a page layout')
         ->and($preferences)
         ->toContain('benchly.create-pdf.toolbar.v1', 'PDF_TOOLBAR_PROMOTION_THRESHOLD = 3', 'suppressed', 'localStorage')
@@ -171,6 +177,27 @@ it('generates a PDF and exposes a private download with a sanitized filename', f
         ->assertHeader('content-type', 'application/pdf')
         ->assertHeader('cache-control', 'no-store, private')
         ->assertHeader('x-content-type-options', 'nosniff');
+});
+
+it('generates a PDF with an embedded Google font and extended Latin text', function () {
+    Storage::fake('tools');
+    fakePdfComposer();
+
+    $payload = createPdfFeaturePayload([
+        'pages' => [['elements' => [createPdfFeatureElement([
+            'text' => "\u{0141}\u{00F3}d\u{017A} caf\u{00E9}",
+            'fontFamily' => 'inter',
+            'bold' => true,
+            'italic' => true,
+        ])]]],
+    ]);
+
+    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode($payload)])
+        ->assertRedirect('/pdf/create')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('createPdfResult');
+
+    expect(session('createPdfResult'))->toMatchArray(['success' => true, 'filename' => 'quarterly-report.pdf']);
 });
 
 it('stores and validates uploaded images and allows shared image references across pages', function () {

@@ -73,6 +73,19 @@ it('accepts Latin-1 and WinAnsi punctuation', function () {
     expect($document->pages[0]['elements'][0]['text'])->toContain('Größe');
 });
 
+it('accepts extended latin text with an embedded Google font', function () {
+    $document = CreatePdfDocument::fromArray(createPdfDocumentPayload([
+        'pages' => [['elements' => [createPdfTextElement(['text' => "\u{0141}\u{00F3}d\u{017A} caf\u{00E9}", 'fontFamily' => 'inter'])]]],
+    ]));
+
+    expect($document->pages[0]['elements'][0]['fontFamily'])->toBe('inter')
+        ->and($document->pages[0]['elements'][0]['text'])->toContain("\u{0141}\u{00F3}d\u{017A}");
+
+    expect(fn () => CreatePdfDocument::fromArray(createPdfDocumentPayload([
+        'pages' => [['elements' => [createPdfTextElement(['text' => "\u{0141}\u{00F3}d\u{017A}", 'fontFamily' => 'helvetica'])]]],
+    ])))->toThrow(InvalidCreatePdfDocumentException::class, 'printable Latin-1');
+});
+
 it('rejects documents that are outside the supported schema', function (array $payload, string $message) {
     expect(fn () => CreatePdfDocument::fromArray($payload))->toThrow(InvalidCreatePdfDocumentException::class, $message);
 })->with([
@@ -86,7 +99,7 @@ it('rejects documents that are outside the supported schema', function (array $p
     'element outside page' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['x' => 500])]]]]), 'outside the page'],
     'zero sized text' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['width' => 0])]]]]), 'invalid size'],
     'empty text' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['text' => '   '])]]]]), 'Text elements must contain'],
-    'non-latin text' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['text' => 'Hello 日本語'])]]]]), 'printable Latin-1'],
+    'non-latin text' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['text' => 'Hello 日本語'])]]]]), 'extended Latin'],
     'unsupported font' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['fontFamily' => '../../font'])]]]]), 'supported font'],
     'unsupported color' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['color' => 'red'])]]]]), 'valid color'],
     'bad alignment' => [createPdfDocumentPayload(['pages' => [['elements' => [createPdfTextElement(['align' => 'justify'])]]]]), 'valid text alignment'],

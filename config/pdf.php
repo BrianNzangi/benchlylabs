@@ -97,10 +97,44 @@ return [
         'blackout_color' => '#000000',
         'font_families' => [
             'helvetica' => [
-                'regular' => '/Helvetica',
-                'bold' => '/Helvetica-Bold',
-                'italic' => '/Helvetica-Oblique',
-                'bold_italic' => '/Helvetica-BoldOblique',
+                'label' => 'Helvetica',
+                'embedded' => false,
+                'styles' => [
+                    'regular' => '/Helvetica',
+                    'bold' => '/Helvetica-Bold',
+                    'italic' => '/Helvetica-Oblique',
+                    'bold_italic' => '/Helvetica-BoldOblique',
+                ],
+            ],
+            'inter' => [
+                'label' => 'Inter',
+                'embedded' => true,
+                'styles' => [
+                    'regular' => 'fonts/google/inter/Inter-Regular.ttf',
+                    'bold' => 'fonts/google/inter/Inter-Bold.ttf',
+                    'italic' => 'fonts/google/inter/Inter-Italic.ttf',
+                    'bold_italic' => 'fonts/google/inter/Inter-BoldItalic.ttf',
+                ],
+            ],
+            'lora' => [
+                'label' => 'Lora',
+                'embedded' => true,
+                'styles' => [
+                    'regular' => 'fonts/google/lora/Lora-Regular.ttf',
+                    'bold' => 'fonts/google/lora/Lora-Bold.ttf',
+                    'italic' => 'fonts/google/lora/Lora-Italic.ttf',
+                    'bold_italic' => 'fonts/google/lora/Lora-BoldItalic.ttf',
+                ],
+            ],
+            'jetbrains-mono' => [
+                'label' => 'JetBrains Mono',
+                'embedded' => true,
+                'styles' => [
+                    'regular' => 'fonts/google/jetbrains-mono/JetBrainsMono-Regular.ttf',
+                    'bold' => 'fonts/google/jetbrains-mono/JetBrainsMono-Bold.ttf',
+                    'italic' => 'fonts/google/jetbrains-mono/JetBrainsMono-Italic.ttf',
+                    'bold_italic' => 'fonts/google/jetbrains-mono/JetBrainsMono-BoldItalic.ttf',
+                ],
             ],
         ],
         'font_sizes' => [8, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72, 96],
