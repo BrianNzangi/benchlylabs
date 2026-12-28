@@ -40,6 +40,7 @@ export type DocumentToolProps = {
     templates: DocumentTemplateInfo[];
     currencies: CurrencyInfo[];
     accentColors: string[];
+    fontFamilies: {value: string; label: string}[];
     defaults: DocumentDefaults;
 };
 
@@ -64,7 +65,7 @@ function initialDocument(type: DocumentType, defaults: DocumentDefaults, templat
     };
 }
 
-export function DocumentWorkspace({type, tool, relatedTools, seo, ads, limits, templates, currencies, accentColors, defaults}: DocumentToolProps & {type: DocumentType}) {
+export function DocumentWorkspace({type, tool, relatedTools, seo, ads, limits, templates, currencies, accentColors, fontFamilies, defaults}: DocumentToolProps & {type: DocumentType}) {
     const [document, setDocument] = useState<BusinessDocument>(() => initialDocument(type, defaults, templates));
     const [logo, setLogo] = useState<File | null>(null);
     const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -322,6 +323,18 @@ export function DocumentWorkspace({type, tool, relatedTools, seo, ads, limits, t
 
         <ToolSidebarSection title="Document setup">
             <div className="grid gap-3">
+                <div>
+                    <label htmlFor="document-font" className="text-sm font-medium text-slate-800">Font</label>
+                    <div className="mt-1.5">
+                        <SimpleSelect
+                            id="document-font"
+                            ariaLabel="Font"
+                            value={document.fontFamily ?? 'inter'}
+                            options={fontFamilies.length > 0 ? fontFamilies : [{value: 'inter', label: 'Inter'}, {value: 'lora', label: 'Lora'}, {value: 'jetbrains-mono', label: 'JetBrains Mono'}, {value: 'dejavu', label: 'DejaVu Sans'}]}
+                            onChange={value => patch({fontFamily: value})}
+                        />
+                    </div>
+                </div>
                 <div>
                     <label htmlFor="document-currency" className="text-sm font-medium text-slate-800">Currency</label>
                     <div className="mt-1.5">

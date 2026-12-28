@@ -47,22 +47,22 @@
     "/build/assets/article-card-DXnGbdnc.js"
   ],
   "resources/js/components/documents/document-canvas.tsx": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/components/documents/document-workspace.tsx": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/components/documents/fields.tsx": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/components/documents/number-inputs.tsx": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/components/documents/template-picker.tsx": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/components/documents/totals-summary.tsx": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/components/home/featured-tools.tsx": [
     "/build/assets/home-b7EOwjlE.js"
@@ -344,25 +344,25 @@
     "/build/assets/analytics-BDHLiBOK.js"
   ],
   "resources/js/lib/documents/calculator.ts": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/lib/documents/currency.ts": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/lib/documents/format.ts": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/lib/documents/input.ts": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/lib/documents/money.ts": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/lib/documents/preview.ts": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/lib/documents/state.ts": [
-    "/build/assets/document-workspace-CuAONo96.js"
+    "/build/assets/document-workspace-DQ69L739.js"
   ],
   "resources/js/lib/file-action-presentation.ts": [
     "/build/assets/format-file-size-DHumxIjB.js"
@@ -503,13 +503,13 @@
     "/build/assets/category-BcidgcTL.js"
   ],
   "resources/js/pages/tools/documents/invoice-generator.tsx": [
-    "/build/assets/invoice-generator-BxbMiPrZ.js"
+    "/build/assets/invoice-generator-C5MOyvaw.js"
   ],
   "resources/js/pages/tools/documents/quotation-generator.tsx": [
-    "/build/assets/quotation-generator-DcDljC5d.js"
+    "/build/assets/quotation-generator-IzJ8xF6G.js"
   ],
   "resources/js/pages/tools/documents/receipt-generator.tsx": [
-    "/build/assets/receipt-generator-DPmTCEQr.js"
+    "/build/assets/receipt-generator-B7ngxBxg.js"
   ],
   "resources/js/pages/tools/pdf/compress.tsx": [
     "/build/assets/compress-Dp5A3oHf.js"

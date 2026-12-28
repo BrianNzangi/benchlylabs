@@ -128,6 +128,10 @@ final class PublicPageController extends Controller
             'templates' => $templates->forType($type),
             'currencies' => Currency::catalog(),
             'accentColors' => array_values((array) config('documents.generation.accent_colors')),
+            'fontFamilies' => collect((array) config('documents.generation.fonts', []))
+                ->map(fn (array $font, string $id): array => ['value' => $id, 'label' => (string) ($font['label'] ?? $id)])
+                ->values()
+                ->all(),
             'defaults' => [
                 'type' => $type->value,
                 'template' => $type->defaultTemplate(),

@@ -180,6 +180,20 @@ it('rejects invalid document-level tax settings', function (array $tax) {
     'negative amount' => [['type' => 'fixed', 'amountMinor' => -1]],
 ]);
 
+it('accepts supported document font families and rejects unknown ones', function () {
+    foreach (['inter', 'lora', 'jetbrains-mono', 'dejavu'] as $font) {
+        $payload = documentSchemaPayload();
+        $payload['fontFamily'] = $font;
+
+        expect(BusinessDocument::fromArray($payload)->toArray()['fontFamily'])->toBe($font);
+    }
+
+    $payload = documentSchemaPayload();
+    $payload['fontFamily'] = 'comic-sans';
+
+    BusinessDocument::fromArray($payload);
+})->throws(InvalidBusinessDocumentException::class, 'Choose a supported font.');
+
 it('validates line item boundaries', function (callable $mutate, string $message) {
     $payload = documentSchemaPayload();
     $mutate($payload);

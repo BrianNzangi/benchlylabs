@@ -109,6 +109,21 @@ Verification on 2026-12-28:
 - Added `documentTax` to the document schema, authoritative calculator, live browser calculator, and totals tests (percentage and fixed tax allocation across lines).
 - Shipping maps to the `Shipping` charge entry, with additional custom charges still supported below it.
 
+### Signature template, document fonts and table amount fix - 2026-12-28
+
+- Renamed the `standard` template display name from **Standard** to **Signature** (id remains `standard` for backward compatibility) and redesigned its rendered PDF layout:
+  - Full-bleed soft header panel with logo/company details on the left and right.
+  - Recipient block on the left below the logo; title, invoice number and metadata stacked at right.
+  - Clean item table with Description / Qty / Rate / Amount columns and row rules, without Discount/Tax columns.
+  - Accent-coloured Total emphasis and muted subtotal/discount rows, with payment sections below.
+  - Added PDF rectangle operator support for the header panel while keeping continuation pages compatible.
+- Added selectable document fonts matching the embedded fonts available in Create PDF:
+  - Inter, Lora, JetBrains Mono, and DejaVu Sans fallback.
+  - Added `documents.generation.fonts` configuration, validation via `fontFamily` on the document schema, Python renderer font selection/embedding names, sidebar font dropdown, and live canvas font preview.
+  - New documents default to Inter; existing fixture payloads without `fontFamily` still render with DejaVu fallback.
+- Fixed table Amount column semantics: line rows now display gross `quantity × rate` (`grossMinor`) and are not affected by document-level Discount or Tax controls in Totals; those controls affect only totals.
+- Updated render model tests, document schema/font tests, generator tests, and temporary render verification assets.
+
 ## Document generator workspace shell
 
 - Wrapped `DocumentWorkspace` (Invoice, Receipt, Quotation) in `ToolWorkbench` with the shared Apps rail, persistent sidebar, workspace header, and inline form handling.

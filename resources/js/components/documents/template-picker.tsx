@@ -19,11 +19,10 @@ export function TemplatePicker({templates, value, paperSize, onChange}: Template
         <SelectContent>
             {available.map(template => <SelectItem key={template.id} value={template.id} className="items-start py-2.5">
                 <span className="flex items-start gap-3">
-                    <span aria-hidden="true" className="mt-0.5 grid w-9 shrink-0 gap-1 rounded border bg-white p-1.5">
-                        <span className="h-1.5 w-5 rounded-sm" style={{backgroundColor: template.accentColor}}/>
+                    <span aria-hidden="true" className="mt-0.5 grid w-9 shrink-0 gap-1 overflow-hidden rounded border bg-white p-1.5">
+                        <span className="h-3 w-full rounded-sm" style={{backgroundColor: template.id === 'standard' ? '#f5f5f7' : template.ruleColor}}/>
                         <span className="h-1 w-7 rounded-sm" style={{backgroundColor: template.ruleColor}}/>
-                        <span className="h-1 w-6 rounded-sm" style={{backgroundColor: template.ruleColor}}/>
-                        <span className="h-1.5 w-4 self-end rounded-sm" style={{backgroundColor: template.accentColor}}/>
+                        <span className="h-1 w-5 self-end rounded-sm" style={{backgroundColor: template.accentColor}}/>
                     </span>
                     <span className="min-w-0">
                         <span className="block text-sm font-semibold text-brand-strong">{template.name}</span>

@@ -56,7 +56,13 @@ export function DocumentCanvas({
     const accentStyle = {backgroundColor: accentColor};
     const accentTextStyle = {color: accentColor};
     const accentBorderStyle = {borderColor: accentColor};
-    const bodyStyle = {color: template?.textColor ?? '#111827'};
+    const fontStacks: Record<string, string> = {
+        inter: '"Inter", ui-sans-serif, system-ui, sans-serif',
+        lora: '"Lora", Georgia, serif',
+        'jetbrains-mono': '"JetBrains Mono", ui-monospace, monospace',
+        dejavu: 'ui-sans-serif, system-ui, sans-serif',
+    };
+    const bodyStyle = {color: template?.textColor ?? '#111827', fontFamily: fontStacks[document.fontFamily ?? 'inter'] ?? fontStacks.inter};
 
     const {prefix: currencyPrefix, exponent: currencyExponent} = currencyInfo(document.currency);
     const toAmountMinor = (valueBps: number) => Math.round((valueBps / 100) * 10 ** currencyExponent);
@@ -136,7 +142,7 @@ export function DocumentCanvas({
         <div
             data-testid="document-canvas"
             aria-label={`${title} canvas`}
-            className="mx-auto w-full rounded-sm bg-white p-5 shadow-xl ring-1 ring-slate-200 sm:p-8 lg:p-10"
+            className="mx-auto w-full rounded-sm bg-white p-5 shadow-xl ring-1 ring-slate-200 [&_button]:[font-family:inherit] [&_input]:[font-family:inherit] [&_select]:[font-family:inherit] [&_textarea]:[font-family:inherit] sm:p-8 lg:p-10"
             style={bodyStyle}
         >
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
@@ -310,7 +316,7 @@ export function DocumentCanvas({
                                         className={`${CANVAS_INPUT} min-w-[90px] text-right`}
                                     />
                                 </td>
-                                <td className="px-2 py-1.5 text-right text-sm font-semibold" style={bodyStyle}>{formatMoney(line?.totalMinor ?? 0, document.currency)}</td>
+                                <td className="px-2 py-1.5 text-right text-sm font-semibold" style={bodyStyle}>{formatMoney(line?.grossMinor ?? 0, document.currency)}</td>
                                 <td className="px-1 py-1.5 text-center">
                                     <button
                                         type="button"

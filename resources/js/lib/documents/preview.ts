@@ -141,14 +141,14 @@ export function previewItems(document: BusinessDocument, totals: DocumentTotals)
 } {
     return {
         showUnit: document.items.some(item => item.unit !== null && item.unit !== ''),
-        showDiscount: totals.lines.some(line => line.discountMinor > 0),
-        showTax: totals.lines.some(line => line.taxRateBps > 0),
+        showDiscount: false,
+        showTax: false,
         rows: totals.lines.map(line => ({
             line,
             unitPrice: formatMoney(line.unitPriceMinor, totals.currency),
             discount: line.discountMinor > 0 ? formatMoney(line.discountMinor, totals.currency) : null,
             tax: line.taxRateBps > 0 ? formatRate(line.taxRateBps) : null,
-            total: formatMoney(line.totalMinor, totals.currency),
+            total: formatMoney(line.grossMinor, totals.currency),
         })),
     };
 }

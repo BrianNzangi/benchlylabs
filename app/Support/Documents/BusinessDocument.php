@@ -10,7 +10,7 @@ final readonly class BusinessDocument
     public const SCHEMA_VERSION = 1;
 
     private const BASE_KEYS = [
-        'version', 'type', 'currency', 'template', 'paperSize', 'pricesIncludeTax', 'accentColor',
+        'version', 'type', 'currency', 'template', 'paperSize', 'pricesIncludeTax', 'accentColor', 'fontFamily',
         'business', 'customer', 'meta', 'items', 'documentDiscount', 'documentTax', 'charges',
     ];
 
@@ -32,6 +32,7 @@ final readonly class BusinessDocument
         public string $paperSize,
         public bool $pricesIncludeTax,
         public ?string $accentColor,
+        public ?string $fontFamily,
         public DocumentParty $business,
         public DocumentParty $customer,
         public DocumentMeta $meta,
@@ -126,6 +127,7 @@ final readonly class BusinessDocument
             $paperSize,
             DocumentSchema::boolean($data, 'pricesIncludeTax', false),
             self::accentColor($data),
+            self::fontFamily($data),
             DocumentParty::fromArray($data['business'] ?? null, true, 'business'),
             DocumentParty::fromArray($data['customer'] ?? null, $type->requiresCustomerName(), 'customer'),
             DocumentMeta::fromArray($data['meta'] ?? null, $type),
@@ -159,6 +161,22 @@ final readonly class BusinessDocument
         }
 
         return strtolower($color);
+    }
+
+    private static function fontFamily(array $data): ?string
+    {
+        if (! array_key_exists('fontFamily', $data) || $data['fontFamily'] === null) {
+            return null;
+        }
+
+        $font = $data['fontFamily'];
+        $fonts = (array) config('documents.generation.fonts', []);
+
+        if (! is_string($font) || ! array_key_exists($font, $fonts)) {
+            throw new InvalidBusinessDocumentException('Choose a supported font.');
+        }
+
+        return $font;
     }
 
     /**
@@ -341,6 +359,10 @@ final readonly class BusinessDocument
 
         if ($this->documentTax !== null) {
             $data['documentTax'] = $this->documentTax->toArray();
+        }
+
+        if ($this->fontFamily !== null) {
+            $data['fontFamily'] = $this->fontFamily;
         }
 
         foreach ($this->type->allowedExtensionKeys() as $key) {

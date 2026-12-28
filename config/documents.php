@@ -71,5 +71,27 @@ return [
             'bold' => resource_path('fonts/DejaVuSans-Bold.ttf'),
             'name' => 'DejaVuSans',
         ],
+        'fonts' => [
+            'inter' => [
+                'label' => 'Inter',
+                'regular' => public_path('fonts/google/inter/Inter-Regular.ttf'),
+                'bold' => public_path('fonts/google/inter/Inter-Bold.ttf'),
+            ],
+            'lora' => [
+                'label' => 'Lora',
+                'regular' => public_path('fonts/google/lora/Lora-Regular.ttf'),
+                'bold' => public_path('fonts/google/lora/Lora-Bold.ttf'),
+            ],
+            'jetbrains-mono' => [
+                'label' => 'JetBrains Mono',
+                'regular' => public_path('fonts/google/jetbrains-mono/JetBrainsMono-Regular.ttf'),
+                'bold' => public_path('fonts/google/jetbrains-mono/JetBrainsMono-Bold.ttf'),
+            ],
+            'dejavu' => [
+                'label' => 'DejaVu Sans',
+                'regular' => resource_path('fonts/DejaVuSans.ttf'),
+                'bold' => resource_path('fonts/DejaVuSans-Bold.ttf'),
+            ],
+        ],
     ],
 ];

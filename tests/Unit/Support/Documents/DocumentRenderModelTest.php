@@ -47,11 +47,11 @@ it('builds an invoice render model with a complete totals block', function () {
         ->and($model['meta'][0])->toBe(['label' => 'Issue date', 'value' => '10 Dec 2026'])
         ->and($model['meta'][1])->toBe(['label' => 'Due date', 'value' => '09 Jan 2027'])
         ->and($model['items']['showUnit'])->toBeTrue()
-        ->and($model['items']['showDiscount'])->toBeTrue()
-        ->and($model['items']['showTax'])->toBeTrue()
+        ->and($model['items']['showDiscount'])->toBeFalse()
+        ->and($model['items']['showTax'])->toBeFalse()
         ->and($model['items']['rows'][0])->toMatchArray([
             'quantity' => '2', 'unit' => 'hour', 'unitPrice' => '$1,500.00',
-            'discount' => '$150.00', 'tax' => '7.5%', 'total' => '$3,063.75',
+            'discount' => '$150.00', 'tax' => '7.5%', 'total' => '$3,000.00',
         ]);
 
     $rows = collect($model['totals']['rows'])->map(fn (array $row): string => $row['label'].'|'.$row['value'])->all();

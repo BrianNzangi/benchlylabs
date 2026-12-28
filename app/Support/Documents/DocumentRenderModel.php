@@ -35,6 +35,7 @@ final readonly class DocumentRenderModel
             ],
             'template' => $templateArray,
             'title' => mb_strtoupper($this->document->type->label()),
+            'fontFamily' => $this->document->fontFamily ?? 'dejavu',
             'documentNumber' => [
                 'label' => $this->document->type->numberLabel(),
                 'value' => $this->document->meta->number,
@@ -159,13 +160,13 @@ final readonly class DocumentRenderModel
             'unitPrice' => DocumentFormatter::money($line->unitPriceMinor, $currency),
             'discount' => $line->discountMinor > 0 ? DocumentFormatter::money($line->discountMinor, $currency) : null,
             'tax' => $line->taxRateBps > 0 ? DocumentFormatter::rate($line->taxRateBps) : null,
-            'total' => DocumentFormatter::money($line->totalMinor, $currency),
+            'total' => DocumentFormatter::money($line->grossMinor, $currency),
         ], $this->totals->lines);
 
         return [
             'showUnit' => $this->totals->lines !== [] && array_filter($this->totals->lines, fn (DocumentTotalsLine $line): bool => $line->unit !== null) !== [],
-            'showDiscount' => array_filter($rows, fn (array $row): bool => $row['discount'] !== null) !== [],
-            'showTax' => array_filter($rows, fn (array $row): bool => $row['tax'] !== null) !== [],
+            'showDiscount' => false,
+            'showTax' => false,
             'rows' => $rows,
         ];
     }

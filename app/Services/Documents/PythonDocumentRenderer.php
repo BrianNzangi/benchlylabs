@@ -33,10 +33,21 @@ final class PythonDocumentRenderer implements DocumentRenderer
         $manifestPath = $workDirectory.DIRECTORY_SEPARATOR.'manifest.json';
         $startedAt = hrtime(true);
 
+        $modelData = $model->toArray();
+        $fontFamily = is_string($modelData['fontFamily'] ?? null) ? $modelData['fontFamily'] : 'dejavu';
+        $fonts = (array) config('documents.generation.fonts', []);
+        $font = $fonts[$fontFamily] ?? null;
+        $regularFont = is_array($font) && is_string($font['regular'] ?? null)
+            ? $font['regular']
+            : (string) config('documents.generation.font.regular');
+        $boldFont = is_array($font) && is_string($font['bold'] ?? null)
+            ? $font['bold']
+            : (string) config('documents.generation.font.bold');
+
         try {
             file_put_contents(
                 $documentPath,
-                json_encode($model->toArray(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                json_encode($modelData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             );
         } catch (Throwable $exception) {
             throw new PdfProcessingException('This document could not be rendered. Check the values and try again.', previous: $exception);
@@ -48,8 +59,8 @@ final class PythonDocumentRenderer implements DocumentRenderer
             '--document', $documentPath,
             '--output', $outputPath,
             '--manifest', $manifestPath,
-            '--font-regular', (string) config('documents.generation.font.regular'),
-            '--font-bold', (string) config('documents.generation.font.bold'),
+            '--font-regular', $regularFont,
+            '--font-bold', $boldFont,
             '--max-pages', (string) config('documents.generation.max_pages'),
             '--max-logo-pixels', (string) config('documents.generation.max_logo_pixels'),
             '--logo-max-width', (string) config('documents.generation.logo_max_width_points'),

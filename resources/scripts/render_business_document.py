@@ -189,6 +189,8 @@ class Renderer:
         self.muted = color(template.get("mutedColor"))
         self.rule_color = color(template.get("ruleColor"))
         self.show_page_numbers = bool(template.get("showPageNumbers", True))
+        self.template_id = str(template.get("id", ""))
+        self.is_signature = self.template_id == "standard"
 
         if self.margins["left"] + self.margins["right"] > self.page_width - 150:
             raise ModelError("Invalid margins")
@@ -368,7 +370,87 @@ class Renderer:
 
     # ---------------------------------------------------------------- header
 
+    def _signature_header(self) -> None:
+        top = self.page_height - self.margins["top"]
+        left = self.content_left
+        right = self.content_right
+        width = self.content_width
+        right_width = min(214.0, width * 0.36)
+        right_left = right - right_width
+        left_width = max(120.0, right_left - left - 30.0)
+        small = self.type["small"]
+        body = self.type["body"]
+        ops_start = len(self.page["ops"])
+
+        if self.logo is not None:
+            logo_width = self.logo["width"]
+            logo_height = self.logo["height"]
+            self.page["ops"].append(("image", left, top - logo_height, logo_width, logo_height))
+            recipient_top = top - logo_height - 58
+        else:
+            name_size = self.type["heading"] + 4
+            self._op_text(
+                self.fonts.truncate(self.business["name"], name_size, left_width, bold=True),
+                left, top - name_size * LINE_ASCENT, name_size, True, self.accent,
+            )
+            recipient_top = top - name_size * LINE_HEIGHT - 32
+
+        recipient_top = max(recipient_top, top - 148)
+        label = (self.customer["label"] or "Customer").upper()
+        self._op_text(label, left, recipient_top - small * LINE_ASCENT, small, True, self.text_color)
+        cursor_left = recipient_top - small * LINE_HEIGHT - 4
+
+        if self.customer["name"]:
+            name_size = body + 2
+            for line in self.fonts.wrap(self.customer["name"], name_size, left_width, bold=True):
+                self._op_text(line, left, cursor_left - name_size * LINE_ASCENT, name_size, True, self.text_color)
+                cursor_left -= name_size * LINE_HEIGHT
+
+        for line in self.customer["lines"]:
+            for wrapped in self.fonts.wrap(line, small, left_width):
+                self._op_text(wrapped, left, cursor_left - small * LINE_ASCENT, small, False, self.muted)
+                cursor_left -= small * LINE_HEIGHT
+
+        right_cursor = top
+        company_name = self.business["name"].strip()
+        if company_name:
+            for line in self.fonts.wrap(company_name.upper(), small, right_width, bold=True):
+                self._aligned(line, small, True, self.text_color, right_left, right, right_cursor, "right")
+                right_cursor -= small * LINE_HEIGHT
+
+        for line in self.business["lines"]:
+            for wrapped in self.fonts.wrap(line, small, right_width):
+                self._aligned(wrapped, small, False, self.muted, right_left, right, right_cursor, "right")
+                right_cursor -= small * LINE_HEIGHT
+
+        right_cursor -= 25
+        title_size = max(18.0, self.type["title"] - 2)
+        self._aligned(self.title.capitalize(), title_size, True, self.text_color, right_left, right, right_cursor, "right")
+        right_cursor -= title_size * LINE_HEIGHT + 4
+
+        number_value = self.document_number.get("value")
+        if isinstance(number_value, str) and number_value != "":
+            self._aligned(self.title + " NO.", small, True, self.muted, right_left, right, right_cursor, "right")
+            right_cursor -= small * LINE_HEIGHT
+            self._aligned(number_value, body + 0.5, True, self.text_color, right_left, right, right_cursor, "right")
+            right_cursor -= (body + 0.5) * LINE_HEIGHT + 6
+
+        for row in self.meta:
+            self._aligned(row["label"].upper(), small, True, self.muted, right_left, right, right_cursor, "right")
+            right_cursor -= small * LINE_HEIGHT
+            self._aligned(row["value"], body, False, self.text_color, right_left, right, right_cursor, "right")
+            right_cursor -= body * LINE_HEIGHT + 4
+
+        header_bottom = max(72.0, min(cursor_left, right_cursor) - 26)
+        self.page["ops"].insert(ops_start, ("rect", 0.0, header_bottom, self.page_width, self.page_height - header_bottom, "#f5f5f7"))
+        self.page["ops"].append(("line", 0.0, header_bottom, self.page_width, header_bottom, self.rule_color, 0.6))
+        self.y = header_bottom - 26
+
     def _header(self, kind: str) -> None:
+        if self.is_signature and kind == "first":
+            self._signature_header()
+            return
+
         top = self.page_height - self.margins["top"]
         right_width = min(220.0, self.content_width * 0.44)
         right_left = self.content_right - right_width
@@ -469,12 +551,15 @@ class Renderer:
 
     def _columns(self) -> list[dict]:
         available = self.content_width
-        keys = [("quantity", 0.09, "Qty"), ("unitPrice", 0.17, "Unit price")]
-        if self.items["showDiscount"]:
-            keys.append(("discount", 0.13, "Discount"))
-        if self.items["showTax"]:
-            keys.append(("tax", 0.09, "Tax"))
-        keys.append(("total", 0.17, "Amount"))
+        if self.is_signature:
+            keys = [("quantity", 0.12, "Qty"), ("unitPrice", 0.17, "Rate"), ("total", 0.17, "Amount")]
+        else:
+            keys = [("quantity", 0.09, "Qty"), ("unitPrice", 0.17, "Unit price")]
+            if self.items["showDiscount"]:
+                keys.append(("discount", 0.13, "Discount"))
+            if self.items["showTax"]:
+                keys.append(("tax", 0.09, "Tax"))
+            keys.append(("total", 0.17, "Amount"))
 
         numeric_width = sum(ratio for _, ratio, _ in keys) * available
         description_width = max(110.0, available - numeric_width)
@@ -491,6 +576,18 @@ class Renderer:
     def _items_header(self) -> None:
         columns = self._columns()
         size = self.type["small"]
+
+        if self.is_signature:
+            self.y -= 2
+            for column in columns:
+                align = "left" if column["key"] == "description" else "right"
+                self._aligned(column["label"].upper(), size, True, self.muted, column["x"], column["x"] + column["width"], self.y, align)
+
+            self.y -= size * LINE_HEIGHT + 8
+            self._rule(self.y)
+            self.y -= 6
+            return
+
         self._rule(self.y)
         self.y -= 4
 
@@ -568,8 +665,42 @@ class Renderer:
     def _totals_block(self) -> None:
         rows = self.totals["rows"]
         balance = self.totals["balanceRows"]
-        width = min(260.0, self.content_width)
+        width = min(232.0 if self.is_signature else 260.0, self.content_width)
         left = self.content_right - width
+
+        if self.is_signature:
+            height = len(rows) * (self._line_height(self.type["body"]) + 2) + len(balance) * self._line_height(self.type["body"]) + 24
+            self._ensure(height)
+            for row in rows:
+                if row["emphasis"]:
+                    self._rule(self.y + 4)
+                    self.y -= 6
+                    size = self.type["body"] + 4
+                    fill = self.accent
+                    label = row["label"].upper()
+                    bold = True
+                else:
+                    size = max(7.5, self.type["body"] - 0.5)
+                    fill = self.muted
+                    label = row["label"]
+                    bold = False
+
+                self._aligned(label, size, bold, fill, left, left + width - 90, self.y, "left")
+                self._aligned(row["value"], size, bold, fill, left, left + width, self.y, "right")
+                self.y -= max(size * LINE_HEIGHT, self.type["body"] * LINE_HEIGHT) + 2
+
+            if balance:
+                self.y -= 8
+                for row in balance:
+                    bold = row["emphasis"]
+                    fill = self.accent if bold else self.muted
+                    size = self.type["body"] + (1 if bold else 0)
+                    self._aligned(row["label"], size, bold, fill, left, left + width - 90, self.y, "left")
+                    self._aligned(row["value"], size, bold, fill, left, left + width, self.y, "right")
+                    self.y -= self._line_height(self.type["body"])
+
+            self.y -= 14
+            return
 
         height = len(rows) * self._line_height(self.type["body"]) + 10
         if balance:
@@ -657,7 +788,8 @@ class Renderer:
 
     def render(self) -> None:
         self._new_page("first")
-        self._parties()
+        if not self.is_signature:
+            self._parties()
         self._items_table()
         self._totals_block()
         self._sections_block()
@@ -761,11 +893,13 @@ def build(arguments: argparse.Namespace) -> dict:
         pdf = pikepdf.new()
         resources = pikepdf.Dictionary()
 
+        regular_name = re.sub(r"[^A-Za-z0-9]", "", Path(arguments.font_regular).stem) or "DocumentFont"
+        bold_name = re.sub(r"[^A-Za-z0-9]", "", Path(arguments.font_bold).stem) or f"{regular_name}Bold"
         font_objects = pikepdf.Dictionary()
         if used["regular"]:
-            font_objects[pikepdf.Name("/F1")] = embed_face(pdf, fonts.faces["regular"], "DejaVuSans", used["regular"])
+            font_objects[pikepdf.Name("/F1")] = embed_face(pdf, fonts.faces["regular"], regular_name, used["regular"])
         if used["bold"]:
-            font_objects[pikepdf.Name("/F2")] = embed_face(pdf, fonts.faces["bold"], "DejaVuSans-Bold", used["bold"])
+            font_objects[pikepdf.Name("/F2")] = embed_face(pdf, fonts.faces["bold"], bold_name, used["bold"])
 
         resources["/Font"] = pdf.make_indirect(font_objects)
 
@@ -790,6 +924,11 @@ def build(arguments: argparse.Namespace) -> dict:
                     commands.append(
                         f"q {color_operator(stroke, stroke=True)} {pdf_number(width)} w "
                         f"{pdf_number(x1)} {pdf_number(y1)} m {pdf_number(x2)} {pdf_number(y2)} l S Q\n".encode("ascii")
+                    )
+                elif op[0] == "rect":
+                    _, x, y, width, height, fill = op
+                    commands.append(
+                        f"q {color_operator(fill)} {pdf_number(x)} {pdf_number(y)} {pdf_number(width)} {pdf_number(height)} re f Q\n".encode("ascii")
                     )
                 elif op[0] == "image":
                     _, x, y, width, height = op

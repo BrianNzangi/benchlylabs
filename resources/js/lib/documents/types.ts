@@ -61,6 +61,7 @@ export type BusinessDocument = {
     paperSize: PaperSize;
     pricesIncludeTax: boolean;
     accentColor?: string | null;
+    fontFamily?: string | null;
     business: Party;
     customer: Party;
     meta: DocumentMeta;

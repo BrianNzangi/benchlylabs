@@ -46,6 +46,7 @@ export function createDocument(type: DocumentType = 'invoice', currency: Currenc
         paperSize: 'a4',
         pricesIncludeTax: false,
         accentColor: null,
+        fontFamily: 'inter',
         business: createParty(),
         customer: createParty(),
         meta: {
