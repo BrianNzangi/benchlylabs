@@ -19,12 +19,13 @@ final readonly class SplitPdf
     public function __construct(private ToolOperationManager $operations, private PdfProcessor $processor, private PdfOutputValidator $validator) {}
 
     /** @param list<array{from: int, to: int}> $ranges @param list<list<int>> $parts */
-    public function handle(string $operationId, string $capability, string $mode, ?string $selection, array $ranges, array $parts = [], string $outputName = 'split'): SplitPdfResult
+    public function handle(string $operationId, string $capability, string $mode, ?string $selection, array $ranges, array $parts = [], ?string $outputName = null): SplitPdfResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
         $pageCount = (int) ($metadata['page_count'] ?? 0);
-        $definitions = $this->definitions($mode, $selection, $ranges, $parts, $pageCount, $outputName);
+        $base = pathinfo($this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf'), PATHINFO_FILENAME);
+        $definitions = $this->definitions($mode, $selection, $ranges, $parts, $pageCount, $base);
         $operation = $this->operations->authorizeProcessing($operationId, $capability);
 
         try {
@@ -41,7 +42,7 @@ final readonly class SplitPdf
             }
 
             if (count($outputs) > 1) {
-                $zipName = $mode === 'parts' ? pathinfo($this->operations->safeDownloadName($outputName), PATHINFO_FILENAME).'.zip' : 'split-pdf.zip';
+                $zipName = $base.'.zip';
                 $outputs = ['all' => $this->createZip($operation, $outputs, $zipName), ...$outputs];
             }
             $token = $this->operations->completeOutputs($operation, $outputs);
@@ -62,7 +63,7 @@ final readonly class SplitPdf
     }
 
     /** @param list<array{from: int, to: int}> $ranges @param list<list<int>> $parts @return list<array{pages: list<int>, name: string}> */
-    private function definitions(string $mode, ?string $selection, array $ranges, array $parts, int $pageCount, string $outputName = 'split'): array
+    private function definitions(string $mode, ?string $selection, array $ranges, array $parts, int $pageCount, string $base): array
     {
         if ($mode === 'parts') {
             $partList = array_values($parts);
@@ -70,7 +71,6 @@ final readonly class SplitPdf
                 throw new PdfProcessingException('Enter at least one valid part.');
             }
 
-            $base = pathinfo($this->operations->safeDownloadName($outputName), PATHINFO_FILENAME);
             $multiple = count($partList) > 1;
             $seen = [];
             $definitions = [];
@@ -102,27 +102,29 @@ final readonly class SplitPdf
         if ($mode === 'extract') {
             $pages = PdfPageSelection::parse($selection ?? '', $pageCount)->pages;
 
-            return [['pages' => $pages, 'name' => 'extracted-pages.pdf']];
+            return [['pages' => $pages, 'name' => "{$base}.pdf"]];
         }
         if ($mode === 'every') {
             if ($pageCount > config('pdf.split.max_outputs')) {
                 throw new PdfProcessingException("This PDF has {$pageCount} pages. Splitting every page is limited to ".config('pdf.split.max_outputs').' output files.');
             }
 
-            return array_map(fn (int $page): array => ['pages' => [$page], 'name' => "page-{$page}.pdf"], range(1, $pageCount));
+            return array_map(fn (int $page): array => ['pages' => [$page], 'name' => "{$base}-page-{$page}.pdf"], range(1, $pageCount));
         }
         if ($mode !== 'ranges' || $ranges === [] || count($ranges) > config('pdf.split.max_outputs')) {
             throw new PdfProcessingException('Enter at least one valid range.');
         }
 
-        return array_map(function (array $range) use ($pageCount): array {
+        $multiple = count($ranges) > 1;
+
+        return array_map(function (array $range) use ($pageCount, $base, $multiple): array {
             $from = (int) $range['from'];
             $to = (int) $range['to'];
             if ($from < 1 || $to < $from || $to > $pageCount) {
                 throw new PdfProcessingException("The range {$from}-{$to} is invalid.");
             }
 
-            return ['pages' => range($from, $to), 'name' => "pages-{$from}-{$to}.pdf"];
+            return ['pages' => range($from, $to), 'name' => $multiple ? "{$base}-pages-{$from}-{$to}.pdf" : "{$base}.pdf"];
         }, $ranges);
     }
 

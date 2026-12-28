@@ -16,6 +16,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
@@ -122,7 +123,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
         operation: initialInspection?.operation ?? '',
         capability: initialInspection?.capability ?? '',
         mode: 'extract',
-        output_name: 'split',
+        output_name: '',
         selection: initialPages[0] ? serializePages(initialPages[0]) : '',
         ranges: [{from: 1, to: initialInspection?.pageCount ?? 1}],
         parts: initialPages,
@@ -162,7 +163,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
                 ...data,
                 operation: value.operation,
                 capability: value.capability,
-                output_name: data.output_name || 'split',
+                output_name: data.output_name || fileStem(value.filename),
             }));
 
             return;
@@ -172,7 +173,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
             operation: value.operation,
             capability: value.capability,
             mode: 'extract',
-            output_name: data.output_name || 'split',
+            output_name: data.output_name || fileStem(value.filename),
             selection: serializePages(allPages[0]),
             ranges: [{from: 1, to: value.pageCount}],
             parts: allPages,
@@ -227,6 +228,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         setSelectedPages([]);
         setUndoStack([]);
@@ -274,7 +276,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
         setResult(null);
         setProgressOpen(true);
         setStage('processing');
-        process.transform(data => ({...data, mode: 'parts', parts, output_name: data.output_name?.trim() || 'split'}));
+        process.transform(data => ({...data, mode: 'parts', parts, output_name: data.output_name?.trim() || ''}));
         process.post('/pdf/split/process', {
             preserveScroll: true,
             onSuccess: page => {
@@ -312,7 +314,9 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
     };
     const reset = () => {
         upload.reset();
+        upload.setData('file', null);
         process.reset();
+        process.setData({operation: '', capability: '', mode: 'extract', output_name: '', selection: '', ranges: [{from: 1, to: 1}], parts: []});
         upload.clearErrors();
         process.clearErrors();
         setInspection(null);
@@ -574,10 +578,10 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
                 <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                     <input
                         id="split-output-name"
-                        value={process.data.output_name ?? 'split'}
+                        value={process.data.output_name ?? ''}
                         onChange={event => process.setData('output_name', event.target.value)}
                         maxLength={100}
-                        placeholder="split"
+                        placeholder={fileStem(inspection?.filename)}
                         className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
                     />
                     <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>

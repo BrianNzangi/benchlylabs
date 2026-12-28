@@ -17,6 +17,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {claimFileHandoff} from '@/lib/file-router';
 import type {AdConfig, Seo, Tool, WordToPdfInspection, WordToPdfLimits, WordToPdfResult} from '@/types';
@@ -51,7 +52,7 @@ function LimitsInfo({limits}: {limits: WordToPdfLimits}) {
 
 export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{files: File[]}>({files: []});
-    const process = useForm<FromWordProcess>({operation: '', capability: '', output_name: 'converted'});
+    const process = useForm<FromWordProcess>({operation: '', capability: '', output_name: ''});
     const [inspection, setInspection] = useState<WordToPdfInspection | null>(flash?.wordToPdfInspection ?? null);
     const [result, setResult] = useState<WordToPdfResult | null>(flash?.wordToPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -80,7 +81,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}:
             process.setData({
                 operation: snapshot.process?.operation ?? '',
                 capability: snapshot.process?.capability ?? '',
-                output_name: snapshot.process?.output_name ?? 'converted',
+                output_name: snapshot.process?.output_name || fileStem(snapshot.inspection?.filename ?? snapshot.files[0]?.name, ''),
             });
             setInspection(snapshot.inspection?.files ? snapshot.inspection : null);
             setResult(snapshot.result?.files ? snapshot.result : null);
@@ -96,7 +97,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}:
         }
         setInspection(value);
         setNoticeDismissed(false);
-        process.setData(data => ({...data, operation: value.operation, capability: value.capability, output_name: data.output_name || 'converted'}));
+        process.setData(data => ({...data, operation: value.operation, capability: value.capability, output_name: data.output_name || fileStem(value.filename)}));
     }, [flash?.wordToPdfInspection]);
     useEffect(() => { const value = flash?.wordToPdfResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.wordToPdfResult]);
 
@@ -186,6 +187,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}:
             return;
         }
         process.reset();
+        process.setData('output_name', '');
         upload.clearErrors();
         upload.setData('files', incoming);
         setSourceFormat(format);
@@ -245,10 +247,11 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}:
     const reset = () => {
         upload.reset();
         process.reset();
+        process.setData('output_name', '');
         upload.clearErrors();
         process.clearErrors();
         upload.setData('files', []);
-        process.setData({operation: '', capability: '', output_name: 'converted'});
+        process.setData({operation: '', capability: '', output_name: ''});
         setInspection(null);
         setResult(null);
         setErrors([]);
@@ -374,10 +377,10 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}:
             <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                 <input
                     id="from-word-output-name"
-                    value={process.data.output_name ?? 'converted'}
+                    value={process.data.output_name ?? ''}
                     onChange={event => process.setData('output_name', event.target.value)}
                     maxLength={100}
-                    placeholder="converted"
+                    placeholder={fileStem(inspection?.filename ?? files[0]?.name)}
                     className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
                 />
                 <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>

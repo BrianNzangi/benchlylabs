@@ -23,7 +23,7 @@ final readonly class ConvertJpgToPdf
     ) {}
 
     /** @param list<string> $order */
-    public function handle(string $operationId, string $capability, array $order, string $pageSize, string $orientation): ConvertJpgToPdfResult
+    public function handle(string $operationId, string $capability, array $order, string $pageSize, string $orientation, ?string $outputName = null): ConvertJpgToPdfResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
@@ -62,12 +62,13 @@ final readonly class ConvertJpgToPdf
                 throw new PageCountMismatchException;
             }
 
-            $token = $this->operations->complete($operation, 'images-to-pdf.pdf');
+            $downloadName = $this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf');
+            $token = $this->operations->complete($operation, $downloadName);
 
             return new ConvertJpgToPdfResult(
                 true,
                 route('tools.download', [$operation->id, $token]),
-                'images-to-pdf.pdf',
+                $downloadName,
                 Storage::disk('tools')->size($operation->outputPath()),
                 $output->pageCount,
                 (string) $metadata['expires_at'],

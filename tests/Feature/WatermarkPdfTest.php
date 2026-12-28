@@ -82,7 +82,7 @@ it('watermarks only non-contiguous selected pages and downloads watermarked.pdf 
     expect($result->success)->toBeTrue()
         ->and($result->pageCount)->toBe(4)
         ->and($result->watermarkedPageCount)->toBe(2)
-        ->and($result->filename)->toBe('watermarked.pdf');
+        ->and($result->filename)->toBe('mixed.pdf');
     $metadata = $manager->metadata($operation);
     $path = Storage::disk('tools')->path($operation->outputPath($metadata['outputs']['result-1']['path']));
     $text = app(PdfTextAnalyzer::class);
@@ -91,7 +91,7 @@ it('watermarks only non-contiguous selected pages and downloads watermarked.pdf 
         ->and($text->extractPage($path, 3))->not->toContain('CONFIDENTIAL')
         ->and($text->extractPage($path, 4))->toContain('CONFIDENTIAL')->toContain('DELTA');
     $this->get($result->downloadUrl)
-        ->assertDownload('watermarked.pdf')
+        ->assertDownload('mixed.pdf')
         ->assertHeader('content-type', 'application/pdf')
         ->assertHeader('cache-control', 'no-store, private')
         ->assertHeader('x-content-type-options', 'nosniff');

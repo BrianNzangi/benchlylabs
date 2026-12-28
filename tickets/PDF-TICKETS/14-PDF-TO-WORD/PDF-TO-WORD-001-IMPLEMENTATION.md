@@ -211,3 +211,11 @@ Verification on 2026-12-27:
 - Tooltip breakdown: `Pages: Max 25 per file (50 total)`, `OCR: Max 10 pages`, `Size: Max 20 MB per file (50 MB total)`.
 - Extended shared `FileDropZone` and `ToolSingleFileStage` with optional `notesExtra` slot so the compact limits trigger renders inside the shared notes row without changing other tools.
 - Updated source-contract tests; build, `tsc`, and focused tests passed (30 tests, 587 assertions).
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

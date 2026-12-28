@@ -176,6 +176,19 @@ it('renders uploaded single-file PDF tools as an actionable file table', functio
         ->and($read('ocr'))->toContain("label: 'Mixed · OCR'", "label: 'Scanned · OCR'", "label: 'Searchable text'");
 });
 
+it('provides an output file name control on every PDF tool page', function () use ($read) {
+    $tools = ['compress', 'create', 'delete-pages', 'extract-pages', 'from-jpg', 'from-word', 'merge', 'ocr', 'page-numbers', 'protect', 'rotate', 'split', 'to-jpg', 'to-word', 'unlock', 'watermark'];
+
+    foreach ($tools as $slug) {
+        $source = $read($slug);
+        expect($source)->toContain('Output file name');
+
+        if ($slug !== 'create') {
+            expect($source)->toContain('output_name');
+        }
+    }
+});
+
 it('migrates JPG to PDF with sidebar sorting, previews and object URL cleanup', function () use ($read) {
     $source = $read('from-jpg');
     $grid = file_get_contents(resource_path('js/components/tools/pdf/jpg-image-grid.tsx'));

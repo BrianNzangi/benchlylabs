@@ -17,6 +17,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
 import type {AdConfig, MergeLimits, MergeResult, Seo, Tool} from '@/types';
@@ -38,7 +39,7 @@ const zoomWidths = [148, 188, 236, 296, 368, 456] as const;
 const maxZoom = zoomWidths.length - 1;
 
 export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Props) {
-    const form = useForm<MergeProcess>({files: [], output_name: 'merged'});
+    const form = useForm<MergeProcess>({files: [], output_name: ''});
     const [clientError, setClientError] = useState('');
     const [serverErrors, setServerErrors] = useState<string[]>([]);
     const [result, setResult] = useState<MergeResult | null>(flash?.mergeResult ?? null);
@@ -66,7 +67,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Pro
         snapshot: files.length > 0 || result ? {files, view, sortMode, result, outputName: form.data.output_name, zoomLevel} : null,
         restore: snapshot => {
             form.setData('files', snapshot.files);
-            form.setData('output_name', snapshot.outputName ?? 'merged');
+            form.setData('output_name', snapshot.outputName || fileStem(snapshot.files[0]?.name, ''));
             setView(snapshot.view);
             setSortMode(snapshot.sortMode);
             setZoomLevel(snapshot.zoomLevel ?? 0);
@@ -103,6 +104,9 @@ export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Pro
         if (incoming.some(file => file.size > limits.maxFileSizeBytes)) return setClientError(`Each PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`);
         if (next.length > limits.maxFiles) return setClientError(`You can merge up to ${limits.maxFiles} PDFs at once.`);
         if (next.reduce((sum, file) => sum + file.size, 0) > limits.maxOperationSizeBytes) return setClientError(`The combined size must not exceed ${formatFileSize(limits.maxOperationSizeBytes)}.`);
+        if (form.data.output_name.trim() === '' || form.data.output_name === 'merged') {
+            form.setData('output_name', fileStem(next[0]?.name, 'merged'));
+        }
         commitFiles(next, `${incoming.length} ${incoming.length === 1 ? 'file' : 'files'} added to the merge order.`);
     };
     const move = (from: number, to: number) => {
@@ -206,7 +210,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Pro
         track('tool_started', {tool: 'pdf_merge', file_count: String(files.length)});
         form.post('/pdf/merge', {forceFormData: true, preserveScroll: true, onStart: () => setStage('uploading'), onProgress: progress => { if ((progress?.percentage ?? 0) >= 100) setStage('merging'); }, onSuccess: page => { const value = (page.props.flash as {mergeResult?: MergeResult})?.mergeResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_merge', file_count: String(value.pageCount), page_count: String(value.pageCount)}); } else { setServerErrors(['The server completed the request but did not return a merged PDF. Please try again.']); } }, onError: errors => { const messages = Object.values(errors).filter((message): message is string => typeof message === 'string'); setServerErrors(messages.length ? Array.from(new Set(messages)) : ['We could not merge these PDFs. Please try again.']); track('tool_failed', {tool: 'pdf_merge', failure_category: 'validation_or_processing'}); }, onFinish: () => setStage('idle')});
     };
-    const reset = () => { form.reset(); form.setData('files', []); form.clearErrors(); clearFeedback(); setResult(null); setStage('idle'); setProgressOpen(false); setView('files'); setSortMode(''); setSelectedIndices([]); setZoomLevel(0); setUndoStack([]); setRedoStack([]); setSortOpen(false); setAnnouncement(''); window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-merge-upload]')?.focus()); };
+    const reset = () => { form.reset(); form.setData({files: [], output_name: ''}); form.clearErrors(); clearFeedback(); setResult(null); setStage('idle'); setProgressOpen(false); setView('files'); setSortMode(''); setSelectedIndices([]); setZoomLevel(0); setUndoStack([]); setRedoStack([]); setSortOpen(false); setAnnouncement(''); window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-merge-upload]')?.focus()); };
     const closeProgress = () => {
         if (form.processing) {
             router.cancelAll();
@@ -291,7 +295,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Pro
                         value={form.data.output_name}
                         onChange={event => form.setData('output_name', event.target.value)}
                         maxLength={100}
-                        placeholder="merged"
+                        placeholder={fileStem(files[0]?.name, 'merged')}
                         className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
                     />
                     <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>

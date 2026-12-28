@@ -18,7 +18,15 @@ final class ProtectPdfRequest extends FormRequest
             'capability' => ['required', 'string', 'size:64', 'regex:/\A[A-Za-z0-9]+\z/'],
             'password' => ['required', 'string', 'min:8', 'max:128', 'not_regex:/[\x00\r\n]/', 'same:password_confirmation'],
             'password_confirmation' => ['required', 'string'],
+            'output_name' => ['nullable', 'string', 'max:100'],
         ];
+    }
+
+    public function outputName(): ?string
+    {
+        $name = trim((string) $this->string('output_name'));
+
+        return $name !== '' ? $name : null;
     }
 
     public function messages(): array

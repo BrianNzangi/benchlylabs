@@ -38,7 +38,7 @@ final readonly class ConvertPdfToWord
         if (! in_array($outputFormat, ['docx', 'doc'], true)) {
             throw new PdfProcessingException('Choose a valid Word output format.');
         }
-        $requestedBase = $this->requestedBaseName($outputName);
+        $requestedBase = $this->requestedBaseName($outputName ?? $this->operations->sourceNameFromMetadata($metadata));
 
         $anyOcr = in_array(true, array_map(static fn (array $file): bool => (bool) ($file['ocrRequired'] ?? ($file['documentType'] ?? '') !== 'native'), $files), true);
         if ($anyOcr && (! is_string($language) || ! array_key_exists($language, config('pdf.ocr.languages')))) {
@@ -229,7 +229,7 @@ final readonly class ConvertPdfToWord
     private function outputName(string $originalName, string $format, int $position, bool $multiple, array &$used, ?string $requestedBase = null): string
     {
         if (! $multiple) {
-            return ($requestedBase ?? 'converted').'.'.$format;
+            return ($requestedBase ?? Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'document').'.'.$format;
         }
         if ($requestedBase !== null) {
             $base = $requestedBase;

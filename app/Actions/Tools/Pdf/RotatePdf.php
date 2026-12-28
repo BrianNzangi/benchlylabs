@@ -68,7 +68,7 @@ final readonly class RotatePdf
                 $disk->delete($operation->outputPath($temp));
             }
 
-            $downloadName = $this->operations->safeDownloadName($outputName ?? 'rotated');
+            $downloadName = $this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf');
             $token = $this->operations->complete($operation, $downloadName);
             $metadata = $this->operations->metadata($operation);
 

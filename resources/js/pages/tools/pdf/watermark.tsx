@@ -18,6 +18,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import type {AdConfig, Seo, Tool, WatermarkInspection, WatermarkLimits, WatermarkResult} from '@/types';
@@ -59,7 +60,7 @@ const serializePages = (pages: number[]): string => {
 
 export default function Watermark({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<WatermarkProcess>({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25, output_name: 'watermarked'});
+    const process = useForm<WatermarkProcess>({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25, output_name: ''});
     const [inspection, setInspection] = useState<WatermarkInspection | null>(flash?.watermarkInspection ?? null);
     const [result, setResult] = useState<WatermarkResult | null>(flash?.watermarkResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -89,7 +90,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, flash}:
         if (value) {
             setInspection(value);
             setSelectionHintDismissed(false);
-            process.setData(data => ({...data, operation: value.operation, capability: value.capability, scope: data.scope ?? 'all', selection: data.selection ?? '', output_name: data.output_name || 'watermarked'}));
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, scope: data.scope ?? 'all', selection: data.selection ?? '', output_name: data.output_name || fileStem(value.filename)}));
         }
     }, [flash?.watermarkInspection]);
     useEffect(() => { const value = flash?.watermarkResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.watermarkResult]);
@@ -107,6 +108,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, flash}:
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         setSelectionHintDismissed(false);
         resetEditor();
@@ -178,7 +180,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, flash}:
         upload.clearErrors();
         process.clearErrors();
         upload.setData('file', null);
-        process.setData({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25, output_name: 'watermarked'});
+        process.setData({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25, output_name: ''});
         setInspection(null);
         setResult(null);
         setErrors([]);
@@ -323,10 +325,10 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, flash}:
                 <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                     <input
                         id="watermark-output-name"
-                        value={process.data.output_name ?? 'watermarked'}
+                        value={process.data.output_name ?? ''}
                         onChange={event => process.setData('output_name', event.target.value)}
                         maxLength={100}
-                        placeholder="watermarked"
+                        placeholder={fileStem(inspection?.filename)}
                         className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
                     />
                     <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>

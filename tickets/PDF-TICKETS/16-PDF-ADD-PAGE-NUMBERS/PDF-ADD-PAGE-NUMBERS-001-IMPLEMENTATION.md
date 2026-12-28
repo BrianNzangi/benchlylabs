@@ -124,3 +124,11 @@ Verification on 2026-12-27:
 - Replaced the Number format tile grid with a `ToolSelectField` dropdown (`1`, `Page 1`, `1 of N`, `Page 1 of N`).
 - Build, `tsc --noEmit`, and 23 focused tests (573 assertions) passed.
 - Removed duplicate visible field labels under `POSITION` and `NUMBER FORMAT` using `hideLabel`; each section now shows one heading and one dropdown value.
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

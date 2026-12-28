@@ -33,7 +33,7 @@ final readonly class ConvertWordToPdf
         if ($files === [] || count($files) > config('documents.word_to_pdf.max_files')) {
             throw new PdfProcessingException('The Word document inspection result is unavailable.');
         }
-        $requestedBase = $this->requestedBaseName($outputName);
+        $requestedBase = $this->requestedBaseName($outputName ?? $this->operations->sourceNameFromMetadata($metadata));
         $operation = $this->operations->authorizeProcessing($operationId, $capability);
         $disk = Storage::disk('tools');
         $multiple = count($files) > 1;
@@ -170,7 +170,7 @@ final readonly class ConvertWordToPdf
     private function outputName(string $originalName, int $position, bool $multiple, array &$used, ?string $requestedBase = null): string
     {
         if (! $multiple) {
-            return ($requestedBase ?? 'converted').'.pdf';
+            return ($requestedBase ?? Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'document').'.pdf';
         }
         if ($requestedBase !== null) {
             $base = $requestedBase;

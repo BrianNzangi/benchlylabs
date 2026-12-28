@@ -224,3 +224,11 @@ A local corpus of 73 real-world PDFs contained four files that qpdf read with wa
 ### Known Limitation
 
 Validation failures are not logged with the rejected document name, so the original reported file could not be identified after the fact. The corpus reproduction and `valid.pdf` regression cover the same failure mechanism. No filenames or document content are retained in analytics or logs.
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

@@ -51,3 +51,11 @@ No new upload or processing configuration was introduced. Existing `TOOLS_MAX_UP
 ## Scope notes
 
 No thumbnails, PDF.js, graphical page editing, page rotation, extraction mode, compression, OCR, annotations, authentication, database persistence, queues, Redis, R2, or additional PDF engine was introduced. Automated browser-control surfaces were unavailable, so final interactive desktop/mobile visual verification remains a manual check at `/pdf/delete-pages`.
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

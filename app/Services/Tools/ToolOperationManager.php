@@ -377,10 +377,45 @@ final class ToolOperationManager
 
     public function safeDownloadName(string $name): string
     {
-        $base = pathinfo(str_replace(["\r", "\n", '\\', '/'], '', $name), PATHINFO_FILENAME);
+        return $this->safeOutputFileName($name, 'pdf');
+    }
+
+    public function safeOutputFileName(?string $name, string $extension): string
+    {
+        $extension = strtolower(ltrim($extension, '.'));
+        if (! in_array($extension, ['pdf', 'doc', 'docx', 'jpg', 'zip'], true)) {
+            throw new InvalidArgumentException('Unsupported output file extension.');
+        }
+
+        $raw = str_replace(["\r", "\n", '\\', '/'], '', (string) $name);
+        $base = pathinfo($raw, PATHINFO_FILENAME);
         $base = Str::slug($base ?: 'result');
 
-        return Str::limit($base, 100, '').'.pdf';
+        return Str::limit($base, 100, '').'.'.$extension;
+    }
+
+    public function outputFileName(?string $requested, ?string $sourceName, string $extension, string $fallback = 'document'): string
+    {
+        $requested = $requested !== null ? trim($requested) : '';
+        $source = $sourceName !== null ? trim($sourceName) : '';
+
+        return $this->safeOutputFileName($requested !== '' ? $requested : ($source !== '' ? $source : $fallback), $extension);
+    }
+
+    public function sourceNameFromMetadata(array $metadata): string
+    {
+        $source = $metadata['source_name'] ?? null;
+        if (is_string($source) && $source !== '') {
+            return $source;
+        }
+        foreach (['images', 'pdf_to_word_files', 'word_to_pdf_files'] as $key) {
+            $first = $metadata[$key][0]['name'] ?? null;
+            if (is_string($first) && $first !== '') {
+                return $first;
+            }
+        }
+
+        return 'document';
     }
 
     /** @param array<string, mixed> $metadata */

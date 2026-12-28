@@ -94,7 +94,7 @@ it('converts and securely downloads a real searchable PDF', function () {
         ->and($result['pageCount'])->toBeGreaterThanOrEqual(3)
         ->and($result['fileSize'])->toBeGreaterThan(1000);
     $this->get($result['downloadUrl'])
-        ->assertDownload('converted.pdf')
+        ->assertDownload('word-to-pdf-complex.pdf')
         ->assertHeader('content-type', 'application/pdf')
         ->assertHeader('cache-control', 'no-store, private')
         ->assertHeader('x-content-type-options', 'nosniff');

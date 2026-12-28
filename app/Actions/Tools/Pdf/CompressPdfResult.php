@@ -20,6 +20,7 @@ final readonly class CompressPdfResult implements JsonSerializable
         public string $compressionLevel,
         public int $durationMilliseconds,
         public string $expiresAt,
+        public ?string $filename = null,
     ) {}
 
     public function jsonSerialize(): array

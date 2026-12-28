@@ -6,6 +6,7 @@ import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileDropZone, type FileDropNote} from '@/components/tools/file-drop-zone';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {JpgImageGrid, type JpgGridItem} from '@/components/tools/pdf/jpg-image-grid';
+import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
@@ -15,6 +16,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
 import type {FileActionManifest} from '@/lib/file-router';
@@ -24,7 +26,7 @@ type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits:
 type PageSize = 'fit' | 'a4' | 'letter';
 type Orientation = 'auto' | 'portrait' | 'landscape';
 type SortValue = 'name-asc' | 'name-desc' | 'size-asc' | 'size-desc';
-type JpgProcess = {operation: string; capability: string; order: string[]; page_size: PageSize; orientation: Orientation};
+type JpgProcess = {operation: string; capability: string; order: string[]; page_size: PageSize; orientation: Orientation; output_name: string};
 const toolId = 'jpg-to-pdf';
 const sortOptions: {value: SortValue; label: string}[] = [
     {value: 'name-asc', label: 'Name (A–Z)'},
@@ -67,7 +69,7 @@ function JpgLimitsInfo({limits}: {limits: JpgToPdfLimits}) {
 
 export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
     const upload = useForm<{files: File[]}>({files: []});
-    const process = useForm<JpgProcess>({operation: '', capability: '', order: [], page_size: 'fit', orientation: 'auto'});
+    const process = useForm<JpgProcess>({operation: '', capability: '', order: [], page_size: 'fit', orientation: 'auto', output_name: ''});
     const [inspection, setInspection] = useState<JpgToPdfInspection | null>(flash?.jpgToPdfInspection ?? null);
     const [result, setResult] = useState<JpgToPdfResult | null>(flash?.jpgToPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -120,7 +122,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
         objectUrls.current.clear();
     }, []);
     useEffect(() => track('tool_viewed', {tool: 'jpg_to_pdf'}), []);
-    useEffect(() => { if (flash?.jpgToPdfInspection) { const value = flash.jpgToPdfInspection; setInspection(value); process.setData({operation: value.operation, capability: value.capability, order: value.images.map(image => image.id), page_size: 'fit', orientation: 'auto'}); } }, [flash?.jpgToPdfInspection]);
+    useEffect(() => { const value = flash?.jpgToPdfInspection; if (value) { setInspection(value); process.setData(data => ({...data, operation: value.operation, capability: value.capability, order: value.images.map(image => image.id), page_size: 'fit', orientation: 'auto', output_name: data.output_name || fileStem(value.images[0]?.name, 'images')})); } }, [flash?.jpgToPdfInspection]);
     useEffect(() => { const value = flash?.jpgToPdfResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.jpgToPdfResult]);
 
     const clearErrors = () => { setErrors([]); upload.clearErrors(); process.clearErrors(); };
@@ -140,7 +142,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const moveImages = (from: number, to: number) => { if (!inspection || from === to || from < 0 || to < 0) return; const images = [...inspection.images]; const [item] = images.splice(from, 1); images.splice(to, 0, item); setInspection({...inspection, images}); process.setData('order', images.map(image => image.id)); setSortMode(''); };
     const inspect = (event: FormEvent) => { event.preventDefault(); clearErrors(); setProgressOpen(true); setStage('uploading'); track('tool_started', {tool: 'jpg_to_pdf', image_count: String(files.length)}); upload.post('/pdf/from-jpg/inspect', {forceFormData: true, preserveScroll: true, onStart: () => setStage('uploading'), onSuccess: () => setProgressOpen(false), onError: value => { setErrors(Array.from(new Set(Object.values(value).filter((item): item is string => typeof item === 'string')))); track('tool_failed', {tool: 'jpg_to_pdf'}); }, onFinish: () => setStage('idle')}); };
     const convert = (event: FormEvent) => { event.preventDefault(); clearErrors(); setProgressOpen(true); setStage('processing'); process.post('/pdf/from-jpg/process', {preserveScroll: true, onStart: () => setStage('processing'), onSuccess: page => { const value = (page.props.flash as {jpgToPdfResult?: JpgToPdfResult})?.jpgToPdfResult; if (value) { setResult(value); track('tool_completed', {tool: 'jpg_to_pdf', image_count: String(value.pageCount), page_size: process.data.page_size, orientation: process.data.page_size === 'fit' ? 'auto' : process.data.orientation}); } }, onError: value => { setErrors(Array.from(new Set(Object.values(value).filter((item): item is string => typeof item === 'string')))); track('tool_failed', {tool: 'jpg_to_pdf'}); }, onFinish: () => setStage('idle')}); };
-    const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setStage('idle'); setProgressOpen(false); setSortMode(''); };
+    const reset = () => { upload.reset(); upload.setData('files', []); process.reset(); process.setData({operation: '', capability: '', order: [], page_size: 'fit', orientation: 'auto', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setStage('idle'); setProgressOpen(false); setSortMode(''); };
     const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'jpg_to_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
@@ -180,11 +182,11 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     const submitButton = <button type="submit" form="from-jpg-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(result.fileSize)}`,
-        filename: 'images-to-pdf.pdf',
+        filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download images-to-pdf.pdf',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.images.length} images · ${formatFileSize(inspection.totalSize)}` : `${files.length} images · ${formatFileSize(total)}`;
@@ -236,6 +238,16 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
                 </Select>
             </ToolSidebarSection>
             {inspection && <>
+                <OutputFileNameField
+                    id="from-jpg-output-name"
+                    title="Output file name"
+                    value={process.data.output_name ?? ''}
+                    onChange={value => process.setData('output_name', value)}
+                    extension="pdf"
+                    placeholder={fileStem(inspection.images[0]?.name, 'images')}
+                    help="Name the PDF that downloads."
+                    disabled={process.processing}
+                />
                 <ToolSidebarSection title="Page size" description="Choose how each image sits on its PDF page.">
                     <ToolOptionCards label="Page size" name="page-size" value={process.data.page_size} onChange={value => process.setData('page_size', value as PageSize)} options={[{value: 'fit', label: 'Fit to image'}, {value: 'a4', label: 'A4'}, {value: 'letter', label: 'Letter'}]} columns={1} disabled={process.processing} hideLabel/>
                 </ToolSidebarSection>

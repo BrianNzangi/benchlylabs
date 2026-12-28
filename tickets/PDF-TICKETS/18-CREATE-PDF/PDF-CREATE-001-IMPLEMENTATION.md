@@ -619,3 +619,11 @@ Verification on 2026-12-28:
 - `CreatePdfTest` + `CreatePdfDocumentTest` + `RealCreatePdfTest` + `BrandSystemTest`: 44 tests, 395 assertions passed.
 - Direct Python render test embedded all three Google font families with extended Latin text and produced a valid PDF (~296 KB).
 - Headless Chrome verified: toolbar Font selector applied `data-font-family="inter"` to selected text; inline header editing accepted `Doc {page} of {pages}` and displayed resolved `Doc 1 of 2` on page 1 and `Doc 2 of 2` on auto/added page 2; sidebar Header & Footer section showed zones, token buttons and different-first-page option; two-page PDF downloaded successfully through the real server pipeline; no console errors.
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

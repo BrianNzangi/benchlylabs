@@ -30,7 +30,7 @@ it('rotates all pages, preserves page count, and returns the secure result shape
     $result = $action->handle($operation->id, $state['capability'], 'all', 'clockwise', null);
 
     expect($result->success)->toBeTrue()
-        ->and($result->filename)->toBe('rotated.pdf')
+        ->and($result->filename)->toBe('source.pdf')
         ->and($result->pageCount)->toBe(4)
         ->and($result->rotatedPageCount)->toBe(4)
         ->and($result->downloadUrl)->toContain('/tools/download/');

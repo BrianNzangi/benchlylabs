@@ -28,7 +28,7 @@ class MergePdf
      * @param  list<UploadedFile>  $files
      * @param  list<PdfInspection>  $inspections
      */
-    public function handle(array $files, array $inspections, string $outputName = 'merged'): MergePdfResult
+    public function handle(array $files, array $inspections, ?string $outputName = null): MergePdfResult
     {
         $this->validateInputs($files, $inspections);
 
@@ -61,7 +61,8 @@ class MergePdf
                 throw new PageCountMismatchException;
             }
 
-            $downloadName = $this->operations->safeDownloadName($outputName);
+            $sourceName = $files[0] instanceof UploadedFile ? $files[0]->getClientOriginalName() : 'merged.pdf';
+            $downloadName = $this->operations->outputFileName($outputName, $sourceName, 'pdf');
             $token = $this->operations->complete($operation, $downloadName);
             $metadata = $this->operations->metadata($operation);
 

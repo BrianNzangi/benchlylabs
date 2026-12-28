@@ -58,7 +58,7 @@ final readonly class AddPdfWatermark
                 }
             }
 
-            $downloadName = $this->operations->safeDownloadName($outputName ?? 'watermarked');
+            $downloadName = $this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf');
             $finalRelative = $operation->outputPath($downloadName);
             $disk->move($candidateRelative, $finalRelative);
             $token = $this->operations->completeOutputs($operation, ['result-1' => [

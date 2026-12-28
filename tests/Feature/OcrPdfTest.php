@@ -57,7 +57,7 @@ it('creates a real searchable PDF with representative recognized text', function
     [$manager,$operation,$capability] = ocrOperation('ocr-image-only.pdf', 2, 'image_only');
     $result = (new OcrPdf($manager, app(PdfProcessor::class), app(PdfOcrProcessor::class), new PdfTextAnalyzer))->handle($operation->id, $capability, 'eng');
     expect($result['success'])->toBeTrue()->and($result['pageCount'])->toBe(2)->and($result['recognizedCharacters'])->toBeGreaterThan(30);
-    $this->get($result['downloadUrl'])->assertDownload('searchable.pdf')->assertHeader('content-type', 'application/pdf')->assertHeader('cache-control', 'no-store, private')->assertHeader('x-content-type-options', 'nosniff');
+    $this->get($result['downloadUrl'])->assertDownload('ocr-image-only.pdf')->assertHeader('content-type', 'application/pdf')->assertHeader('cache-control', 'no-store, private')->assertHeader('x-content-type-options', 'nosniff');
 });
 it('refuses unnecessary OCR and requires an operation capability', function () {
     Storage::fake('tools');

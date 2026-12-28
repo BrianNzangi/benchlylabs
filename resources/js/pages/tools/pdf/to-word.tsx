@@ -18,6 +18,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {AdConfig, PdfToWordInspection, PdfToWordLimits, PdfToWordResult, Seo, Tool} from '@/types';
 
@@ -64,7 +65,7 @@ function LimitsInfo({limits}: {limits: PdfToWordLimits}) {
 
 export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{files: File[]}>({files: []});
-    const process = useForm<WordProcess>({operation: '', capability: '', language: 'eng', output_format: 'docx', output_name: 'converted'});
+    const process = useForm<WordProcess>({operation: '', capability: '', language: 'eng', output_format: 'docx', output_name: ''});
     const [inspection, setInspection] = useState<PdfToWordInspection | null>(flash?.pdfToWordInspection ?? null);
     const [result, setResult] = useState<PdfToWordResult | null>(flash?.pdfToWordResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -98,7 +99,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
                 capability: snapshot.process?.capability ?? '',
                 language: snapshot.process?.language ?? 'eng',
                 output_format: snapshot.process?.output_format === 'doc' ? 'doc' : 'docx',
-                output_name: snapshot.process?.output_name ?? 'converted',
+                output_name: snapshot.process?.output_name || fileStem(snapshot.inspection?.filename ?? snapshot.files[0]?.name, ''),
             });
             setInspection(snapshot.inspection?.files ? snapshot.inspection : null);
             setResult(snapshot.result?.files ? snapshot.result : null);
@@ -125,7 +126,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
         preserveOnInspect.current = false;
         preserveLanguage.current = null;
         preserveFormat.current = null;
-        process.setData(data => ({...data, operation: value.operation, capability: value.capability, language, output_format: outputFormat}));
+        process.setData(data => ({...data, operation: value.operation, capability: value.capability, language, output_format: outputFormat, output_name: data.output_name || fileStem(value.filename)}));
     }, [flash?.pdfToWordInspection]);
     useEffect(() => { const value = flash?.pdfToWordResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pdfToWordResult]);
 
@@ -232,6 +233,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
             return;
         }
         process.reset();
+        process.setData('output_name', '');
         upload.clearErrors();
         upload.setData('files', incoming);
         inspectFiles(incoming, false);
@@ -295,10 +297,11 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
     const reset = () => {
         upload.reset();
         process.reset();
+        process.setData('output_name', '');
         upload.clearErrors();
         process.clearErrors();
         upload.setData('files', []);
-        process.setData({operation: '', capability: '', language: 'eng', output_format: 'docx', output_name: 'converted'});
+        process.setData({operation: '', capability: '', language: 'eng', output_format: 'docx', output_name: ''});
         setInspection(null);
         setResult(null);
         setErrors([]);
@@ -438,10 +441,10 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
                 <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                     <input
                         id="word-output-name"
-                        value={process.data.output_name ?? 'converted'}
+                        value={process.data.output_name ?? ''}
                         onChange={event => process.setData('output_name', event.target.value)}
                         maxLength={100}
-                        placeholder="converted"
+                        placeholder={fileStem(inspection?.filename ?? files[0]?.name)}
                         className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
                     />
                     <span className="border-l px-3 py-2 text-sm text-slate-500">.{outputFormat}</span>

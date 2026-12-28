@@ -14,7 +14,7 @@ final class CompressPdfController extends Controller
     public function __invoke(ProcessCompressPdfRequest $request, CompressPdf $compress): RedirectResponse
     {
         try {
-            $result = $compress->handle($request->string('operation')->toString(), $request->string('capability')->toString(), $request->string('compression_level')->toString());
+            $result = $compress->handle($request->string('operation')->toString(), $request->string('capability')->toString(), $request->string('compression_level')->toString(), $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['compression_level' => $exception->getMessage()]);
         }

@@ -35,7 +35,7 @@ it('extracts the server-computed remaining pages and returns pages-removed.pdf',
 
     $result = $action->handle($operation->id, $state['capability'], '2, 5-7');
 
-    expect($result->filename)->toBe('pages-removed.pdf')
+    expect($result->filename)->toBe('source.pdf')
         ->and($result->pageCount)->toBe(4)
         ->and($result->deletedPageCount)->toBe(4)
         ->and($result->downloadUrl)->toContain('/tools/download/');
@@ -49,4 +49,20 @@ it('does not consume the capability when deletion would leave an empty PDF', fun
     expect(fn () => $action->handle($operation->id, $state['capability'], '1-8'))
         ->toThrow(RuntimeException::class, 'You must keep at least one page');
     expect($manager->metadata($operation)['status'])->toBe('inspected');
+});
+
+it('uses a custom output file name for page deletion', function () {
+    [$manager, $operation, $state] = deletePagesOperation();
+    $processor = Mockery::mock(PdfProcessor::class);
+    $processor->shouldReceive('extractPages')->once()->withArgs(function (string $source, array $pages, string $output): bool {
+        copy(base_path('tests/Fixtures/valid.pdf'), $output);
+
+        return true;
+    })->andReturn(Process::result());
+    $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, 4));
+    $action = new DeletePdfPages($manager, $processor, new PdfOutputValidator(new PdfInspector($processor)));
+
+    $result = $action->handle($operation->id, $state['capability'], '2, 5-7', 'Trimmed Report');
+
+    expect($result->filename)->toBe('trimmed-report.pdf');
 });

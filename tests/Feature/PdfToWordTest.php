@@ -160,7 +160,7 @@ it('creates a real editable DOCX from a native PDF', function () {
         ->and($result['editableCharacters'])->toBeGreaterThan(100);
 
     $response = $this->get($result['downloadUrl']);
-    $response->assertDownload('converted.docx')
+    $response->assertDownload('pdf-to-word-native.docx')
         ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         ->assertHeader('cache-control', 'no-store, private')
         ->assertHeader('x-content-type-options', 'nosniff');
@@ -223,13 +223,13 @@ it('converts multiple PDFs into named Word files with a ZIP download', function 
     $result = app(ConvertPdfToWord::class)->handle($operation->id, $state['capability'], null);
 
     expect($result['files'])->toHaveCount(2)
-        ->and(array_column($result['files'], 'filename'))->toBe(['quarterly-report.docx', 'quarterly-report-2.docx'])
+        ->and(array_column($result['files'], 'filename'))->toBe(['quarterly-report-1.docx', 'quarterly-report-2.docx'])
         ->and($result['downloadUrl'])->toBeNull()
         ->and($result['downloadAllUrl'])->not->toBeNull()
         ->and($result['pageCount'])->toBe(4);
     $zip = new ZipArchive;
-    expect($zip->open(Storage::disk('tools')->path($operation->outputPath('converted-word-files.zip'))))->toBeTrue()
-        ->and([$zip->getNameIndex(0), $zip->getNameIndex(1)])->toBe(['quarterly-report.docx', 'quarterly-report-2.docx']);
+    expect($zip->open(Storage::disk('tools')->path($operation->outputPath('quarterly-report.zip'))))->toBeTrue()
+        ->and([$zip->getNameIndex(0), $zip->getNameIndex(1)])->toBe(['quarterly-report-1.docx', 'quarterly-report-2.docx']);
     $zip->close();
 });
 
@@ -254,10 +254,10 @@ it('converts to legacy .doc format through the configured converter', function (
     $result = app(ConvertPdfToWord::class)->handle($operation->id, $state['capability'], null, 'doc');
 
     expect($result['outputFormat'])->toBe('doc')
-        ->and($result['filename'])->toBe('converted.doc')
-        ->and($result['files'][0]['filename'])->toBe('converted.doc')
+        ->and($result['filename'])->toBe('report.doc')
+        ->and($result['files'][0]['filename'])->toBe('report.doc')
         ->and($result['downloadUrl'])->not->toBeNull();
-    $this->get($result['downloadUrl'])->assertDownload('converted.doc')
+    $this->get($result['downloadUrl'])->assertDownload('report.doc')
         ->assertHeader('content-type', 'application/msword');
 });
 

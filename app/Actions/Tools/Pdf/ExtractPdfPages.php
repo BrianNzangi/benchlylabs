@@ -16,7 +16,7 @@ final readonly class ExtractPdfPages
 {
     public function __construct(private ToolOperationManager $operations, private PdfProcessor $processor, private PdfOutputValidator $validator) {}
 
-    public function handle(string $operationId, string $capability, string $selection): ExtractPdfPagesResult
+    public function handle(string $operationId, string $capability, string $selection, ?string $outputName = null): ExtractPdfPagesResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
@@ -29,16 +29,17 @@ final readonly class ExtractPdfPages
         $operation = $this->operations->authorizeProcessing($operationId, $capability);
 
         try {
-            $outputName = 'result.pdf';
-            $this->processor->extractPages(Storage::disk('tools')->path($operation->inputPath(1)), $pages, Storage::disk('tools')->path($operation->outputPath($outputName)));
-            $inspection = $this->validator->validate($operation, $outputName);
+            $resultRelative = 'result.pdf';
+            $this->processor->extractPages(Storage::disk('tools')->path($operation->inputPath(1)), $pages, Storage::disk('tools')->path($operation->outputPath($resultRelative)));
+            $inspection = $this->validator->validate($operation, $resultRelative);
             if ($inspection->encrypted || $inspection->pageCount !== count($pages)) {
                 throw new PageCountMismatchException;
             }
-            $token = $this->operations->complete($operation, 'extracted-pages.pdf');
+            $downloadName = $this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf');
+            $token = $this->operations->complete($operation, $downloadName);
             $metadata = $this->operations->metadata($operation);
 
-            return new ExtractPdfPagesResult(true, route('tools.download', [$operation->id, $token]), 'extracted-pages.pdf', Storage::disk('tools')->size($operation->outputPath()), $inspection->pageCount, (string) $metadata['expires_at']);
+            return new ExtractPdfPagesResult(true, route('tools.download', [$operation->id, $token]), $downloadName, Storage::disk('tools')->size($operation->outputPath()), $inspection->pageCount, (string) $metadata['expires_at']);
         } catch (Throwable $exception) {
             $this->operations->fail($operation);
             Log::error('PDF page extraction failed.', ['tool' => 'pdf_extract_pages', 'operation_id' => $operation->id, 'failure_category' => $exception::class]);

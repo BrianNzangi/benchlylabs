@@ -81,9 +81,9 @@ it('creates validated every-page outputs and a controlled ZIP archive', function
 
     expect($result->files)->toHaveCount(3)->and($result->downloadAllUrl)->not->toBeNull();
     $zip = new ZipArchive;
-    expect($zip->open(Storage::disk('tools')->path($operation->outputPath('split-pdf.zip'))))->toBeTrue()
+    expect($zip->open(Storage::disk('tools')->path($operation->outputPath('source.zip'))))->toBeTrue()
         ->and($zip->numFiles)->toBe(3)
-        ->and([$zip->getNameIndex(0), $zip->getNameIndex(1), $zip->getNameIndex(2)])->toBe(['page-1.pdf', 'page-2.pdf', 'page-3.pdf']);
+        ->and([$zip->getNameIndex(0), $zip->getNameIndex(1), $zip->getNameIndex(2)])->toBe(['source-page-1.pdf', 'source-page-2.pdf', 'source-page-3.pdf']);
     $zip->close();
 });
 

@@ -21,10 +21,18 @@ final class ProcessJpgToPdfRequest extends FormRequest
             'order.*' => ['required', 'string', 'distinct', 'regex:/\Aimage-[1-9][0-9]*\z/'],
             'page_size' => ['required', Rule::in(['fit', 'a4', 'letter'])],
             'orientation' => ['required', Rule::in(['auto', 'portrait', 'landscape'])],
+            'output_name' => ['nullable', 'string', 'max:100'],
             'width' => ['prohibited'],
             'height' => ['prohibited'],
             'dpi' => ['prohibited'],
             'margin' => ['prohibited'],
         ];
+    }
+
+    public function outputName(): ?string
+    {
+        $name = trim((string) $this->string('output_name'));
+
+        return $name !== '' ? $name : null;
     }
 }

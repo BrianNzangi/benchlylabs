@@ -73,7 +73,7 @@ it('converts all pages to a validated flat ZIP with original page names', functi
 
     $result = (new ConvertPdfToJpg($manager, $processor, $renderer))->handle($operation->id, $capability, 'all', null, 'standard');
 
-    expect($result->filename)->toBe('pdf-to-jpg.zip')->and($result->imageCount)->toBe(3)->and($result->outputType)->toBe('zip');
+    expect($result->filename)->toBe('source.zip')->and($result->imageCount)->toBe(3)->and($result->outputType)->toBe('zip');
     $zip = new ZipArchive;
     expect($zip->open(Storage::disk('tools')->path($operation->outputPath('result.zip'))))->toBeTrue()
         ->and($zip->numFiles)->toBe(3)
@@ -95,10 +95,10 @@ it('normalizes selected pages and returns a direct JPG for one source page', fun
         return true;
     })->andReturnUsing(fn (string $source, string $directory): array => [3 => $directory.DIRECTORY_SEPARATOR.'page.jpg']);
 
-    $result = (new ConvertPdfToJpg($manager, $processor, $renderer))->handle($operation->id, $capability, 'selected', '3,3', 'high');
+    $result = (new ConvertPdfToJpg($manager, $processor, $renderer))->handle($operation->id, $capability, 'selected', '3,3', 'high', 'Selected Page');
 
-    expect($result->filename)->toBe('page-003.jpg')->and($result->outputType)->toBe('jpg')->and($result->imageCount)->toBe(1);
-    $this->get($result->downloadUrl)->assertDownload('page-003.jpg')->assertHeader('content-type', 'image/jpeg')->assertHeader('x-content-type-options', 'nosniff');
+    expect($result->filename)->toBe('selected-page.jpg')->and($result->outputType)->toBe('jpg')->and($result->imageCount)->toBe(1);
+    $this->get($result->downloadUrl)->assertDownload('selected-page.jpg')->assertHeader('content-type', 'image/jpeg')->assertHeader('x-content-type-options', 'nosniff');
     Storage::disk('tools')->assertMissing($operation->outputPath('result.zip'));
 });
 

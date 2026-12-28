@@ -67,7 +67,7 @@ it('adds sequential numbers to selected pages and downloads numbered.pdf securel
     expect($result->success)->toBeTrue()
         ->and($result->pageCount)->toBe(4)
         ->and($result->numberedPageCount)->toBe(3)
-        ->and($result->filename)->toBe('numbered.pdf');
+        ->and($result->filename)->toBe('pdf-page-numbers-mixed.pdf');
     $metadata = $manager->metadata($operation);
     $path = Storage::disk('tools')->path($operation->outputPath($metadata['outputs']['result-1']['path']));
     $text = app(PdfTextAnalyzer::class);
@@ -76,7 +76,7 @@ it('adds sequential numbers to selected pages and downloads numbered.pdf securel
         ->and($text->extractPage($path, 3))->toContain('Page 11')
         ->and($text->extractPage($path, 4))->toContain('Page 12');
     $this->get($result->downloadUrl)
-        ->assertDownload('numbered.pdf')
+        ->assertDownload('pdf-page-numbers-mixed.pdf')
         ->assertHeader('content-type', 'application/pdf')
         ->assertHeader('cache-control', 'no-store, private')
         ->assertHeader('x-content-type-options', 'nosniff');

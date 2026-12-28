@@ -15,7 +15,7 @@ class DeletePagesPdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $delete->handle($data['operation'], $data['capability'], $data['selection']);
+            $result = $delete->handle($data['operation'], $data['capability'], $data['selection'], $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['selection' => $exception->getMessage()]);
         }

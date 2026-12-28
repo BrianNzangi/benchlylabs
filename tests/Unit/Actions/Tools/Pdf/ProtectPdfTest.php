@@ -38,7 +38,7 @@ it('protects a PDF and never stores the password in operation metadata', functio
 
     $result = $action->handle($operation->id, $state['capability'], 'correct horse battery staple');
 
-    expect($result->filename)->toBe('protected.pdf')->and($result->pageCount)->toBe(1);
+    expect($result->filename)->toBe('source.pdf')->and($result->pageCount)->toBe(1);
     expect(json_encode($manager->metadata($operation)))->not->toContain('correct horse battery staple');
 });
 
@@ -50,4 +50,21 @@ it('does not consume the capability when qpdf protection fails', function () {
 
     expect(fn () => $action->handle($operation->id, $state['capability'], 'password with spaces'))
         ->toThrow(PdfProcessingException::class);
+});
+
+it('uses a custom output file name for protected PDFs', function () {
+    [$manager, $operation, $state] = protectOperation();
+    $processor = Mockery::mock(PdfProcessor::class);
+    $processor->shouldReceive('protect')->once()->withArgs(function (string $source, string $output, string $password, string $owner): bool {
+        copy(base_path('tests/Fixtures/valid.pdf'), $output);
+
+        return true;
+    })->andReturn(Process::result());
+    $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, true, null));
+    $processor->shouldReceive('inspectWithPassword')->once()->andReturn(new PdfInspection(true, true, 1));
+    $action = new ProtectPdf($manager, $processor, new PdfOutputValidator(new PdfInspector($processor)));
+
+    $result = $action->handle($operation->id, $state['capability'], 'correct horse battery staple', 'Locked Report');
+
+    expect($result->filename)->toBe('locked-report.pdf');
 });

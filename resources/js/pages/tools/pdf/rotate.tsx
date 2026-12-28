@@ -17,6 +17,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {AdConfig, RotateInspection, RotateLimits, RotateResult, Seo, Tool} from '@/types';
 
@@ -31,7 +32,7 @@ const rotationLabel = (rotation: string) => ({clockwise: '90° right', countercl
 
 export default function Rotate({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<RotateProcess>({operation: '', capability: '', page_rotations: {}, output_name: 'rotated'});
+    const process = useForm<RotateProcess>({operation: '', capability: '', page_rotations: {}, output_name: ''});
     const [inspection, setInspection] = useState<RotateInspection | null>(flash?.rotateInspection ?? null);
     const [result, setResult] = useState<RotateResult | null>(flash?.rotateResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -56,7 +57,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, flash}: Pr
         if (value) {
             setInspection(value);
             setSelectedPages([]);
-            process.setData(data => ({...data, operation: value.operation, capability: value.capability, page_rotations: data.page_rotations ?? {}, output_name: data.output_name || 'rotated'}));
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, page_rotations: data.page_rotations ?? {}, output_name: data.output_name || fileStem(value.filename)}));
         }
     }, [flash?.rotateInspection]);
     useEffect(() => { const value = flash?.rotateResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.rotateResult]);
@@ -82,6 +83,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, flash}: Pr
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         resetEditor();
         if (! file) {
@@ -123,7 +125,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, flash}: Pr
             operation: data.operation,
             capability: data.capability,
             rotations: Object.fromEntries(Object.entries(data.page_rotations ?? {}).filter(([, degrees]) => normalizeDegrees(degrees) !== 0).map(([page, degrees]) => [page, rotationType(degrees)])),
-            output_name: data.output_name?.trim() || 'rotated',
+            output_name: data.output_name?.trim() || '',
         }));
         process.post('/pdf/rotate/process', {
             preserveScroll: true,
@@ -147,7 +149,7 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, flash}: Pr
         upload.clearErrors();
         process.clearErrors();
         upload.setData('file', null);
-        process.setData({operation: '', capability: '', page_rotations: {}, output_name: 'rotated'});
+        process.setData({operation: '', capability: '', page_rotations: {}, output_name: ''});
         setInspection(null);
         setResult(null);
         setErrors([]);
@@ -301,10 +303,10 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, flash}: Pr
             <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                 <input
                     id="rotate-output-name"
-                    value={process.data.output_name ?? 'rotated'}
+                    value={process.data.output_name ?? ''}
                     onChange={event => process.setData('output_name', event.target.value)}
                     maxLength={100}
-                    placeholder="rotated"
+                    placeholder={fileStem(inspection?.filename)}
                     className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
                 />
                 <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>

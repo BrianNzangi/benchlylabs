@@ -4,6 +4,7 @@ import {FilePlus2, RotateCcw, ScanText} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
+import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
@@ -15,6 +16,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
@@ -31,7 +33,7 @@ const statusCopy: Record<OcrPdfInspection['textStatus'], string> = {
 
 export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm({operation: '', capability: '', language: 'eng'});
+    const process = useForm<{operation: string; capability: string; language: string; output_name: string}>({operation: '', capability: '', language: 'eng', output_name: ''});
     const [inspection, setInspection] = useState<OcrPdfInspection | null>(flash?.ocrPdfInspection ?? null);
     const [result, setResult] = useState<OcrPdfResult | null>(flash?.ocrPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -62,7 +64,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
         const language = preserved && preferredLanguage && value.languages.some(item => item.code === preferredLanguage)
             ? preferredLanguage
             : value.languages[0]?.code ?? 'eng';
-        process.setData({operation: value.operation, capability: value.capability, language});
+        process.setData(data => ({...data, operation: value.operation, capability: value.capability, language, output_name: data.output_name || fileStem(value.filename)}));
     }, [flash?.ocrPdfInspection]);
     useEffect(() => { const value = flash?.ocrPdfResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.ocrPdfResult]);
 
@@ -74,6 +76,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         preserveOnInspect.current = false;
         preserveLanguage.current = null;
@@ -138,7 +141,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
         setInspection(null);
         inspect(upload.data.file);
     };
-    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', language: 'eng'}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); preserveOnInspect.current = false; preserveLanguage.current = null; if (fileInput.current) { fileInput.current.value = ''; } };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', language: 'eng', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); preserveOnInspect.current = false; preserveLanguage.current = null; if (fileInput.current) { fileInput.current.value = ''; } };
     const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'ocr_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
@@ -153,7 +156,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Recognized characters', value: result.recognizedCharacters.toLocaleString()}, {label: 'Language', value: result.language.toUpperCase()}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download searchable PDF',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${inspection.pagesNeedingOcr} needing OCR` : 'Preparing your PDF';
@@ -192,13 +195,25 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
             </>}
         </>}
     >
-        {inspection && <ToolSidebarSection title="Document scan" description="Review how much of the document needs OCR.">
+        {inspection && <>
+            <OutputFileNameField
+                id="ocr-output-name"
+                title="Output file name"
+                value={process.data.output_name ?? ''}
+                onChange={value => process.setData('output_name', value)}
+                extension="pdf"
+                placeholder={fileStem(inspection.filename)}
+                help="Name the searchable PDF that downloads."
+                disabled={process.processing}
+            />
+            <ToolSidebarSection title="Document scan" description="Review how much of the document needs OCR.">
             <ToolInlineNotice icon={<ScanText size={18}/>}>{statusCopy[inspection.textStatus]}</ToolInlineNotice>
             {inspection.languages.length > 1
                 ? <div className="mt-3"><ToolSelectField label="OCR language" id="ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} disabled={process.processing} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/></div>
                 : <p className="mt-3 text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p>}
             <div className="mt-3"><ToolSummaryLine>{inspection.pagesNeedingOcr} {inspection.pagesNeedingOcr === 1 ? 'page' : 'pages'} will receive a text layer in {languageLabel}.</ToolSummaryLine></div>
-        </ToolSidebarSection>}
+            </ToolSidebarSection>
+        </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
         title={inspection?.filename ?? upload.data.file?.name ?? tool.name}

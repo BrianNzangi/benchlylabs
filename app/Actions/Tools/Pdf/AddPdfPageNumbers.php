@@ -59,7 +59,7 @@ final readonly class AddPdfPageNumbers
                 }
             }
 
-            $downloadName = $this->operations->safeDownloadName($outputName ?? 'numbered');
+            $downloadName = $this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf');
             $finalRelative = $operation->outputPath($downloadName);
             $disk->move($candidateRelative, $finalRelative);
             $token = $this->operations->completeOutputs($operation, ['result-1' => [

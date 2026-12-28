@@ -426,8 +426,8 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, flash}:
         </div>
 
         {sidebarTab === 'document' ? <div role="tabpanel" id="create-pdf-panel-document" aria-labelledby="create-pdf-tab-document" className="space-y-5">
-            <ToolSidebarSection title="Document name">
-                <label htmlFor="document-name" className="sr-only">Document name</label>
+            <ToolSidebarSection title="Output file name">
+                <label htmlFor="document-name" className="sr-only">Output file name</label>
                 <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                     <PencilLine aria-hidden="true" size={15} className="ml-3 shrink-0 text-slate-400"/>
                     <input

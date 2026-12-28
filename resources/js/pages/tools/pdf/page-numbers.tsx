@@ -18,6 +18,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import type {AdConfig, PageNumbersInspection, PageNumbersLimits, PageNumbersResult, Seo, Tool} from '@/types';
@@ -65,7 +66,7 @@ const serializePages = (pages: number[]): string => {
 
 export default function PageNumbers({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<PageNumbersProcess>({operation: '', capability: '', scope: 'all', selection: '', starting_number: 1, format: 'number', position: 'bottom-center', font_size: 10, output_name: 'numbered'});
+    const process = useForm<PageNumbersProcess>({operation: '', capability: '', scope: 'all', selection: '', starting_number: 1, format: 'number', position: 'bottom-center', font_size: 10, output_name: ''});
     const [inspection, setInspection] = useState<PageNumbersInspection | null>(flash?.pageNumbersInspection ?? null);
     const [result, setResult] = useState<PageNumbersResult | null>(flash?.pageNumbersResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -110,7 +111,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, flash
         if (value) {
             setInspection(value);
             setSelectionHintDismissed(false);
-            process.setData(data => ({...data, operation: value.operation, capability: value.capability, scope: data.scope ?? 'all', selection: data.selection ?? '', output_name: data.output_name || 'numbered'}));
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, scope: data.scope ?? 'all', selection: data.selection ?? '', output_name: data.output_name || fileStem(value.filename)}));
         }
     }, [flash?.pageNumbersInspection]);
     useEffect(() => { const value = flash?.pageNumbersResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pageNumbersResult]);
@@ -128,6 +129,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, flash
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         resetEditor();
         if (! file) {
@@ -191,7 +193,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, flash
         upload.clearErrors();
         process.clearErrors();
         upload.setData('file', null);
-        process.setData({operation: '', capability: '', scope: 'all', selection: '', starting_number: 1, format: 'number', position: 'bottom-center', font_size: 10, output_name: 'numbered'});
+        process.setData({operation: '', capability: '', scope: 'all', selection: '', starting_number: 1, format: 'number', position: 'bottom-center', font_size: 10, output_name: ''});
         setInspection(null);
         setResult(null);
         setErrors([]);
@@ -337,10 +339,10 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, flash
                 <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
                     <input
                         id="page-numbers-output-name"
-                        value={process.data.output_name ?? 'numbered'}
+                        value={process.data.output_name ?? ''}
                         onChange={event => process.setData('output_name', event.target.value)}
                         maxLength={100}
-                        placeholder="numbered"
+                        placeholder={fileStem(inspection?.filename)}
                         className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
                     />
                     <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>

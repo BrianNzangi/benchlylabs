@@ -4,6 +4,7 @@ import {Eye, EyeOff, FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
+import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolField, ToolInlineNotice, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
@@ -17,6 +18,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {AdConfig, ProtectResult, Seo, SplitInspection, Tool} from '@/types';
 
@@ -25,7 +27,7 @@ const toolId = 'protect-pdf';
 
 export default function Protect({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<{operation: string; capability: string; password: string; password_confirmation: string}>({operation: '', capability: '', password: '', password_confirmation: ''});
+    const process = useForm<{operation: string; capability: string; password: string; password_confirmation: string; output_name: string}>({operation: '', capability: '', password: '', password_confirmation: '', output_name: ''});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.protectInspection ?? null);
     const [result, setResult] = useState<ProtectResult | null>(flash?.protectResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -45,9 +47,10 @@ export default function Protect({tool, relatedTools, seo, ads, limits, flash}: P
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_protect'}), []);
     useEffect(() => {
-        if (flash?.protectInspection) {
-            setInspection(flash.protectInspection);
-            process.setData({operation: flash.protectInspection.operation, capability: flash.protectInspection.capability, password: '', password_confirmation: ''});
+        const value = flash?.protectInspection;
+        if (value) {
+            setInspection(value);
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, password: '', password_confirmation: '', output_name: data.output_name || fileStem(value.filename)}));
         }
     }, [flash?.protectInspection]);
     useEffect(() => {
@@ -67,6 +70,7 @@ export default function Protect({tool, relatedTools, seo, ads, limits, flash}: P
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         if (!file) return;
         if (file.size > limits.maxFileSizeBytes) return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
@@ -121,7 +125,7 @@ export default function Protect({tool, relatedTools, seo, ads, limits, flash}: P
         setInspection(null);
         inspect(upload.data.file);
     };
-    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', password: '', password_confirmation: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setShowPassword(false); setShowConfirmation(false); setProgressOpen(false); setStage('idle'); if (fileInput.current) { fileInput.current.value = ''; } };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', password: '', password_confirmation: '', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setShowPassword(false); setShowConfirmation(false); setProgressOpen(false); setStage('idle'); if (fileInput.current) { fileInput.current.value = ''; } };
     const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_protect'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
@@ -137,7 +141,7 @@ export default function Protect({tool, relatedTools, seo, ads, limits, flash}: P
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download protected PDF',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · AES-256` : 'Preparing your PDF';
@@ -177,7 +181,18 @@ export default function Protect({tool, relatedTools, seo, ads, limits, flash}: P
             </>}
         </>}
     >
-        {inspection && <ToolSidebarSection title="Password protection" description="Anyone opening the file will need this password.">
+        {inspection && <>
+            <OutputFileNameField
+                id="protect-output-name"
+                title="Output file name"
+                value={process.data.output_name ?? ''}
+                onChange={value => process.setData('output_name', value)}
+                extension="pdf"
+                placeholder={fileStem(inspection.filename)}
+                help="Name the protected PDF that downloads."
+                disabled={process.processing}
+            />
+            <ToolSidebarSection title="Password protection" description="Anyone opening the file will need this password.">
             <div className="grid gap-3">
                 <ToolField label="Password" htmlFor="protect-password">
                     <div className="relative">
@@ -196,7 +211,8 @@ export default function Protect({tool, relatedTools, seo, ads, limits, flash}: P
             {passwordTooShort && <ToolInlineNotice tone="red" className="mt-3"><span id="protect-password-error">Use at least 8 characters.</span></ToolInlineNotice>}
             {passwordsMismatch && <ToolInlineNotice tone="red" className="mt-3"><span id="protect-confirmation-error">The passwords do not match.</span></ToolInlineNotice>}
             <div className="mt-3"><ToolSummaryLine>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} will be protected with AES-256 encryption.</ToolSummaryLine></div>
-        </ToolSidebarSection>}
+            </ToolSidebarSection>
+        </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
         title={inspection?.filename ?? upload.data.file?.name ?? tool.name}

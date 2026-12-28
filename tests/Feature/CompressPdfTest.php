@@ -68,7 +68,7 @@ it('compresses a real image-heavy PDF and serves a private smaller download', fu
         ->assertRedirect('/pdf/compress')->assertSessionHasNoErrors()->assertSessionHas('compressPdfResult');
     $result = session('compressPdfResult');
     expect($result['success'])->toBeTrue()->and($result['compressedSize'])->toBeLessThan($result['originalSize'])->and($result['pageCount'])->toBe(3);
-    $this->get($result['downloadUrl'])->assertDownload('compress-image-heavy - compressed.pdf')->assertHeader('content-type', 'application/pdf')->assertHeader('cache-control', 'no-store, private')->assertHeader('x-content-type-options', 'nosniff');
+    $this->get($result['downloadUrl'])->assertDownload('compress-image-heavy.pdf')->assertHeader('content-type', 'application/pdf')->assertHeader('cache-control', 'no-store, private')->assertHeader('x-content-type-options', 'nosniff');
 });
 
 it('returns bounded stronger retries without reuploading an already optimized PDF', function () {

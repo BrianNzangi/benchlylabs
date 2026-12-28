@@ -29,10 +29,10 @@ class ProcessSplitPdfRequest extends FormRequest
         ];
     }
 
-    public function outputName(): string
+    public function outputName(): ?string
     {
         $name = trim((string) $this->string('output_name'));
 
-        return $name !== '' ? $name : 'split';
+        return $name !== '' ? $name : null;
     }
 }

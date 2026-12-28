@@ -15,7 +15,7 @@ final class UnlockPdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $unlock->handle($data['operation'], $data['capability'], $data['password']);
+            $result = $unlock->handle($data['operation'], $data['capability'], $data['password'], $request->outputName());
         } catch (PdfProcessingException $e) {
             throw ValidationException::withMessages(['password' => $e->getMessage()]);
         }

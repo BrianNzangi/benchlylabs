@@ -15,7 +15,7 @@ final class ProtectPdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $protect->handle($data['operation'], $data['capability'], $data['password']);
+            $result = $protect->handle($data['operation'], $data['capability'], $data['password'], $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['password' => $exception->getMessage()]);
         }

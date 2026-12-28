@@ -15,7 +15,7 @@ final readonly class OcrPdf
 {
     public function __construct(private ToolOperationManager $operations, private PdfProcessor $pdfs, private PdfOcrProcessor $ocr, private PdfTextAnalyzer $analyzer) {}
 
-    public function handle(string $operationId, string $capability, string $language): array
+    public function handle(string $operationId, string $capability, string $language, ?string $outputName = null): array
     {
         if (! array_key_exists($language, config('pdf.ocr.languages'))) {
             throw new PdfProcessingException('Choose an available OCR language.');
@@ -44,9 +44,10 @@ final readonly class OcrPdf
                 throw new PdfProcessingException('OCR did not find enough readable text in this PDF.');
             }$finalRelative = $operation->outputPath('searchable.pdf');
             $disk->move($candidateRelative, $finalRelative);
-            $token = $this->operations->completeOutputs($operation, ['result-1' => ['path' => 'searchable.pdf', 'name' => 'searchable.pdf', 'type' => 'application/pdf', 'size' => $size, 'pageCount' => $pageCount]]);
+            $downloadName = $this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf');
+            $token = $this->operations->completeOutputs($operation, ['result-1' => ['path' => 'searchable.pdf', 'name' => $downloadName, 'type' => 'application/pdf', 'size' => $size, 'pageCount' => $pageCount]]);
 
-            return ['success' => true, 'downloadUrl' => route('tools.download.output', [$operation->id, $token, 'result-1']), 'filename' => 'searchable.pdf', 'fileSize' => $size, 'pageCount' => $pageCount, 'recognizedCharacters' => $resultAnalysis['total_characters'], 'language' => $language, 'durationMilliseconds' => $duration, 'expiresAt' => (string) $metadata['expires_at']];
+            return ['success' => true, 'downloadUrl' => route('tools.download.output', [$operation->id, $token, 'result-1']), 'filename' => $downloadName, 'fileSize' => $size, 'pageCount' => $pageCount, 'recognizedCharacters' => $resultAnalysis['total_characters'], 'language' => $language, 'durationMilliseconds' => $duration, 'expiresAt' => (string) $metadata['expires_at']];
         } catch (Throwable $e) {
             $this->operations->fail($operation);
             Log::error('PDF OCR failed.', ['tool' => 'ocr_pdf', 'operation_id' => $operation->id, 'language' => $language, 'failure' => $e::class]);

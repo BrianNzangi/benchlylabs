@@ -138,3 +138,11 @@ Coverage includes page props, one and multiple uploads, content-based JPEG rejec
 - Fit uses a fixed 96-DPI pixel-to-point mapping because JPEG files do not provide a consistently reliable physical page size. A4 and Letter are the appropriate choices for print-standard paper.
 - Only JPEG input is accepted. HEIC, PNG, WebP, and animated formats are intentionally outside this ticket.
 - Browser QA remains pending because the automation environment did not expose a usable browser session.
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

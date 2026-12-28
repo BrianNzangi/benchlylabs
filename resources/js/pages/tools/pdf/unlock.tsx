@@ -4,6 +4,7 @@ import {Eye, EyeOff, FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
+import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
@@ -17,6 +18,7 @@ import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import type {AdConfig, Seo, SplitInspection, Tool, UnlockResult} from '@/types';
 
@@ -25,7 +27,7 @@ const toolId = 'unlock-pdf';
 
 export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<{operation: string; capability: string; password: string}>({operation: '', capability: '', password: ''});
+    const process = useForm<{operation: string; capability: string; password: string; output_name: string}>({operation: '', capability: '', password: '', output_name: ''});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.unlockInspection ?? null);
     const [result, setResult] = useState<UnlockResult | null>(flash?.unlockResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -44,9 +46,10 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_unlock'}), []);
     useEffect(() => {
-        if (flash?.unlockInspection) {
-            setInspection(flash.unlockInspection);
-            process.setData({operation: flash.unlockInspection.operation, capability: flash.unlockInspection.capability, password: ''});
+        const value = flash?.unlockInspection;
+        if (value) {
+            setInspection(value);
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, password: '', output_name: data.output_name || fileStem(value.filename)}));
         }
     }, [flash?.unlockInspection]);
     useEffect(() => { const value = flash?.unlockResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.unlockResult]);
@@ -59,6 +62,7 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         if (!file) return;
         if (file.size > limits.maxFileSizeBytes) return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
@@ -111,7 +115,7 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
         setInspection(null);
         inspect(upload.data.file);
     };
-    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', password: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setShow(false); setProgressOpen(false); setStage('idle'); if (fileInput.current) { fileInput.current.value = ''; } };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', password: '', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setShow(false); setProgressOpen(false); setStage('idle'); if (fileInput.current) { fileInput.current.value = ''; } };
     const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_unlock'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
@@ -125,7 +129,7 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download unlocked PDF',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · removing protection` : 'Preparing your PDF';
@@ -165,7 +169,18 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
             </>}
         </>}
     >
-        {inspection && <ToolSidebarSection title="Password" description="Enter the password that currently protects this PDF.">
+        {inspection && <>
+            <OutputFileNameField
+                id="unlock-output-name"
+                title="Output file name"
+                value={process.data.output_name ?? ''}
+                onChange={value => process.setData('output_name', value)}
+                extension="pdf"
+                placeholder={fileStem(inspection.filename)}
+                help="Name the unlocked PDF that downloads."
+                disabled={process.processing}
+            />
+            <ToolSidebarSection title="Password" description="Enter the password that currently protects this PDF.">
             <ToolField label="Password" htmlFor="unlock-password">
                 <div className="relative">
                     <input id="unlock-password" type={show ? 'text' : 'password'} autoComplete="current-password" value={process.data.password} disabled={process.processing} onChange={event => process.setData('password', event.target.value)} className="w-full rounded-lg border px-3 py-2 pr-11 disabled:bg-slate-50"/>
@@ -173,7 +188,8 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
                 </div>
             </ToolField>
             <div className="mt-3"><ToolSummaryLine>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} will be unlocked into a new PDF.</ToolSummaryLine></div>
-        </ToolSidebarSection>}
+            </ToolSidebarSection>
+        </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
         title={inspection?.filename ?? upload.data.file?.name ?? tool.name}

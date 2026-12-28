@@ -15,7 +15,7 @@ class ExtractPagesPdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $extract->handle($data['operation'], $data['capability'], $data['selection']);
+            $result = $extract->handle($data['operation'], $data['capability'], $data['selection'], $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['selection' => $exception->getMessage()]);
         }

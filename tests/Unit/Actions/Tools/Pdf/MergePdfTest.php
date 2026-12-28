@@ -36,7 +36,7 @@ it('merges inputs in order and returns only safe result metadata', function () {
     $result = $action->handle($files, [new PdfInspection(true, false, 2), new PdfInspection(true, false, 3)]);
 
     expect($result->success)->toBeTrue()
-        ->and($result->filename)->toBe('merged.pdf')
+        ->and($result->filename)->toBe('first.pdf')
         ->and($result->pageCount)->toBe(5)
         ->and($result->downloadUrl)->toContain('/tools/download/')
         ->and($result->jsonSerialize())->not->toHaveKeys(['operationId', 'token', 'path']);

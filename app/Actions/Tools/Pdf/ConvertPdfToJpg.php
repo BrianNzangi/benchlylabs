@@ -21,7 +21,7 @@ final readonly class ConvertPdfToJpg
         private PdfRenderer $renderer,
     ) {}
 
-    public function handle(string $operationId, string $capability, string $pageMode, ?string $selection, string $quality): ConvertPdfToJpgResult
+    public function handle(string $operationId, string $capability, string $pageMode, ?string $selection, string $quality, ?string $outputName = null): ConvertPdfToJpgResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
@@ -56,9 +56,14 @@ final readonly class ConvertPdfToJpg
             $images = $this->normalizeAndValidate($rendered, $pages, $sourcePageCount, $temporaryDirectory, $imagesDirectory);
             $disk->deleteDirectory($operation->rootPath().DIRECTORY_SEPARATOR.'output'.DIRECTORY_SEPARATOR.'renderer');
 
-            $output = count($images) === 1
-                ? $this->singleOutput($images)
-                : $this->zipOutput($operation, $images);
+            $sourceName = $this->operations->sourceNameFromMetadata($metadata);
+            if (count($images) === 1) {
+                $output = $this->singleOutput($images);
+                $output['name'] = $this->operations->outputFileName($outputName, $sourceName, 'jpg');
+            } else {
+                $output = $this->zipOutput($operation, $images);
+                $output['name'] = $this->operations->outputFileName($outputName, $sourceName, 'zip');
+            }
             $token = $this->operations->completeOutputs($operation, ['result-1' => $output]);
 
             return new ConvertPdfToJpgResult(

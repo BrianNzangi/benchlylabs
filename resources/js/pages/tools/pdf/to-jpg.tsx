@@ -4,6 +4,7 @@ import {FilePlus2, Info, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
+import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolOptionCards, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
@@ -15,6 +16,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
@@ -65,7 +67,7 @@ function PdfToJpgLimitsInfo({limits}: {limits: PdfToJpgLimits}) {
 
 export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<{operation: string; capability: string; page_mode: PageMode; selected_pages: string; quality: Quality}>({operation: '', capability: '', page_mode: 'all', selected_pages: '', quality: 'standard'});
+    const process = useForm<{operation: string; capability: string; page_mode: PageMode; selected_pages: string; quality: Quality; output_name: string}>({operation: '', capability: '', page_mode: 'all', selected_pages: '', quality: 'standard', output_name: ''});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.pdfToJpgInspection ?? null);
     const [result, setResult] = useState<PdfToJpgResult | null>(flash?.pdfToJpgResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -98,13 +100,15 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: 
         setInspection(value);
         const defaultMode: PageMode = value.pageCount > limits.maxRenderPages ? 'selected' : 'all';
         const pageMode = preserved?.page_mode === 'all' && value.pageCount > limits.maxRenderPages ? 'selected' : preserved?.page_mode ?? defaultMode;
-        process.setData({
+        process.setData(data => ({
+            ...data,
             operation: value.operation,
             capability: value.capability,
             page_mode: pageMode,
             selected_pages: preserved?.selected_pages ?? '',
             quality: preserved?.quality ?? 'standard',
-        });
+            output_name: data.output_name || fileStem(value.filename),
+        }));
     }, [flash?.pdfToJpgInspection, limits.maxRenderPages]);
     useEffect(() => { const value = flash?.pdfToJpgResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.pdfToJpgResult]);
 
@@ -116,6 +120,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: 
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         preserveOnInspect.current = false;
         preserveOptions.current = null;
@@ -160,7 +165,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: 
         setInspection(null);
         inspect(upload.data.file);
     };
-    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', page_mode: 'all', selected_pages: '', quality: 'standard'}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); preserveOnInspect.current = false; preserveOptions.current = null; if (fileInput.current) { fileInput.current.value = ''; } };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', page_mode: 'all', selected_pages: '', quality: 'standard', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); preserveOnInspect.current = false; preserveOptions.current = null; if (fileInput.current) { fileInput.current.value = ''; } };
     const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_to_jpg', output_type: result?.outputType ?? 'unknown'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
@@ -177,7 +182,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: 
         size: result.fileSize,
         metrics: [{label: 'Images', value: String(result.imageCount)}, {label: 'Output', value: result.outputType.toUpperCase()}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: result.outputType === 'jpg' ? 'Download JPG' : 'Download ZIP',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${pages.length} ${pages.length === 1 ? 'image' : 'images'} · ${quality.label}` : 'Preparing your PDF';
@@ -220,6 +225,16 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: 
         </>}
     >
         {inspection && <>
+            <OutputFileNameField
+                id="to-jpg-output-name"
+                title="Output file name"
+                value={process.data.output_name ?? ''}
+                onChange={value => process.setData('output_name', value)}
+                extension={pages.length === 1 ? 'jpg' : 'zip'}
+                placeholder={fileStem(inspection.filename)}
+                help={pages.length === 1 ? 'Name the JPG image that downloads.' : 'Name the ZIP archive of JPG images.'}
+                disabled={process.processing}
+            />
             <ToolSidebarSection title="Pages" description="Choose which pages become images.">
                 <ToolOptionCards label="Page scope" name="jpg-scope" value={process.data.page_mode} onChange={value => process.setData('page_mode', value as PageMode)} options={[{value: 'all', label: 'All pages', disabled: allUnavailable}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing} hideLabel/>
                 {allUnavailable && <ToolInlineNotice tone="amber" className="mt-3">This PDF has more than {limits.maxRenderPages} pages. Select specific pages instead.</ToolInlineNotice>}

@@ -15,7 +15,7 @@ final readonly class ProtectPdf
 {
     public function __construct(private ToolOperationManager $operations, private PdfProcessor $processor, private PdfOutputValidator $validator) {}
 
-    public function handle(string $operationId, string $capability, string $password): ProtectPdfResult
+    public function handle(string $operationId, string $capability, string $password, ?string $outputName = null): ProtectPdfResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
@@ -24,17 +24,18 @@ final readonly class ProtectPdf
         $ownerPassword = bin2hex(random_bytes(32));
 
         try {
-            $outputName = 'result.pdf';
-            $this->processor->protect(Storage::disk('tools')->path($operation->inputPath(1)), Storage::disk('tools')->path($operation->outputPath($outputName)), $password, $ownerPassword);
-            $this->validator->validate($operation, $outputName);
-            $inspection = $this->processor->inspectWithPassword(Storage::disk('tools')->path($operation->outputPath($outputName)), $password);
+            $resultRelative = 'result.pdf';
+            $this->processor->protect(Storage::disk('tools')->path($operation->inputPath(1)), Storage::disk('tools')->path($operation->outputPath($resultRelative)), $password, $ownerPassword);
+            $this->validator->validate($operation, $resultRelative);
+            $inspection = $this->processor->inspectWithPassword(Storage::disk('tools')->path($operation->outputPath($resultRelative)), $password);
             if (! $inspection->encrypted || $inspection->pageCount !== $pageCount) {
                 throw new PageCountMismatchException;
             }
-            $token = $this->operations->complete($operation, 'protected.pdf');
+            $downloadName = $this->operations->outputFileName($outputName, $this->operations->sourceNameFromMetadata($metadata), 'pdf');
+            $token = $this->operations->complete($operation, $downloadName);
             $metadata = $this->operations->metadata($operation);
 
-            return new ProtectPdfResult(true, route('tools.download', [$operation->id, $token]), 'protected.pdf', Storage::disk('tools')->size($operation->outputPath()), $inspection->pageCount, (string) $metadata['expires_at']);
+            return new ProtectPdfResult(true, route('tools.download', [$operation->id, $token]), $downloadName, Storage::disk('tools')->size($operation->outputPath()), $inspection->pageCount, (string) $metadata['expires_at']);
         } catch (Throwable $exception) {
             $this->operations->fail($operation);
             Log::error('PDF protection failed.', ['tool' => 'pdf_protect', 'operation_id' => $operation->id, 'failure_category' => $exception::class]);

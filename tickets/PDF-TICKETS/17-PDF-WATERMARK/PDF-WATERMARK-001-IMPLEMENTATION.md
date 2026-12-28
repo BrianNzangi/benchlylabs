@@ -161,3 +161,11 @@ Verification on 2026-12-27:
 - `pnpm run build`, `pnpm exec tsc --noEmit`, and Laravel Pint passed.
 - Focused Pest run passed: 57 tests, 1,545 assertions, including custom output filename `draft-copy.pdf`.
 - Headless Chrome verified upload → page cards with CONFIDENTIAL overlays + topbar + dismissible hint, page selection (`Skipped` on page 2), and result `watermarked.pdf` (`2 pages · 1 watermarked`).
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

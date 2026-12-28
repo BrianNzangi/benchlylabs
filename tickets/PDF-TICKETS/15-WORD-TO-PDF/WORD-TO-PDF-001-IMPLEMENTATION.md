@@ -142,3 +142,11 @@ Verification on 2026-12-27:
 - `pnpm run build`, `pnpm exec tsc --noEmit`, and Laravel Pint passed.
 - Focused Pest runs passed: 48 tests, 1,342 assertions (word-to-pdf multi conversion + ZIP, inspect batch limits, rollout/workbench/workflow contracts).
 - Headless Chrome verified multi-DOCX upload, table rows, security notice, restored drop zone with limit pills/tooltip, output file name input, and inspection state matching To Word.
+
+
+## Output file naming ? 2026-12-28
+
+- Every PDF tool exposes an **Output file name** field in its sidebar (Create PDF's existing document-name control is labelled Output file name).
+- Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
+- Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
+- Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.

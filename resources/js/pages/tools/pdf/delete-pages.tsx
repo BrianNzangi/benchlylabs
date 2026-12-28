@@ -4,6 +4,7 @@ import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
+import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolInlineNotice, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
@@ -14,6 +15,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
@@ -25,7 +27,7 @@ const toolId = 'delete-pdf-pages';
 
 export default function DeletePages({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<{operation: string; capability: string; selection: string}>({operation: '', capability: '', selection: ''});
+    const process = useForm<{operation: string; capability: string; selection: string; output_name: string}>({operation: '', capability: '', selection: '', output_name: ''});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.deletePagesInspection ?? null);
     const [result, setResult] = useState<DeletePagesResult | null>(flash?.deletePagesResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -43,7 +45,13 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, flash
     const remaining = inspection ? inspection.pageCount - deleted.length : 0;
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_delete_pages'}), []);
-    useEffect(() => { if (flash?.deletePagesInspection) { setInspection(flash.deletePagesInspection); process.setData({operation: flash.deletePagesInspection.operation, capability: flash.deletePagesInspection.capability, selection: ''}); } }, [flash?.deletePagesInspection]);
+    useEffect(() => {
+        const value = flash?.deletePagesInspection;
+        if (value) {
+            setInspection(value);
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, selection: '', output_name: data.output_name || fileStem(value.filename)}));
+        }
+    }, [flash?.deletePagesInspection]);
     useEffect(() => { const value = flash?.deletePagesResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.deletePagesResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
@@ -54,6 +62,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, flash
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         if (!file) return;
         if (file.size > limits.maxFileSizeBytes) return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
@@ -64,7 +73,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, flash
     };
     const inspect = (file: File) => { setErrors([]); upload.transform(data => ({...data, file})); upload.post('/pdf/delete-pages/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const submit = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (!deleted.length) return setErrors(['Enter at least one page to delete.']); if (!remaining) return setErrors(['You must keep at least one page in the PDF.']); setProgressOpen(true); setStage('processing'); process.post('/pdf/delete-pages/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {deletePagesResult?: DeletePagesResult}).deletePagesResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_delete_pages', deleted_page_count: String(value.deletedPageCount), remaining_page_count: String(value.pageCount)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf_delete_pages'}); }, onFinish: () => setStage('idle')}); };
-    const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', selection: '', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); if (fileInput.current) { fileInput.current.value = ''; } };
     const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_delete_pages'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
@@ -78,7 +87,7 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, flash
         size: result.fileSize,
         metrics: [{label: 'Pages remaining', value: String(result.pageCount)}, {label: 'Pages deleted', value: String(result.deletedPageCount)}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download PDF',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${deleted.length} to remove` : 'Preparing your PDF';
@@ -115,13 +124,25 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, flash
             </>}
         </>}
     >
-        {inspection && <ToolSidebarSection title="Pages to delete" description="Enter single pages or ranges separated by commas.">
+        {inspection && <>
+            <OutputFileNameField
+                id="delete-pages-output-name"
+                title="Output file name"
+                value={process.data.output_name ?? ''}
+                onChange={value => process.setData('output_name', value)}
+                extension="pdf"
+                placeholder={fileStem(inspection.filename)}
+                help="Name the PDF that downloads."
+                disabled={process.processing}
+            />
+            <ToolSidebarSection title="Pages to delete" description="Enter single pages or ranges separated by commas.">
             <label htmlFor="delete-selection" className="sr-only">Pages to delete</label>
             <input id="delete-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="2,4-6" className="w-full rounded-lg border px-3 py-2"/>
             <p className="mt-1 text-sm leading-6 text-slate-600">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
             {remaining === 0 && <ToolInlineNotice tone="red" className="mt-3">You must keep at least one page in the PDF. Change the selection before deleting.</ToolInlineNotice>}
             <div className="mt-3"><ToolSummaryLine tone={remaining === 0 ? 'red' : 'brand'}>{deleted.length} {deleted.length === 1 ? 'page' : 'pages'} will be deleted, leaving {remaining}.</ToolSummaryLine></div>
-        </ToolSidebarSection>}
+            </ToolSidebarSection>
+        </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}

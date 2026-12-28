@@ -91,9 +91,9 @@ it('creates a valid ordered PDF and downloads it with private headers', function
     ])->assertRedirect('/pdf/from-jpg')->assertSessionHasNoErrors()->assertSessionHas('jpgToPdfResult');
     $result = session('jpgToPdfResult');
 
-    expect($result)->toMatchArray(['filename' => 'images-to-pdf.pdf', 'pageCount' => 3]);
+    expect($result)->toMatchArray(['filename' => 'jpg-to-pdf-one.pdf', 'pageCount' => 3]);
     $this->get($result['downloadUrl'])
-        ->assertDownload('images-to-pdf.pdf')
+        ->assertDownload('jpg-to-pdf-one.pdf')
         ->assertHeader('content-type', 'application/pdf')
         ->assertHeader('cache-control', 'no-store, private')
         ->assertHeader('x-content-type-options', 'nosniff');

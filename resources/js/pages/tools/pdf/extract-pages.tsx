@@ -4,6 +4,7 @@ import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
+import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
@@ -14,6 +15,7 @@ import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {SeoHead} from '@/components/seo-head';
 import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
+import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
@@ -25,7 +27,7 @@ const toolId = 'extract-pdf-pages';
 
 export default function ExtractPages({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<{operation: string; capability: string; selection: string}>({operation: '', capability: '', selection: ''});
+    const process = useForm<{operation: string; capability: string; selection: string; output_name: string}>({operation: '', capability: '', selection: '', output_name: ''});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.extractPagesInspection ?? null);
     const [result, setResult] = useState<ExtractPagesResult | null>(flash?.extractPagesResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
@@ -42,7 +44,13 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, flas
     });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf_extract_pages'}), []);
-    useEffect(() => { if (flash?.extractPagesInspection) { setInspection(flash.extractPagesInspection); process.setData({operation: flash.extractPagesInspection.operation, capability: flash.extractPagesInspection.capability, selection: ''}); } }, [flash?.extractPagesInspection]);
+    useEffect(() => {
+        const value = flash?.extractPagesInspection;
+        if (value) {
+            setInspection(value);
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, selection: '', output_name: data.output_name || fileStem(value.filename)}));
+        }
+    }, [flash?.extractPagesInspection]);
     useEffect(() => { const value = flash?.extractPagesResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.extractPagesResult]);
 
     const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((item): item is string => typeof item === 'string'));
@@ -53,6 +61,7 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, flas
         setResult(null);
         upload.setData('file', null);
         process.reset();
+        process.setData('output_name', '');
         setSourceFormat(null);
         if (!file) return;
         if (file.size > limits.maxFileSizeBytes) return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
@@ -63,7 +72,7 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, flas
     };
     const inspect = (file: File) => { setErrors([]); upload.transform(data => ({...data, file})); upload.post('/pdf/extract-pages/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
     const submit = (event: FormEvent) => { event.preventDefault(); setErrors([]); if (!selected.length) return setErrors(['Enter at least one valid page to extract.']); setProgressOpen(true); setStage('processing'); process.post('/pdf/extract-pages/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {extractPagesResult?: ExtractPagesResult}).extractPagesResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf_extract_pages', extracted_page_count: String(selected.length)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf_extract_pages'}); }, onFinish: () => setStage('idle')}); };
-    const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', selection: '', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); if (fileInput.current) { fileInput.current.value = ''; } };
     const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf_extract_pages'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
@@ -77,7 +86,7 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, flas
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download PDF',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${selected.length} selected` : 'Preparing your PDF';
@@ -114,12 +123,24 @@ export default function ExtractPages({tool, relatedTools, seo, ads, limits, flas
             </>}
         </>}
     >
-        {inspection && <ToolSidebarSection title="Pages to extract" description="Enter single pages or ranges separated by commas.">
+        {inspection && <>
+            <OutputFileNameField
+                id="extract-pages-output-name"
+                title="Output file name"
+                value={process.data.output_name ?? ''}
+                onChange={value => process.setData('output_name', value)}
+                extension="pdf"
+                placeholder={fileStem(inspection.filename)}
+                help="Name the extracted PDF that downloads."
+                disabled={process.processing}
+            />
+            <ToolSidebarSection title="Pages to extract" description="Enter single pages or ranges separated by commas.">
             <label htmlFor="extract-selection" className="sr-only">Pages to extract</label>
             <input id="extract-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5" className="w-full rounded-lg border px-3 py-2"/>
             <p className="mt-1 text-sm leading-6 text-slate-600">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
             <div className="mt-3"><ToolSummaryLine>{selected.length} {selected.length === 1 ? 'page' : 'pages'} will be extracted into a new PDF.</ToolSummaryLine></div>
-        </ToolSidebarSection>}
+            </ToolSidebarSection>
+        </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
         title={tool.name}

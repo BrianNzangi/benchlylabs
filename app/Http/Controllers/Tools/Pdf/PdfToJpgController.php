@@ -17,7 +17,7 @@ final class PdfToJpgController extends Controller
         $data = $request->validated();
 
         try {
-            $result = $convert->handle($data['operation'], $data['capability'], $data['page_mode'], $data['selected_pages'] ?? null, $data['quality']);
+            $result = $convert->handle($data['operation'], $data['capability'], $data['page_mode'], $data['selected_pages'] ?? null, $data['quality'], $request->outputName());
         } catch (PdfProcessingException|InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['selected_pages' => $exception->getMessage()]);
         }
