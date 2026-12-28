@@ -11,7 +11,7 @@ final readonly class BusinessDocument
 
     private const BASE_KEYS = [
         'version', 'type', 'currency', 'template', 'paperSize', 'pricesIncludeTax', 'accentColor',
-        'business', 'customer', 'meta', 'items', 'documentDiscount', 'charges',
+        'business', 'customer', 'meta', 'items', 'documentDiscount', 'documentTax', 'charges',
     ];
 
     private const EXTENSION_KEYS = [
@@ -37,6 +37,7 @@ final readonly class BusinessDocument
         public DocumentMeta $meta,
         public array $items,
         public ?DocumentDiscount $documentDiscount,
+        public ?DocumentDiscount $documentTax,
         public array $charges,
         public int $amountPaidMinor,
         public array $payment,
@@ -103,6 +104,15 @@ final readonly class BusinessDocument
             );
         }
 
+        $documentTax = null;
+        if (array_key_exists('documentTax', $data) && $data['documentTax'] !== null) {
+            $documentTax = DocumentDiscount::fromArray(
+                $data['documentTax'],
+                'tax',
+                Money::MAX_DOCUMENT_TOTAL_MINOR,
+            );
+        }
+
         $charges = self::charges($data['charges'] ?? null);
 
         $amountPaid = array_key_exists('amountPaidMinor', $data)
@@ -121,6 +131,7 @@ final readonly class BusinessDocument
             DocumentMeta::fromArray($data['meta'] ?? null, $type),
             $items,
             $documentDiscount,
+            $documentTax,
             $charges,
             $amountPaid,
             self::payment($data, $type),
@@ -143,8 +154,8 @@ final readonly class BusinessDocument
 
         $color = $data['accentColor'];
 
-        if (! is_string($color) || ! in_array(strtolower($color), (array) config('documents.generation.accent_colors'), true)) {
-            throw new InvalidBusinessDocumentException('Choose a supported accent colour.');
+        if (! is_string($color) || ! preg_match('/\A#[0-9a-fA-F]{6}\z/', $color)) {
+            throw new InvalidBusinessDocumentException('Choose a valid accent colour.');
         }
 
         return strtolower($color);
@@ -327,6 +338,10 @@ final readonly class BusinessDocument
             'documentDiscount' => $this->documentDiscount?->toArray(),
             'charges' => array_map(fn (DocumentCharge $charge): array => $charge->toArray(), $this->charges),
         ];
+
+        if ($this->documentTax !== null) {
+            $data['documentTax'] = $this->documentTax->toArray();
+        }
 
         foreach ($this->type->allowedExtensionKeys() as $key) {
             $data[$key] = match ($key) {

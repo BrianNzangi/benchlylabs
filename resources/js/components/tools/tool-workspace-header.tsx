@@ -63,7 +63,9 @@ export function ToolWorkspaceHeader({
         : busy ? <span className="truncate">{progressPercent != null ? `${progressPercent}%` : <>{detail}{detail ? ' · ' : ''}{elapsed}s elapsed</>}</span>
             : (summary || detail) ? <span className="truncate">{summary ?? detail}</span> : undefined;
 
-    return <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border-2 bg-white shadow-lg">
+    return <div className="sticky top-12 z-20 mb-6">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full h-6 bg-workspace"/>
+        <div className="relative overflow-hidden rounded-xl border-2 bg-white shadow-lg">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
             {empty || busy
                 ? <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
@@ -93,5 +95,6 @@ export function ToolWorkspaceHeader({
         {busy && <div className={cn('absolute inset-x-0 bottom-0 h-0.5 bg-brand-soft', boundedProgress == null && 'overflow-hidden')}>
             <div className={cn('h-full bg-brand-secondary transition-[width] duration-500', boundedProgress == null && 'w-1/3 animate-pulse')} style={boundedProgress != null ? {width: `${boundedProgress}%`} : undefined}/>
         </div>}
+        </div>
     </div>;
 }

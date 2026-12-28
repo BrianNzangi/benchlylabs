@@ -47,26 +47,31 @@ export function calculate(document: BusinessDocument, options: {allowZeroTotal?:
 
     const documentDiscount = documentDiscountFor(document, preTaxNet);
     const allocations = allocate(documentDiscount, prepared.map(row => row.net), preTaxNet);
+    const documentTax = document.documentTax ?? null;
+    const taxMode = documentTax === null ? 'line' : documentTax.type;
+    const taxPercentBps = documentTax?.type === 'percent' ? documentTax.valueBps : 0;
 
     const breakdown = new Map<number, TaxBreakdown>();
-    const lines: TotalsLine[] = [];
+    let lines: TotalsLine[] = [];
     let subtotal = 0;
     let taxTotal = 0;
 
     prepared.forEach((row, position) => {
         const discounted = row.net - allocations[position];
+        const rate = taxMode === 'line' ? row.item.taxRateBps : taxMode === 'percent' ? taxPercentBps : 0;
         let net: number;
         let tax: number;
 
-        if (document.pricesIncludeTax) {
-            net = excludeTax(discounted, row.item.taxRateBps);
+        if (taxMode === 'fixed') {
+            net = discounted;
+            tax = 0;
+        } else if (document.pricesIncludeTax) {
+            net = excludeTax(discounted, rate);
             tax = discounted - net;
         } else {
             net = discounted;
-            tax = forRate(net, row.item.taxRateBps);
+            tax = forRate(net, rate);
         }
-
-        const rate = row.item.taxRateBps;
 
         if (rate > 0) {
             const entry = breakdown.get(rate) ?? {rateBps: rate, baseMinor: 0, taxMinor: 0};
@@ -92,6 +97,24 @@ export function calculate(document: BusinessDocument, options: {allowZeroTotal?:
             totalMinor: net + tax,
         });
     });
+
+    if (taxMode === 'fixed' && documentTax !== null && documentTax.type === 'fixed') {
+        const fixedTax = Math.min(documentTax.amountMinor, subtotal);
+        if (fixedTax > 0) {
+            const taxAllocations = allocate(fixedTax, lines.map(line => line.netMinor), subtotal);
+            lines = lines.map((line, position) => {
+                const tax = taxAllocations[position];
+
+                return {
+                    ...line,
+                    taxMinor: tax,
+                    totalMinor: line.netMinor + tax,
+                };
+            });
+            taxTotal = fixedTax;
+            breakdown.set(0, {rateBps: 0, baseMinor: subtotal, taxMinor: fixedTax});
+        }
+    }
 
     const chargesTotal = document.charges.reduce((sum, charge) => sum + charge.amountMinor, 0);
     const grandTotal = subtotal + taxTotal + chargesTotal;

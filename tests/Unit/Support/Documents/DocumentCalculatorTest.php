@@ -95,6 +95,53 @@ it('applies a document discount before tax', function () {
         ->and($totals->grandTotalMinor)->toBe(9900);
 });
 
+it('applies a document-level percentage tax', function () {
+    $payload = documentCalculationPayload([
+        'base' => 'invoice',
+        'overrides' => [
+            'items' => [[
+                'description' => 'Line', 'quantityMilli' => 1000, 'unit' => null,
+                'unitPriceMinor' => 10000, 'discount' => null, 'taxRateBps' => 0,
+            ]],
+            'documentTax' => ['type' => 'percent', 'valueBps' => 1000],
+        ],
+    ]);
+
+    $totals = (new DocumentCalculator)->calculate(BusinessDocument::fromArray($payload));
+
+    expect($totals->subtotalMinor)->toBe(10000)
+        ->and($totals->taxTotalMinor)->toBe(1000)
+        ->and($totals->grandTotalMinor)->toBe(11000)
+        ->and($totals->lines[0]->taxRateBps)->toBe(1000)
+        ->and($totals->lines[0]->taxMinor)->toBe(1000)
+        ->and($totals->lines[0]->totalMinor)->toBe(11000)
+        ->and($totals->taxBreakdown)->toBe([['rateBps' => 1000, 'baseMinor' => 10000, 'taxMinor' => 1000]]);
+});
+
+it('applies a fixed document-level tax amount across lines', function () {
+    $payload = documentCalculationPayload([
+        'base' => 'invoice',
+        'overrides' => [
+            'items' => [
+                ['description' => 'Line A', 'quantityMilli' => 1000, 'unit' => null, 'unitPriceMinor' => 6000, 'discount' => null, 'taxRateBps' => 0],
+                ['description' => 'Line B', 'quantityMilli' => 1000, 'unit' => null, 'unitPriceMinor' => 4000, 'discount' => null, 'taxRateBps' => 0],
+            ],
+            'documentTax' => ['type' => 'fixed', 'amountMinor' => 2000],
+        ],
+    ]);
+
+    $totals = (new DocumentCalculator)->calculate(BusinessDocument::fromArray($payload));
+
+    expect($totals->subtotalMinor)->toBe(10000)
+        ->and($totals->taxTotalMinor)->toBe(2000)
+        ->and($totals->grandTotalMinor)->toBe(12000)
+        ->and($totals->lines[0]->taxMinor)->toBe(1200)
+        ->and($totals->lines[0]->totalMinor)->toBe(7200)
+        ->and($totals->lines[1]->taxMinor)->toBe(800)
+        ->and($totals->lines[1]->totalMinor)->toBe(4800)
+        ->and($totals->taxBreakdown)->toBe([['rateBps' => 0, 'baseMinor' => 10000, 'taxMinor' => 2000]]);
+});
+
 it('rejects a document whose total is zero', function () {
     $payload = documentCalculationPayload([
         'base' => 'invoice',

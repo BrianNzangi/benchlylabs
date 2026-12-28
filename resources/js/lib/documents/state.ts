@@ -57,6 +57,7 @@ export function createDocument(type: DocumentType = 'invoice', currency: Currenc
         },
         items: [createLineItem()],
         documentDiscount: null,
+        documentTax: null,
         charges: [],
         ...(type === 'quotation' ? {} : {amountPaidMinor: 0}),
         payment: type === 'invoice'

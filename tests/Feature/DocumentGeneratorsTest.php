@@ -112,9 +112,22 @@ it('keeps the three generators on the shared editor without browser persistence'
 
     expect($workspace)
         ->toContain("router.post('/documents/render'", 'calculate(document,', 'forceFormData', 'URL.createObjectURL')
-        ->toContain('DocumentPreview', 'LineItemsEditor', 'TemplatePicker', 'TotalsSummary')
+        ->toContain('DocumentCanvas', 'TemplatePicker', 'TotalsSummary')
+        ->toContain('Custom accent colour', 'business-logo')
         ->toContain('ToolWorkbench', 'ToolSidebar', 'ToolWorkspaceHeader', 'app={tool}', 'sidebar={sidebar}', 'showHeader={false}', 'showFooter={false}')
+        ->toContain('ToolProgressPanel', 'ToolResultSidebar', 'onKeepEditing={keepEditing}', 'keepEditing')
         ->not->toContain('localStorage', 'sessionStorage', 'analytics', 'document.cookie');
+
+    expect(file_get_contents($root.'/components/documents/document-canvas.tsx'))
+        ->toContain('data-testid="document-canvas"', 'Add Your Logo', 'previewTotalsRows', 'Bill To', 'Line Item', 'Remove item')
+        ->toContain('document-discount-value', 'document-tax-value', 'document-shipping', 'TotalsModeInput', 'Repeat2', 'Switch discount to fixed amount', 'Switch tax to fixed amount')
+        ->not->toContain('<select', 'localStorage', 'sessionStorage');
+
+    expect(file_get_contents($root.'/components/documents/template-picker.tsx'))
+        ->toContain('SelectTrigger', 'SelectContent', 'SelectItem');
+
+    expect(file_get_contents($root.'/components/documents/fields.tsx'))
+        ->toContain('SelectTrigger', 'SelectContent', 'SelectItem');
 
     expect(file_get_contents($root.'/components/documents/document-preview.tsx'))
         ->toContain('previewTotalsRows', 'previewItems', 'data-testid="document-preview"')

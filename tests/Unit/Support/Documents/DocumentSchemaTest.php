@@ -156,6 +156,30 @@ it('accepts a complete quotation acceptance section', function () {
     ]);
 });
 
+it('accepts document-level percentage and fixed tax settings', function () {
+    $payload = documentSchemaPayload();
+    $payload['documentTax'] = ['type' => 'percent', 'valueBps' => 1600];
+
+    $document = BusinessDocument::fromArray($payload);
+
+    expect($document->toArray()['documentTax'])->toBe(['type' => 'percent', 'valueBps' => 1600]);
+
+    $payload['documentTax'] = ['type' => 'fixed', 'amountMinor' => 2500];
+
+    expect(BusinessDocument::fromArray($payload)->toArray()['documentTax'])->toBe(['type' => 'fixed', 'amountMinor' => 2500]);
+});
+
+it('rejects invalid document-level tax settings', function (array $tax) {
+    $payload = documentSchemaPayload();
+    $payload['documentTax'] = $tax;
+
+    BusinessDocument::fromArray($payload);
+})->throws(InvalidBusinessDocumentException::class)->with([
+    'unknown type' => [['type' => 'bogus', 'valueBps' => 100]],
+    'negative percentage' => [['type' => 'percent', 'valueBps' => -1]],
+    'negative amount' => [['type' => 'fixed', 'amountMinor' => -1]],
+]);
+
 it('validates line item boundaries', function (callable $mutate, string $message) {
     $payload = documentSchemaPayload();
     $mutate($payload);
@@ -251,16 +275,25 @@ it('keeps the template registry deterministic and type aware', function () {
     }
 });
 
-it('accepts an accent colour from the controlled palette', function () {
+it('accepts preset and custom accent colours', function () {
     $payload = documentSchemaPayload();
     $payload['accentColor'] = '#2563EB';
 
     expect(BusinessDocument::fromArray($payload)->toArray()['accentColor'])->toBe('#2563eb');
-});
 
-it('rejects an accent colour outside the palette', function () {
-    $payload = documentSchemaPayload();
     $payload['accentColor'] = '#123456';
 
+    expect(BusinessDocument::fromArray($payload)->toArray()['accentColor'])->toBe('#123456');
+});
+
+it('rejects malformed accent colours', function (string $color) {
+    $payload = documentSchemaPayload();
+    $payload['accentColor'] = $color;
+
     BusinessDocument::fromArray($payload);
-})->throws(InvalidBusinessDocumentException::class, 'Choose a supported accent colour.');
+})->throws(InvalidBusinessDocumentException::class, 'Choose a valid accent colour.')->with([
+    'named colour' => ['red'],
+    'short hex' => ['#12345'],
+    'long hex' => ['#1234567'],
+    'invalid digits' => ['#gggggg'],
+]);

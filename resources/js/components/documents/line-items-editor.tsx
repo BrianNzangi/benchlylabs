@@ -3,6 +3,7 @@ import {Field} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {Trash2} from '@/components/icons';
 import {MoneyInput, QuantityInput, RateInput} from '@/components/documents/number-inputs';
+import {SimpleSelect} from '@/components/documents/fields';
 import {formatMoney} from '@/lib/documents/format';
 import type {CurrencyCode, Discount, DocumentTotals, LineItem} from '@/lib/documents/types';
 
@@ -77,12 +78,16 @@ export function LineItemsEditor({items, currency, totals, maxItems, onAdd, onRem
                         />
                     </Field>
                     <Field label="Discount" htmlFor={`item-${index}-discount-type`} className="lg:col-span-1">
-                        <select
+                        <SimpleSelect
                             id={`item-${index}-discount-type`}
-                            className="min-h-11 w-full rounded-lg border bg-white px-2 py-2 text-sm font-medium text-brand-strong outline-none focus:border-brand-secondary focus:ring-2 focus:ring-brand-secondary/20"
+                            ariaLabel={`Discount type for item ${index + 1}`}
                             value={item.discount?.type ?? 'none'}
-                            onChange={event => {
-                                const value = event.target.value;
+                            options={[
+                                {value: 'none', label: 'None'},
+                                {value: 'percent', label: '%'},
+                                {value: 'fixed', label: 'Amount'},
+                            ]}
+                            onChange={value => {
                                 if (value === 'none') {
                                     onUpdate(index, {discount: null});
                                 } else if (value === 'percent') {
@@ -91,11 +96,7 @@ export function LineItemsEditor({items, currency, totals, maxItems, onAdd, onRem
                                     onUpdate(index, {discount: {type: 'fixed', amountMinor: 0}});
                                 }
                             }}
-                        >
-                            <option value="none">None</option>
-                            <option value="percent">%</option>
-                            <option value="fixed">Amount</option>
-                        </select>
+                        />
                     </Field>
                     <Field label="Value" htmlFor={`item-${index}-discount-value`} className="lg:col-span-1">
                         {item.discount === null

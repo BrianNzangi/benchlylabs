@@ -10,6 +10,7 @@ import {
     parseRateInput,
 } from '@/lib/documents/input';
 import type {CurrencyCode} from '@/lib/documents/types';
+import {cn} from '@/lib/utils';
 
 type MoneyInputProps = {
     id?: string;
@@ -18,9 +19,10 @@ type MoneyInputProps = {
     onChange: (value: number) => void;
     disabled?: boolean;
     ariaLabel: string;
+    className?: string;
 };
 
-export function MoneyInput({id, valueMinor, currency, onChange, disabled = false, ariaLabel}: MoneyInputProps) {
+export function MoneyInput({id, valueMinor, currency, onChange, disabled = false, ariaLabel, className}: MoneyInputProps) {
     const exponent = currencyInfo(currency).exponent;
     const formatted = formatMoneyInput(valueMinor, exponent);
     const [text, setText] = useState(formatted);
@@ -38,6 +40,7 @@ export function MoneyInput({id, valueMinor, currency, onChange, disabled = false
         inputMode="decimal"
         value={text}
         disabled={disabled}
+        className={className}
         onFocus={() => setFocused(true)}
         onChange={event => {
             setText(event.target.value);
@@ -58,9 +61,10 @@ type QuantityInputProps = {
     valueMilli: number;
     onChange: (value: number) => void;
     ariaLabel: string;
+    className?: string;
 };
 
-export function QuantityInput({id, valueMilli, onChange, ariaLabel}: QuantityInputProps) {
+export function QuantityInput({id, valueMilli, onChange, ariaLabel, className}: QuantityInputProps) {
     const formatted = formatQuantityInput(valueMilli);
     const [text, setText] = useState(formatted);
     const [focused, setFocused] = useState(false);
@@ -76,6 +80,7 @@ export function QuantityInput({id, valueMilli, onChange, ariaLabel}: QuantityInp
         aria-label={ariaLabel}
         inputMode="decimal"
         value={text}
+        className={className}
         onFocus={() => setFocused(true)}
         onChange={event => {
             setText(event.target.value);
@@ -97,9 +102,10 @@ type RateInputProps = {
     onChange: (value: number) => void;
     ariaLabel: string;
     suffix?: string;
+    className?: string;
 };
 
-export function RateInput({id, valueBps, onChange, ariaLabel, suffix = '%'}: RateInputProps) {
+export function RateInput({id, valueBps, onChange, ariaLabel, suffix = '%', className}: RateInputProps) {
     const formatted = formatRateInput(valueBps);
     const [text, setText] = useState(formatted);
     const [focused, setFocused] = useState(false);
@@ -116,7 +122,7 @@ export function RateInput({id, valueBps, onChange, ariaLabel, suffix = '%'}: Rat
             aria-label={ariaLabel}
             inputMode="decimal"
             value={text}
-            className="pr-8"
+            className={cn('pr-8', className)}
             onFocus={() => setFocused(true)}
             onChange={event => {
                 setText(event.target.value);

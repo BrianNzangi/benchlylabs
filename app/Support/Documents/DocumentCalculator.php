@@ -62,6 +62,10 @@ final readonly class DocumentCalculator
             $preTaxNet,
         );
 
+        $documentTax = $document->documentTax;
+        $taxMode = $documentTax === null ? 'line' : ($documentTax->isPercent() ? 'percent' : 'fixed');
+        $taxPercentBps = $taxMode === 'percent' ? $documentTax->value : 0;
+
         $taxBreakdown = [];
         $taxTotal = 0;
         $subtotal = 0;
@@ -70,16 +74,19 @@ final readonly class DocumentCalculator
         foreach ($prepared as $position => $row) {
             $item = $row['line'];
             $discountedGross = $row['net'] - $allocations[$position];
+            $rate = $taxMode === 'line' ? $item->taxRateBps : ($taxMode === 'percent' ? $taxPercentBps : 0);
 
-            if ($document->pricesIncludeTax) {
-                $net = Money::excludeTax($discountedGross, $item->taxRateBps);
+            if ($taxMode === 'fixed') {
+                $net = $discountedGross;
+                $tax = 0;
+            } elseif ($document->pricesIncludeTax) {
+                $net = Money::excludeTax($discountedGross, $rate);
                 $tax = $discountedGross - $net;
             } else {
                 $net = $discountedGross;
-                $tax = Money::forRate($net, $item->taxRateBps);
+                $tax = Money::forRate($net, $rate);
             }
 
-            $rate = $item->taxRateBps;
             if ($rate > 0) {
                 $taxBreakdown[$rate] ??= ['rateBps' => $rate, 'baseMinor' => 0, 'taxMinor' => 0];
                 $taxBreakdown[$rate]['baseMinor'] += $net;
@@ -102,6 +109,36 @@ final readonly class DocumentCalculator
                 taxMinor: $tax,
                 totalMinor: $net + $tax,
             );
+        }
+
+        if ($taxMode === 'fixed') {
+            $fixedTax = min($documentTax->value, $subtotal);
+            if ($fixedTax > 0) {
+                $taxAllocations = Money::allocate(
+                    $fixedTax,
+                    array_map(fn (DocumentTotalsLine $line): int => $line->netMinor, $lines),
+                    $subtotal,
+                );
+                $lines = array_map(function (DocumentTotalsLine $line, int $position) use ($taxAllocations): DocumentTotalsLine {
+                    $tax = $taxAllocations[$position];
+
+                    return new DocumentTotalsLine(
+                        index: $line->index,
+                        description: $line->description,
+                        unit: $line->unit,
+                        quantityMilli: $line->quantityMilli,
+                        unitPriceMinor: $line->unitPriceMinor,
+                        grossMinor: $line->grossMinor,
+                        discountMinor: $line->discountMinor,
+                        netMinor: $line->netMinor,
+                        taxRateBps: $line->taxRateBps,
+                        taxMinor: $tax,
+                        totalMinor: $line->netMinor + $tax,
+                    );
+                }, $lines, array_keys($lines));
+                $taxTotal = $fixedTax;
+                $taxBreakdown[0] = ['rateBps' => 0, 'baseMinor' => $subtotal, 'taxMinor' => $fixedTax];
+            }
         }
 
         ksort($taxBreakdown);

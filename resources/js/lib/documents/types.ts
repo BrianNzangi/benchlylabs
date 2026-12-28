@@ -66,6 +66,7 @@ export type BusinessDocument = {
     meta: DocumentMeta;
     items: LineItem[];
     documentDiscount: Discount | null;
+    documentTax?: Discount | null;
     charges: Charge[];
     amountPaidMinor?: number;
     payment?: PaymentDetails;

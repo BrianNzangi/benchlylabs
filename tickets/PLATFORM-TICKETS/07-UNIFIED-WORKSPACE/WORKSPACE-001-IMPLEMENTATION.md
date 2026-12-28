@@ -66,6 +66,49 @@ Completed on 2026-12-28.
 - Updated sidebar/group icon mappings for the new `extract` group and removed obsolete task icon keys.
 - Updated unit/feature/static tests for the new counts, names, order, routes, and grouped tools.
 
+### Invoice and document canvas editor - 2026-12-28
+
+- Replaced the old side-by-side form-card + preview layout in `DocumentWorkspace` with an editable document canvas as the primary workspace surface.
+- Added `resources/js/components/documents/document-canvas.tsx`:
+  - White invoice/receipt/quotation sheet styled by the selected template and accent colour.
+  - Inline editable title/number, logo upload area (`Add Your Logo`), business details (`Who is this from?`), customer/Bill To fields, document dates and metadata, line-item table, discount/charges, amount paid, totals, notes, terms, payment details, and type-specific sections.
+  - Shared alignment and typography cues from the reference invoice layout: logo and sender at left, title/summary fields at right, dark-accent line-item header, full-width `+ Line Item` row, notes/terms at lower left and totals at lower right.
+- Moved document configuration into the persistent sidebar:
+  - **Template** picker with single-column template cards.
+  - **Accent colour** presets plus a custom colour picker (`Custom accent colour`).
+  - Logo is uploaded from the canvas `Add Your Logo` area; the duplicated sidebar logo filename/preview/Remove block was removed, with a hidden file input retained for canvas-triggered selection.
+  - **Document setup** for currency and paper size.
+  - **Summary** with live totals and totals breakdown.
+- Extended the document schema to accept any valid 6-digit hex accent colour (`#RRGGBB`) while continuing to normalize to lowercase and reject malformed colours.
+- Preserved document validation, logo type/size validation, PDF generation/flash result, print, New task reset, currency/template/paper size limits, and private `/documents/render` processing.
+- Added/updated tests for custom accent colours and the editable canvas/sidebar controls.
+
+Verification on 2026-12-28:
+
+- Document-focused Pest suites passed (90 tests, 454 assertions at the document unit/controller/generator pass), plus the broader workspace test set passed.
+- `pnpm exec tsc --noEmit`, `pnpm run build`, and `vendor/bin/pint --dirty --format agent` passed.
+- Headless Chrome CDP verified:
+  - Invoice workspace renders the invoice canvas with `INVOICE`, `Bill To`, logo upload target, and line-item table.
+  - Template picker contains 5 invoice templates and selecting Modern updates the canvas accent.
+  - Custom accent colour `#ff5500` updates the canvas and is accepted by PDF generation.
+  - Logo upload previews on the canvas.
+  - Invoice generated from the canvas/sidebar (`invoice-inv-001.pdf`).
+  - Receipt and quotation editors render editable canvases in the workspace shell with zero console errors.
+- Sticky workspace bar polish: `ToolWorkspaceHeader` now keeps its sticky positioning and includes a 24px workspace-coloured gap strip below the bar, with matching `mb-6` spacing, so the invoice canvas never touches the floating bar while scrolling.
+- Template selection now uses the shared Radix `Select` dropdown (`#document-template`) instead of the stacked template cards. Options retain name, description, and miniature layout swatch, and the selected option is highlighted with a muted `bg-slate-100` background plus semibold text so the active template is obvious inside the open dropdown. Selected-state styling applies to shared select items across document setup as well.
+- Document success flow now uses the shared result workflow (`ToolProgressPanel` / `ToolResultWorkspace` plus `ToolResultSidebar`) instead of the old green inline banner. Results show filename, pages, total, line items, Download action, Keep editing, New task, and Delete my files; the Print action is preserved as an additional result action. Keep editing returns to the editable canvas with the entered document content and logo preserved. New task and Delete my files reset the document and return to the canvas.
+- Line-item table now contains only **Item, Qty, Unit, Rate, Amount** (plus row remove). Per-line Discount and Tax columns were removed; **Tax** rate and **Discount** controls now live in the Totals section, with tax applying to all lines and document discount using the existing document-level discount calculation.
+- Replaced native dropdown selects in the document canvas with the shared shadcn/Radix `Select` primitives (`Select`, `SelectTrigger`, `SelectContent`, `SelectItem`) for the document discount type; the legacy `LineItemsEditor` discount selector was also migrated.
+- Reworked the Totals section to match the reference invoice layout:
+  - Subtotal row
+  - Discount input group with a `Repeat2` refresh/switch button between percentage and fixed amount
+  - Tax input group with the same percentage/amount switch
+  - Shipping input row with currency prefix
+  - Total, Amount paid/received, and balance/change rows beneath
+- Reworked the percentage/amount switches to preserve the equivalent numeric value using the active currency's precision; percentage tax and fixed tax operate at document level while legacy per-line tax calculations remain compatible when no document tax is set.
+- Added `documentTax` to the document schema, authoritative calculator, live browser calculator, and totals tests (percentage and fixed tax allocation across lines).
+- Shipping maps to the `Shipping` charge entry, with additional custom charges still supported below it.
+
 ## Document generator workspace shell
 
 - Wrapped `DocumentWorkspace` (Invoice, Receipt, Quotation) in `ToolWorkbench` with the shared Apps rail, persistent sidebar, workspace header, and inline form handling.
