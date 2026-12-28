@@ -10,7 +10,6 @@ import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolSidebar, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
-import {Button} from '@/components/ui/button';
 import {LockKeyhole, RotateCcw} from '@/components/icons';
 import {AppLayout} from '@/layouts/app-layout';
 import {calculate} from '@/lib/documents/calculator';
@@ -212,12 +211,6 @@ export function DocumentWorkspace({type, tool, relatedTools, seo, ads, limits, t
         });
     };
 
-    const print = () => {
-        if (result) {
-            window.open(result.downloadUrl, '_blank', 'noopener');
-        }
-    };
-
     const keepEditing = () => {
         setProgressOpen(false);
         setResult(null);
@@ -270,10 +263,7 @@ export function DocumentWorkspace({type, tool, relatedTools, seo, ads, limits, t
         settingsDisabled={processing}
         actions={<>
             <ToolSidebarPrimaryButton type="submit" disabled={processing}>{submitLabel}</ToolSidebarPrimaryButton>
-            <div className="grid grid-cols-2 gap-2">
-                <ToolSidebarSecondaryButton type="button" onClick={print} disabled={!result || processing}>Print</ToolSidebarSecondaryButton>
-                <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
-            </div>
+            <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
         </>}
     >
         <ToolSidebarSection title="Template">
@@ -446,7 +436,6 @@ export function DocumentWorkspace({type, tool, relatedTools, seo, ads, limits, t
                 onClose={() => { if (result) { reset(); } else { setProgressOpen(false); } }}
                 onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
-                actions={dialogResult ? <Button type="button" variant="outline" size="sm" onClick={print}>Print</Button> : undefined}
                 readyTitle={`Your ${type} is ready`}
                 errorTitle={`The ${type} could not be created`}
             /> : <div className="w-full">

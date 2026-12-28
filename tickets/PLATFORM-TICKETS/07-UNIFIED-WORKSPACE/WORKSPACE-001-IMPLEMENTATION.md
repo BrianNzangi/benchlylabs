@@ -123,6 +123,7 @@ Verification on 2026-12-28:
   - New documents default to Inter; existing fixture payloads without `fontFamily` still render with DejaVu fallback.
 - Fixed table Amount column semantics: line rows now display gross `quantity × rate` (`grossMinor`) and are not affected by document-level Discount or Tax controls in Totals; those controls affect only totals.
 - Updated render model tests, document schema/font tests, generator tests, and temporary render verification assets.
+- Result workspace polish: removed the redundant Print action block below the result file table (and the always-disabled Print action from the editor sidebar), and applied the same sticky result-bar gap treatment (`mb-6` + 24px `bg-workspace` strip) used by the floating workspace bar so the result table maintains a consistent gap while scrolling.
 
 ## Document generator workspace shell
 

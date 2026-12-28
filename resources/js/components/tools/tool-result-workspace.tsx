@@ -166,30 +166,33 @@ export function ToolResultWorkspace({
 
     return <div data-tool-result className="w-full text-left">
         <ToolShareWidget/>
-        <div className="sticky top-12 z-20 mb-4 overflow-hidden rounded-xl border bg-white">
-            <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', success ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')}>
-                    <StatusIcon aria-hidden="true" size={18}/>
-                </span>
-                <div className="min-w-0 flex-1">
-                    <h2 data-result-heading tabIndex={-1} className="truncate text-sm font-bold text-brand-heading outline-none" title={title}>{primaryFilename}</h2>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <p className="truncate text-xs text-slate-500">{success ? summary ?? formatFileSize(size ?? 0) : formatFileSize(size ?? 0)}</p>
+        <div className="sticky top-12 z-20 mb-6">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full h-6 bg-workspace"/>
+            <div className="relative overflow-hidden rounded-xl border bg-white">
+                <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', success ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')}>
+                        <StatusIcon aria-hidden="true" size={18}/>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <h2 data-result-heading tabIndex={-1} className="truncate text-sm font-bold text-brand-heading outline-none" title={title}>{primaryFilename}</h2>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                            <p className="truncate text-xs text-slate-500">{success ? summary ?? formatFileSize(size ?? 0) : formatFileSize(size ?? 0)}</p>
+                        </div>
                     </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    {onKeepEditing && <button type="button" onClick={onKeepEditing} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <PencilLine aria-hidden="true" size={14}/>Keep editing
-                    </button>}
-                    {onNewTask && <button type="button" onClick={onNewTask} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <RotateCcw aria-hidden="true" size={14}/>New task
-                    </button>}
-                    {onDeleteFiles && <button type="button" onClick={onDeleteFiles} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
-                        <Trash2 aria-hidden="true" size={14}/>Delete my files
-                    </button>}
-                    {primaryUrl && <a href={primaryUrl} data-result-primary onClick={onDownload} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-secondary px-3.5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
-                        <Download aria-hidden="true" size={14}/>{primaryLabel}
-                    </a>}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {onKeepEditing && <button type="button" onClick={onKeepEditing} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                            <PencilLine aria-hidden="true" size={14}/>Keep editing
+                        </button>}
+                        {onNewTask && <button type="button" onClick={onNewTask} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold text-brand-ink transition-colors hover:border-brand-secondary hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                            <RotateCcw aria-hidden="true" size={14}/>New task
+                        </button>}
+                        {onDeleteFiles && <button type="button" onClick={onDeleteFiles} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-[13px] font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">
+                            <Trash2 aria-hidden="true" size={14}/>Delete my files
+                        </button>}
+                        {primaryUrl && <a href={primaryUrl} data-result-primary onClick={onDownload} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-secondary px-3.5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+                            <Download aria-hidden="true" size={14}/>{primaryLabel}
+                        </a>}
+                    </div>
                 </div>
             </div>
         </div>
