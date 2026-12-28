@@ -34,7 +34,10 @@ export function Footer() {
                 {consentRequired && <button type="button" onClick={openSettings} className="text-left transition hover:text-brand-secondary-light focus-visible:text-brand-secondary-light">Cookie settings</button>}
             </nav>
             <div className="flex flex-col gap-5 pt-6 text-sm text-(--footer-muted) sm:flex-row sm:items-center sm:justify-between">
-                <Link href="/" className="inline-flex items-center"><img src="/brand/benchly-labs-logo-light.png" alt="Benchly Labs" className="h-8 w-auto"/></Link>
+                <div className="flex flex-wrap items-center gap-4">
+                    <Link href="/" className="inline-flex items-center"><img src="/brand/benchly-labs-logo-light.png" alt="Benchly Labs" className="h-8 w-auto"/></Link>
+                    <a href="https://twelve.tools" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="148" height="40"/></a>
+                </div>
                 <p className="sm:ml-auto sm:text-right">© {new Date().getFullYear()} Benchly Labs. Simple tools, thoughtfully built. <span className="whitespace-nowrap">Made with <span role="img" aria-label="love">❤️</span></span></p>
             </div>
         </SiteContainer>

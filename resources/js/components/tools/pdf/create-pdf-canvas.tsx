@@ -1,7 +1,9 @@
-import {useRef, useState} from 'react';
+import {useRef, useState, type RefObject} from 'react';
 import type {PdfDocument, PdfElement, PdfImageAsset} from '@/lib/pdf-editor-model';
 import type {PdfSelection} from '@/hooks/use-pdf-document-editor';
+import type {FlowFormatState} from '@/lib/pdf-flow';
 import {CreatePdfElementView} from '@/components/tools/pdf/create-pdf-element';
+import {CreatePdfFlowEditor, type CreatePdfFlowEditorHandle} from '@/components/tools/pdf/create-pdf-flow-editor';
 import {CreatePdfRuler} from '@/components/tools/pdf/create-pdf-ruler';
 
 type Props = {
@@ -11,15 +13,23 @@ type Props = {
     pageHeight: number;
     scale: number;
     selection: PdfSelection;
-    editingId: string | null;
     images: PdfImageAsset[];
     snapEnabled: boolean;
+    flowEditorRef: RefObject<CreatePdfFlowEditorHandle | null>;
     onSelect: (selection: PdfSelection) => void;
     onBeginTransaction: () => void;
     onEndTransaction: () => void;
     onUpdate: (pageIndex: number, elementId: string, patch: Partial<PdfElement>, record?: boolean) => void;
-    onEdit: (elementId: string) => void;
-    onEditingDone: () => void;
+    onBodyChange: (pageIndex: number, html: string, record?: boolean) => void;
+    onFlowFocus: (pageIndex: number) => void;
+    onFlowFormatChange: (format: FlowFormatState) => void;
+    nextPageBody?: string;
+    initialCaretOffset?: number | null;
+    onCaretApplied?: () => void;
+    onOverflow: (pageIndex: number, keepHtml: string, overflowHtml: string, caretOffsetInOverflow: number | null) => boolean;
+    onPullFromNext: (pageIndex: number, nextBody: string) => void;
+    onUndo: () => void;
+    onRedo: () => void;
 };
 
 type Guides = {x: number | null; y: number | null};
@@ -53,7 +63,7 @@ const HANDLES: {direction: string; className: string}[] = [
     {direction: 'w', className: 'top-1/2 -left-1 -translate-y-1/2 cursor-ew-resize'},
 ];
 
-export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, scale, selection, editingId, images, snapEnabled, onSelect, onBeginTransaction, onEndTransaction, onUpdate, onEdit, onEditingDone}: Props) {
+export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, scale, selection, images, snapEnabled, flowEditorRef, onSelect, onBeginTransaction, onEndTransaction, onUpdate, onBodyChange, onFlowFocus, onFlowFormatChange, nextPageBody, initialCaretOffset, onCaretApplied, onOverflow, onPullFromNext, onUndo, onRedo}: Props) {
     const page = document.pages[pageIndex] ?? document.pages[0];
     const dragging = useRef(false);
     const [guides, setGuides] = useState<Guides>({x: null, y: null});
@@ -67,17 +77,27 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
         event.stopPropagation();
         dragging.current = true;
         onSelect({pageIndex, elementId: element.id});
-        onBeginTransaction();
 
         const startX = event.clientX;
         const startY = event.clientY;
+        let moved = false;
         const others = page?.elements.filter(candidate => candidate.id !== element.id) ?? [];
         const xTargets = [pageWidth / 2, ...others.flatMap(candidate => [candidate.x, candidate.x + candidate.width / 2, candidate.x + candidate.width])];
         const yTargets = [pageHeight / 2, ...others.flatMap(candidate => [candidate.y, candidate.y + candidate.height / 2, candidate.y + candidate.height])];
 
         const move = (moveEvent: PointerEvent) => {
-            const rawX = element.x + (moveEvent.clientX - startX) / scale;
-            const rawY = element.y + (moveEvent.clientY - startY) / scale;
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            if (!moved && Math.hypot(dx, dy) < 3) {
+                return;
+            }
+            if (!moved) {
+                moved = true;
+                onBeginTransaction();
+            }
+
+            const rawX = element.x + dx / scale;
+            const rawY = element.y + dy / scale;
             const snappedX = snapEnabled ? snapAxis(rawX, element.width, xTargets) : {position: rawX, guide: null};
             const snappedY = snapEnabled ? snapAxis(rawY, element.height, yTargets) : {position: rawY, guide: null};
 
@@ -91,7 +111,9 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
             window.removeEventListener('pointercancel', finish);
             dragging.current = false;
             setGuides({x: null, y: null});
-            onEndTransaction();
+            if (moved) {
+                onEndTransaction();
+            }
         };
 
         window.addEventListener('pointermove', move);
@@ -174,7 +196,7 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
     };
 
     return <div className="flex justify-center">
-        <div className="relative pl-5 pt-5">
+        <div className="relative pl-5 pr-5 pt-5">
             <div className="absolute left-5 top-0">
                 <CreatePdfRuler orientation="horizontal" length={pageWidth} scale={scale}/>
             </div>
@@ -184,69 +206,70 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
             <div className="absolute left-0 top-0 size-5 border-b border-r border-slate-200 bg-slate-100" aria-hidden="true"/>
 
             <div
-                className="relative shrink-0 bg-white"
-                style={{width: pageWidth * scale, height: pageHeight * scale, touchAction: 'none'}}
+                className="relative shrink-0 overflow-hidden bg-white"
+                style={{width: pageWidth * scale, height: pageHeight * scale}}
+                aria-label="Document page canvas"
                 onPointerDown={event => {
                     if (event.target === event.currentTarget) {
                         onSelect(null);
                     }
                 }}
-                aria-label="Document page canvas"
             >
-            {page?.elements.length === 0 && <div className="pointer-events-none absolute inset-0 grid place-items-center p-8 text-center">
-                <div>
-                    <p className="text-sm font-semibold text-slate-500">Your page is blank</p>
-                    <p className="mt-1 text-xs text-slate-400">Use the toolbar to add text, shapes, images or annotations.</p>
-                </div>
-            </div>}
-
-            {page?.elements.map(element => {
-                const selected = selection?.pageIndex === pageIndex && selection.elementId === element.id;
-                const editing = editingId === element.id;
-
-                return <div
-                    key={element.id}
-                    className={selected ? 'absolute outline-2 outline-offset-1 outline-brand-secondary' : 'absolute'}
-                    style={{
-                        left: element.x * scale,
-                        top: element.y * scale,
-                        width: element.width * scale,
-                        height: element.height * scale,
-                        pointerEvents: 'auto',
-                        cursor: editing ? 'text' : 'move',
-                        touchAction: editing ? 'auto' : 'none',
-                    }}
-                    onPointerDown={event => {
-                        if (!editing) {
-                            startMove(event, element);
-                        }
-                    }}
-                    onDoubleClick={event => {
-                        event.stopPropagation();
-                        if (['text', 'date', 'time'].includes(element.type)) {
-                            onBeginTransaction();
-                            onEdit(element.id);
-                        }
-                    }}
-                >
-                    <CreatePdfElementView
-                        element={{...element, x: 0, y: 0}}
-                        scale={scale}
-                        imageUrl={element.type === 'image' ? images[element.imageIndex ?? -1]?.url : undefined}
-                        editing={editing}
-                        onTextChange={text => onUpdate(pageIndex, element.id, {text}, false)}
-                        onTextBlur={onEditingDone}
+                <div className="absolute left-0 top-0 origin-top-left" style={{width: pageWidth, height: pageHeight, transform: `scale(${scale})`}}>
+                    <CreatePdfFlowEditor
+                        key={page?.id ?? pageIndex}
+                        ref={flowEditorRef}
+                        pageIndex={pageIndex}
+                        pageId={page?.id ?? `page-${pageIndex}`}
+                        bodyHtml={page?.body ?? ''}
+                        pageHeight={pageHeight}
+                        nextPageBody={nextPageBody}
+                        initialCaretOffset={initialCaretOffset}
+                        onCaretApplied={onCaretApplied}
+                        onBodyChange={onBodyChange}
+                        onBeginTransaction={onBeginTransaction}
+                        onEndTransaction={onEndTransaction}
+                        onUndo={onUndo}
+                        onRedo={onRedo}
+                        onFocusPage={() => onFlowFocus(pageIndex)}
+                        onFormatChange={onFlowFormatChange}
+                        onOverflow={onOverflow}
+                        onPullFromNext={onPullFromNext}
                     />
+                </div>
 
-                    {selected && !editing && HANDLES.map(handle => <button
-                        key={handle.direction}
-                        type="button"
-                        aria-label={`Resize ${handle.direction}`}
-                        className={`absolute z-10 size-2.5 rounded-sm border border-brand-secondary bg-white ${handle.className}`}
-                        onPointerDown={event => startResize(event, element, handle.direction)}
-                    />)}
-                </div>;
-            })}
+                {page?.elements.map(element => {
+                    const selected = selection?.pageIndex === pageIndex && selection.elementId === element.id;
+
+                    return <div
+                        key={element.id}
+                        className={selected ? 'absolute outline-2 outline-offset-1 outline-brand-secondary' : 'absolute'}
+                        style={{
+                            left: element.x * scale,
+                            top: element.y * scale,
+                            width: element.width * scale,
+                            height: element.height * scale,
+                            pointerEvents: 'auto',
+                            cursor: 'move',
+                            touchAction: 'none',
+                        }}
+                        onPointerDown={event => startMove(event, element)}
+                    >
+                        <CreatePdfElementView
+                            element={{...element, x: 0, y: 0}}
+                            scale={scale}
+                            imageUrl={element.type === 'image' ? images[element.imageIndex ?? -1]?.url : undefined}
+                        />
+
+                        {selected && HANDLES.map(handle => <button
+                            key={handle.direction}
+                            type="button"
+                            aria-label={`Resize ${handle.direction}`}
+                            className={`absolute z-10 size-2.5 rounded-sm border border-brand-secondary bg-white ${handle.className}`}
+                            onPointerDown={event => startResize(event, element, handle.direction)}
+                        />)}
+                    </div>;
+                })}
 
                 {guides.x !== null && <div data-guide="vertical" className="pointer-events-none absolute inset-y-0 w-px bg-brand-secondary/80" style={{left: guides.x * scale}}/>}
                 {guides.y !== null && <div data-guide="horizontal" className="pointer-events-none absolute inset-x-0 h-px bg-brand-secondary/80" style={{top: guides.y * scale}}/>}

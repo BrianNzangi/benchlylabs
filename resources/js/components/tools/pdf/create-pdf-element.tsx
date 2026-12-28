@@ -1,3 +1,4 @@
+import {useEffect, useRef} from 'react';
 import type {PdfElement} from '@/lib/pdf-editor-model';
 
 type Props = {
@@ -5,6 +6,7 @@ type Props = {
     scale: number;
     imageUrl?: string;
     editing?: boolean;
+    editSelection?: {start: number; end: number} | null;
     onTextChange?: (text: string) => void;
     onTextFocus?: () => void;
     onTextBlur?: () => void;
@@ -12,7 +14,22 @@ type Props = {
 
 const FONT_FAMILY = 'Helvetica, Arial, sans-serif';
 
-export function CreatePdfElementView({element, scale, imageUrl, editing = false, onTextChange, onTextFocus, onTextBlur}: Props) {
+export function CreatePdfElementView({element, scale, imageUrl, editing = false, editSelection = null, onTextChange, onTextFocus, onTextBlur}: Props) {
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => {
+        const textarea = textareaRef.current;
+        if (!editing || !textarea) {
+            return;
+        }
+
+        const length = textarea.value.length;
+        const start = Math.max(0, Math.min(editSelection?.start ?? length, length));
+        const end = Math.max(start, Math.min(editSelection?.end ?? start, length));
+        textarea.focus();
+        textarea.setSelectionRange(start, end);
+    }, [editing, editSelection]);
+
     const style = {
         position: 'absolute' as const,
         left: element.x * scale,
@@ -47,7 +64,22 @@ export function CreatePdfElementView({element, scale, imageUrl, editing = false,
 
         return <div style={style} data-element-type={element.type}>
             {editing
-                ? <textarea aria-label="Edit text" autoFocus value={element.text ?? ''} style={textStyle} onFocus={event => { event.currentTarget.select(); onTextFocus?.(); }} onChange={event => onTextChange?.(event.target.value)} onBlur={onTextBlur} onPointerDown={event => event.stopPropagation()}/>
+                ? <textarea
+                    ref={textareaRef}
+                    aria-label="Edit text"
+                    value={element.text ?? ''}
+                    style={textStyle}
+                    onFocus={() => onTextFocus?.()}
+                    onChange={event => onTextChange?.(event.target.value)}
+                    onBlur={onTextBlur}
+                    onKeyDown={event => {
+                        if (event.key === 'Escape') {
+                            event.preventDefault();
+                            event.currentTarget.blur();
+                        }
+                    }}
+                    onPointerDown={event => event.stopPropagation()}
+                />
                 : <div style={textStyle}>{element.text}</div>}
         </div>;
     }

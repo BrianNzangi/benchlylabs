@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {CreatePdfLimits} from '@/types';
-import {clampElement, createElement, createPdfDocument, newId, pageDimensions, PDF_LAYOUTS, type PdfDocument, type PdfElement, type PdfElementType, type PdfImageAsset, type PdfLayoutId, type PdfOrientation, type PdfPageSize} from '@/lib/pdf-editor-model';
+import {clampElement, createElement, createPdfDocument, DEFAULT_PDF_LAYOUT, newId, pageDimensions, PDF_LAYOUTS, type PdfDocument, type PdfElement, type PdfElementType, type PdfImageAsset, type PdfLayoutId, type PdfOrientation, type PdfPageSize} from '@/lib/pdf-editor-model';
+import {FLOW_MARGIN_BOTTOM, FLOW_MARGIN_TOP, flowPlainText, flowTemplate, legacyTextElementsToFlowHtml} from '@/lib/pdf-flow';
 
 const DRAFT_KEY = 'benchly:create-pdf-draft';
 const MAX_HISTORY = 50;
@@ -28,22 +29,31 @@ function loadDraft(limits: CreatePdfLimits): PdfDocument | null {
 
         const pageSize = limits.pageSizes.some(size => size.id === candidate.pageSize) ? candidate.pageSize : limits.pageSizes[0]?.id ?? 'a4';
         const orientation: PdfOrientation = candidate.orientation === 'landscape' ? 'landscape' : 'portrait';
-        const pages = candidate.pages.slice(0, limits.maxPages).map(page => ({
-            id: newId(),
-            elements: (Array.isArray(page.elements) ? page.elements : [])
-                .filter(element => element && element.type !== 'image')
+        const pages = candidate.pages.slice(0, limits.maxPages).map(page => {
+            const rawElements = Array.isArray(page.elements) ? page.elements : [];
+            const hasStoredBody = typeof (page as {body?: unknown}).body === 'string';
+            const legacyText = rawElements.filter(element => element && ['text', 'date', 'time'].includes(element.type));
+            const elements = rawElements
+                .filter(element => element && element.type !== 'image' && !['text', 'date', 'time'].includes(element.type))
                 .slice(0, limits.maxElementsPerPage)
-                .map(element => ({...element, id: newId()})),
-        }));
+                .map(element => ({...element, id: newId()}));
+            const body = hasStoredBody
+                ? String((page as {body?: string}).body ?? '')
+                : legacyTextElementsToFlowHtml(legacyText as Array<{type: string; text?: string; fontSize?: number; bold?: boolean; italic?: boolean; color?: string; align?: string; x?: number; y?: number}>);
+            const storedLayout = (page as {layout?: string}).layout;
+            const layout = PDF_LAYOUTS.some(candidateLayout => candidateLayout.id === storedLayout) ? storedLayout as PdfLayoutId : DEFAULT_PDF_LAYOUT;
+
+            return {id: newId(), elements, body, layout};
+        });
 
         const documentName = String(candidate.name ?? 'Untitled document').slice(0, limits.maxNameLength);
-        const hasContent = pages.some(page => page.elements.length > 0) || documentName !== 'Untitled document';
+        const hasContent = pages.some(page => page.elements.length > 0 || flowPlainText(page.body).trim() !== '') || documentName !== 'Untitled document';
 
         return hasContent ? {
             name: documentName,
             pageSize,
             orientation,
-            pages: pages.length > 0 ? pages : [{id: newId(), elements: []}],
+            pages: pages.length > 0 ? pages : [{id: newId(), elements: [], body: flowTemplate(DEFAULT_PDF_LAYOUT, 595.276, 841.89), layout: DEFAULT_PDF_LAYOUT}],
         } : null;
     } catch {
         return null;
@@ -149,7 +159,7 @@ export function usePdfDocumentEditor(limits: CreatePdfLimits) {
             return -1;
         }
 
-        const pages = [...documentRef.current.pages, {id: newId(), elements: []}];
+        const pages = [...documentRef.current.pages, {id: newId(), elements: [], body: '', layout: 'blank' as PdfLayoutId}];
         apply({...documentRef.current, pages});
         setSelection(null);
 
@@ -163,7 +173,7 @@ export function usePdfDocumentEditor(limits: CreatePdfLimits) {
             return -1;
         }
 
-        const copy = {id: newId(), elements: page.elements.map(element => ({...element, id: newId()}))};
+        const copy = {id: newId(), body: page.body ?? '', layout: page.layout ?? DEFAULT_PDF_LAYOUT, elements: page.elements.map(element => ({...element, id: newId()}))};
         const pages = [...current.pages];
         pages.splice(index + 1, 0, copy);
         apply({...current, pages});
@@ -179,12 +189,12 @@ export function usePdfDocumentEditor(limits: CreatePdfLimits) {
         }
 
         const pages = current.pages.length === 1
-            ? [{id: current.pages[0].id, elements: []}]
+            ? [{id: current.pages[0].id, elements: [], body: flowTemplate(DEFAULT_PDF_LAYOUT, dimensions.width, dimensions.height), layout: DEFAULT_PDF_LAYOUT}]
             : current.pages.filter((_, position) => position !== index);
         apply({...current, pages});
         setSelection(null);
         setEditingId(null);
-    }, [apply]);
+    }, [apply, dimensions.height, dimensions.width, limits]);
 
     const movePage = useCallback((from: number, to: number) => {
         const current = documentRef.current;
@@ -200,21 +210,89 @@ export function usePdfDocumentEditor(limits: CreatePdfLimits) {
     }, [apply]);
 
     const applyLayout = useCallback((layoutId: PdfLayoutId, pageIndex: number) => {
-        const layout = PDF_LAYOUTS.find(candidate => candidate.id === layoutId);
         const current = documentRef.current;
-        if (!layout || !current.pages[pageIndex]) {
+        if (!current.pages[pageIndex]) {
             return;
         }
 
         const nextDimensions = pageDimensions(current, limits);
-        const elements = layout.build(nextDimensions.width, nextDimensions.height, limits)
-            .slice(0, limits.maxElementsPerPage)
-            .map(element => clampElement(element, nextDimensions.width, nextDimensions.height));
-        const pages = current.pages.map((page, index) => index === pageIndex ? {...page, elements} : page);
+        const pages = current.pages.map((page, index) => index === pageIndex
+            ? {...page, elements: [], body: flowTemplate(layoutId, nextDimensions.width, nextDimensions.height), layout: layoutId}
+            : page);
         apply({...current, pages});
         setSelection(null);
         setEditingId(null);
     }, [apply, limits]);
+
+    const updatePageBody = useCallback((pageIndex: number, body: string, record = false) => {
+        const current = documentRef.current;
+        if (!current.pages[pageIndex]) {
+            return;
+        }
+
+        const pages = current.pages.map((page, index) => index === pageIndex ? {...page, body} : page);
+        if (record) {
+            apply({...current, pages});
+        } else {
+            updateTransient(document => ({...document, pages}));
+        }
+    }, [apply, updateTransient]);
+
+    const applyPageOverflow = useCallback((pageIndex: number, keepHtml: string, overflowHtml: string): {pageIndex: number; pageId: string} | null => {
+        const current = documentRef.current;
+        if (!current.pages[pageIndex]) {
+            return null;
+        }
+
+        const pages = [...current.pages];
+        const page = pages[pageIndex];
+        const dimensions = pageDimensions(current, limits);
+        const boundaryY = dimensions.height - FLOW_MARGIN_BOTTOM;
+        const movingElements = page.elements.filter(element => element.y + element.height / 2 >= boundaryY - 12);
+        const stayingElements = page.elements.filter(element => !movingElements.includes(element));
+        const shiftedElements = movingElements.map(element => ({
+            ...element,
+            y: Math.max(FLOW_MARGIN_TOP, Math.min(dimensions.height - element.height, FLOW_MARGIN_TOP + Math.max(0, element.y - (boundaryY - 12)))),
+        }));
+        pages[pageIndex] = {...page, body: keepHtml, elements: stayingElements};
+        const nextIndex = pageIndex + 1;
+
+        if (pages[nextIndex]) {
+            pages[nextIndex] = {
+                ...pages[nextIndex],
+                body: overflowHtml + (pages[nextIndex].body ?? ''),
+                elements: [...shiftedElements, ...pages[nextIndex].elements],
+            };
+        } else if (pages.length < limits.maxPages) {
+            const newPage = {id: newId(), elements: shiftedElements, body: overflowHtml, layout: 'document' as PdfLayoutId};
+            pages.push(newPage);
+            pages[nextIndex] = newPage;
+        } else {
+            pages[pageIndex] = page;
+            return null;
+        }
+
+        updateTransient(document => ({...document, pages}));
+
+        return {pageIndex: nextIndex, pageId: pages[nextIndex].id};
+    }, [limits, updateTransient]);
+
+    const updateNextPageAfterPull = useCallback((pageIndex: number, nextBody: string) => {
+        const current = documentRef.current;
+        const next = current.pages[pageIndex + 1];
+        if (!next) {
+            return;
+        }
+
+        const pages = [...current.pages];
+        if (flowPlainText(nextBody).trim() === '' && next.elements.length === 0 && pages.length > 1) {
+            pages.splice(pageIndex + 1, 1);
+        } else {
+            pages[pageIndex + 1] = {...next, body: nextBody};
+        }
+
+        updateTransient(document => ({...document, pages}));
+    }, [updateTransient]);
 
     const addElement = useCallback((type: PdfElementType, pageIndex: number, asset?: PdfImageAsset, imageIndex?: number): PdfElement | null => {
         const current = documentRef.current;
@@ -414,6 +492,9 @@ export function usePdfDocumentEditor(limits: CreatePdfLimits) {
         deletePage,
         movePage,
         applyLayout,
+        updatePageBody,
+        applyPageOverflow,
+        updateNextPageAfterPull,
         addElement,
         updateElement,
         updateTransient,

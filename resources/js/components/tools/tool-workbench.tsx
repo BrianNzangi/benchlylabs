@@ -114,7 +114,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
                     onRemove={removeApp}
                     onClose={closeApps}
                 /> : sidebar}
-                <div className="min-w-0 bg-(--background)">
+                <div className="min-w-0 bg-workspace">
                     <div className={cn('mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:px-8 xl:px-10', appsOpen && showAppsRail && 'hidden')}>
                         {workspaceHeader}
                         {!hideAd && workspaceHeader && <div className="-mt-4"><AdSlot placement="tool-top" config={ads}/></div>}
@@ -137,7 +137,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
                     <AdSlot placement="tool-top" config={ads}/>
                 </SiteContainer>
 
-                <div className="bg-(--background)">
+                <div className="bg-workspace">
                     <SiteContainer className="py-6 sm:py-8">
                         {children}
                     </SiteContainer>

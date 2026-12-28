@@ -20,10 +20,11 @@ export function CreatePdfPageRail({document, pageWidth, pageHeight, images, acti
     const scale = 96 / pageWidth;
     const canAdd = document.pages.length < maxPages;
 
-    return <div className="flex gap-3 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+    return <div className="flex gap-3 overflow-x-auto pb-2 xl:flex-col xl:overflow-visible xl:pb-0">
         {document.pages.map((page, index) => <div key={page.id} className="w-[104px] shrink-0">
             <button type="button" onClick={() => onSelectPage(index)} aria-current={activePage === index ? 'page' : undefined} className={`group relative block w-full overflow-hidden rounded-md border-2 bg-white transition-colors ${activePage === index ? 'border-brand-secondary' : 'border-slate-200 hover:border-brand-secondary/60'}`} style={{aspectRatio: `${pageWidth} / ${pageHeight}`}} aria-label={`Page ${index + 1}`}>
                 <div className="pointer-events-none absolute left-1 top-1" style={{width: pageWidth, height: pageHeight, transform: `scale(${scale})`, transformOrigin: 'top left'}}>
+                    <div className="pdf-flow-surface select-none" aria-hidden="true" dangerouslySetInnerHTML={{__html: page.body ?? ''}}/>
                     {page.elements.map(element => <CreatePdfElementView key={element.id} element={element} scale={1} imageUrl={element.type === 'image' ? images[element.imageIndex ?? -1]?.url : undefined}/>)}
                 </div>
                 {activePage === index && <span className="absolute inset-0 ring-2 ring-inset ring-brand-secondary"/>}

@@ -38,7 +38,7 @@ export function ToolSidebar({title, description, empty = false, emptyTitle, empt
             </div>}
         </div>
 
-        {children && <fieldset disabled={settingsDisabled} className={cn('min-h-0 w-full min-w-0 flex-1 space-y-5 p-4 lg:overflow-y-auto lg:overscroll-contain', settingsDisabled && 'opacity-60')}>{children}</fieldset>}
+        {children && <fieldset disabled={settingsDisabled} className={cn('tool-sidebar-scroll min-h-0 w-full min-w-0 flex-1 space-y-5 p-4 lg:overflow-y-auto lg:overscroll-contain', settingsDisabled && 'opacity-60')}>{children}</fieldset>}
 
         {footer && <div className="mt-auto w-full min-w-0 shrink-0 border-t px-4 py-3 text-xs leading-5 text-slate-500">{footer}</div>}
     </aside>;

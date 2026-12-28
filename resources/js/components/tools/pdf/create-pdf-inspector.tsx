@@ -1,4 +1,4 @@
-import {ArrowDown, ArrowUp, Bold, Italic, PanelRight, Trash2} from '@/components/icons';
+import {ArrowDown, ArrowUp, Trash2} from '@/components/icons';
 import type {ReactNode} from 'react';
 import {SelectField} from '@/components/ui/select-field';
 import type {PdfDocument, PdfElement, PdfOrientation, PdfPageSize} from '@/lib/pdf-editor-model';
@@ -40,17 +40,14 @@ function OpacityControl({value, onChange}: {value: number; onChange: (opacity: n
 }
 
 export function CreatePdfInspector({element, pageIndex, document, limits, onUpdate, onRemove, onLayer, onPageSize, onOrientation}: Props) {
-    return <aside className="h-fit rounded-xl border bg-white p-4 xl:sticky xl:top-24" aria-label="Element properties">
-        <div className="flex items-center gap-2 border-b pb-3">
-            <PanelRight aria-hidden="true" size={16} className="text-brand-secondary"/>
-            <div>
-                <h2 className="text-sm font-bold text-brand-heading">Properties</h2>
-                <p className="text-xs text-slate-500">{element ? 'Selected element' : `Page ${pageIndex + 1} settings`}</p>
-            </div>
+    return <div aria-label="Element properties" className="space-y-5">
+        <div>
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-brand-ink">Properties</h3>
+            <p className="mt-1 text-sm text-slate-500">{element ? 'Selected element' : `Page ${pageIndex + 1} settings`}</p>
         </div>
 
         {!element
-            ? <div className="mt-4 space-y-4">
+            ? <div className="space-y-4">
                 <SelectField label="Page size" value={document.pageSize} onValueChange={value => onPageSize(value as PdfPageSize)} options={limits.pageSizes.map(size => ({value: size.id, label: size.label}))}/>
                 <div>
                     <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Orientation</span>
@@ -58,24 +55,9 @@ export function CreatePdfInspector({element, pageIndex, document, limits, onUpda
                         {(['portrait', 'landscape'] as PdfOrientation[]).map(orientation => <button key={orientation} type="button" onClick={() => onOrientation(orientation)} aria-pressed={document.orientation === orientation} className={`rounded-lg border px-3 py-2 text-sm font-semibold capitalize ${document.orientation === orientation ? 'border-brand-secondary bg-brand-soft text-brand-ink' : 'text-slate-600'}`}>{orientation}</button>)}
                     </div>
                 </div>
-                <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-500">Select an element on the page to edit its color, size, opacity and layer. Drag to move, use the handles to resize, and double-click text to edit it.</p>
+                <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-500">Select an element on the page to edit its color, size, opacity and layer.</p>
             </div>
-            : <div className="mt-4 space-y-4">
-                {['text', 'date', 'time'].includes(element.type) && <>
-                    <SelectField label="Font size" value={String(element.fontSize ?? 14)} onValueChange={value => onUpdate({fontSize: Number(value)})} options={limits.fontSizes.map(size => ({value: String(size), label: `${size} pt`}))}/>
-                    <div className="grid grid-cols-2 gap-2">
-                        <button type="button" onClick={() => onUpdate({bold: !element.bold})} aria-pressed={element.bold} className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold ${element.bold ? 'border-brand-secondary bg-brand-soft text-brand-ink' : 'text-slate-600'}`}><Bold size={15}/>Bold</button>
-                        <button type="button" onClick={() => onUpdate({italic: !element.italic})} aria-pressed={element.italic} className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold ${element.italic ? 'border-brand-secondary bg-brand-soft text-brand-ink' : 'text-slate-600'}`}><Italic size={15}/>Italic</button>
-                    </div>
-                    <div>
-                        <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Alignment</span>
-                        <div className="grid grid-cols-3 gap-2">
-                            {(['left', 'center', 'right'] as const).map(align => <button key={align} type="button" onClick={() => onUpdate({align})} aria-pressed={element.align === align} className={`rounded-lg border px-2 py-2 text-xs font-semibold capitalize ${element.align === align ? 'border-brand-secondary bg-brand-soft text-brand-ink' : 'text-slate-600'}`}>{align}</button>)}
-                        </div>
-                    </div>
-                    <ColorPalette label="Text color" value={element.color} colors={limits.colors} onChange={color => onUpdate({color})}/>
-                </>}
-
+            : <div className="space-y-4">
                 {['rectangle', 'ellipse'].includes(element.type) && <>
                     <ColorPalette label="Fill" value={element.fill} colors={limits.colors} allowNone onChange={fill => onUpdate({fill})}/>
                     <ColorPalette label="Stroke" value={element.stroke} colors={limits.colors} allowNone onChange={stroke => onUpdate({stroke})}/>
@@ -91,7 +73,7 @@ export function CreatePdfInspector({element, pageIndex, document, limits, onUpda
                     </Field>
                 </>}
 
-                {element.type === 'image' && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Images are embedded as JPEG in the generated PDF. Drag the corners to resize or replace the image by adding a new one.</p>}
+                {element.type === 'image' && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Images are embedded as JPEG in the generated PDF.</p>}
 
                 <OpacityControl value={element.opacity} onChange={opacity => onUpdate({opacity})}/>
 
@@ -101,5 +83,5 @@ export function CreatePdfInspector({element, pageIndex, document, limits, onUpda
                     <button type="button" onClick={onRemove} className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 px-2 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"><Trash2 size={14}/>Delete</button>
                 </div>
             </div>}
-    </aside>;
+    </div>;
 }

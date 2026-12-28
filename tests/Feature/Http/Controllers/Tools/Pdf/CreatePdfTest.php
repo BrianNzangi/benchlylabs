@@ -92,20 +92,41 @@ it('keeps the top, result and floating ad surfaces on the create editor', functi
         ->not->toContain('showResultAd={false}', 'AdRailLayout', 'tool-right', 'content-inline', 'AdSlot');
 });
 
-it('provides rulers, snap guides and predefined page layouts', function () {
+it('provides rich text flow editing, rulers, snap guides and predefined page layouts', function () {
     $page = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
     $canvas = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-canvas.tsx'));
+    $flowEditor = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-flow-editor.tsx'));
+    $flow = file_get_contents(resource_path('js/lib/pdf-flow.ts'));
+    $formatting = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-text-formatting.tsx'));
     $picker = file_get_contents(resource_path('js/components/tools/pdf/create-pdf-layout-picker.tsx'));
     $model = file_get_contents(resource_path('js/lib/pdf-editor-model.ts'));
 
     expect($page)
-        ->toContain('snapEnabled', 'onApplyLayout', 'editor.applyLayout')
+        ->toContain('snapEnabled', 'applyLayout', 'editor.applyLayout', 'sidebarTab', 'role="tablist"', 'Settings', 'CreatePdfInspector')
+        ->toContain('CreatePdfLayoutSelect', 'CreatePdfTextFormatting', 'flowEditorRef', 'xl:absolute xl:right-full xl:top-0')
+        ->toContain('onBodyChange={editor.updatePageBody}', 'onOverflow={handleFlowOverflow}', 'onPullFromNext={handlePullFromNext}', 'CreatePdfToolbar', 'onAddImage')
+        ->toContain('format={flowFormat}', 'onStyleChange', 'onFontSizeChange', 'onToggleBold', 'onToggleItalic', 'onAlignChange', 'onColorChange')
+        ->and(file_get_contents(resource_path('css/app.css')))
+        ->toContain('.bg-workspace', '#F5F5F5')
+        ->and(file_get_contents(resource_path('js/components/tools/tool-workbench.tsx')))
+        ->toContain('bg-workspace')
+        ->not->toContain('xl:grid-cols-[104px_minmax(0,1fr)_288px]')
+        ->not->toContain('Used as the filename', 'Generated PDFs use Helvetica', 'Title, date and editable body text', 'Applies to Page')
         ->and($canvas)
-        ->toContain('CreatePdfRuler', 'snapAxis', 'data-guide', 'snapEnabled')
+        ->toContain('CreatePdfFlowEditor', 'CreatePdfRuler', 'snapAxis', 'data-guide', 'snapEnabled')
+        ->and($flowEditor)
+        ->toContain('contentEditable', 'execCommand', 'applyBlockStyle', 'applyFontSize', 'toggleBold', 'toggleItalic', 'applyAlign', 'applyColor', 'onBeforeInput', 'onPaste', 'data-block')
+        ->toContain('resolveOverflow', 'pullFromNextPage', 'splitOverflowingBlock', 'scheduleReflow')
+        ->and($flow)
+        ->toContain('FLOW_BLOCK_STYLES', 'compileFlowPage', 'flowTemplate', 'legacyTextElementsToFlowHtml', 'DEFAULT_FLOW_FORMAT')
         ->and($picker)
-        ->toContain('PDF_LAYOUTS', 'Apply a page layout', 'Replaces the current page')
+        ->toContain('PDF_LAYOUTS', 'ariaLabel="Page layout"')
+        ->not->toContain('Replaces the current page', 'Applies to Page')
+        ->and($formatting)
+        ->toContain('Text formatting', 'Text style', 'Font size', 'Bold', 'Italic', 'Alignment', 'Text color')
+        ->not->toContain('Select text to format it', 'No text selected')
         ->and($model)
-        ->toContain('PDF_LAYOUTS', 'Title page', 'Report', 'Two columns', 'Letter', 'Checklist', 'Invoice', 'Blank page');
+        ->toContain('PDF_LAYOUTS', 'DEFAULT_PDF_LAYOUT', "id: 'document'", 'Title page', 'Report', 'Two columns', 'Letter', 'Checklist', 'Invoice', 'Blank page');
 });
 
 it('replaces toolbar scrolling with a more menu and persisted frequency preferences', function () {
@@ -115,8 +136,9 @@ it('replaces toolbar scrolling with a more menu and persisted frequency preferen
     $page = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
 
     expect($toolbar)
-        ->toContain('MoreHorizontal', 'Frequently used', 'In toolbar', 'PinOff', 'usePdfToolbarPreferences', 'data-toolbar="create-pdf"', 'PDF_TOOLBAR_PROMOTION_THRESHOLD')
-        ->not->toContain('overflow-x-auto')
+        ->toContain('MoreHorizontal', 'Frequently used', 'In toolbar', 'PinOff', 'usePdfToolbarPreferences', 'data-toolbar="create-pdf"', 'PDF_TOOLBAR_PROMOTION_THRESHOLD', 'role="toolbar"', 'aria-label="Create PDF tools"', 'Add image')
+        ->toContain('FLOW_BLOCK_STYLE_IDS', 'Text style', 'Font size', 'Bold', 'Italic', 'Align left', 'Align center', 'Align right', 'Text color', 'onStyleChange', 'onFontSizeChange', 'onToggleBold', 'onToggleItalic', 'onAlignChange', 'onColorChange')
+        ->not->toContain('overflow-x-auto', 'Add text', 'Apply a page layout')
         ->and($preferences)
         ->toContain('benchly.create-pdf.toolbar.v1', 'PDF_TOOLBAR_PROMOTION_THRESHOLD = 3', 'suppressed', 'localStorage')
         ->and($workbench)

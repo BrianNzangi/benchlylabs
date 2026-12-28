@@ -10,15 +10,21 @@ import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {CreatePdfCanvas} from '@/components/tools/pdf/create-pdf-canvas';
+import type {CreatePdfFlowEditorHandle} from '@/components/tools/pdf/create-pdf-flow-editor';
 import {CreatePdfInspector} from '@/components/tools/pdf/create-pdf-inspector';
+import {CreatePdfLayoutSelect} from '@/components/tools/pdf/create-pdf-layout-picker';
 import {CreatePdfPageRail} from '@/components/tools/pdf/create-pdf-page-rail';
+import {CreatePdfTextFormatting} from '@/components/tools/pdf/create-pdf-text-formatting';
 import {CreatePdfToolbar} from '@/components/tools/pdf/create-pdf-toolbar';
 import {SeoHead} from '@/components/seo-head';
 import {usePdfDocumentEditor} from '@/hooks/use-pdf-document-editor';
+import {useMediaQuery} from '@/hooks/use-media-query';
 import {AppLayout} from '@/layouts/app-layout';
 import {track} from '@/lib/analytics';
+import {DEFAULT_FLOW_FORMAT, countDocumentWords, type FlowFormatState} from '@/lib/pdf-flow';
 import {formatFileSize} from '@/lib/format-file-size';
-import {toServerDocument, validateDocument, type PdfElementType} from '@/lib/pdf-editor-model';
+import {cn} from '@/lib/utils';
+import {toServerDocument, validateDocument, type PdfElementType, type PdfLayoutId} from '@/lib/pdf-editor-model';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, CreatePdfLimits, CreatePdfResult, Seo, Tool} from '@/types';
 
@@ -28,27 +34,42 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     const editor = usePdfDocumentEditor(limits);
     const form = useForm<{document: string; images: File[]}>({document: '', images: []});
     const [activePage, setActivePage] = useState(0);
+    const [sidebarTab, setSidebarTab] = useState<'document' | 'settings'>('document');
+    const [flowFormat, setFlowFormat] = useState<FlowFormatState>(DEFAULT_FLOW_FORMAT);
     const [snapEnabled, setSnapEnabled] = useState(true);
+    const isWideEditor = useMediaQuery('(min-width: 1280px)');
     const [result, setResult] = useState<CreatePdfResult | null>(flash?.createPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const [hostWidth, setHostWidth] = useState(0);
     const imageInput = useRef<HTMLInputElement>(null);
     const canvasHost = useRef<HTMLDivElement>(null);
+    const flowEditorRef = useRef<CreatePdfFlowEditorHandle>(null);
+    const caretRequestRef = useRef<{pageId: string; offset: number} | null>(null);
     const keyboard = useRef<(event: KeyboardEvent) => void>(() => {});
 
     const pageWidth = editor.dimensions.width;
     const pageHeight = editor.dimensions.height;
-    const fitScale = Math.max(0.3, Math.min((hostWidth > 0 ? hostWidth - 56 : 620) / pageWidth, 1.15));
+    const editorChrome = isWideEditor ? 312 : 72;
+    const fitScale = Math.max(0.3, Math.min((hostWidth > 0 ? hostWidth - editorChrome : 620) / pageWidth, 1.15));
     const scale = fitScale * editor.zoom;
     const selection = editor.selection;
     const selectedElement = editor.selectedElement;
     const elementCount = editor.document.pages.flatMap(page => page.elements).length;
-    const interstitialVisible = !result && elementCount > 0 && stage === 'idle' && !form.processing && !selection && !editor.editingId;
+    const wordCount = countDocumentWords(editor.document);
+    const hasContent = wordCount > 0 || elementCount > 0;
+    const currentPage = editor.document.pages[activePage] ?? editor.document.pages[0];
+    const interstitialVisible = !result && hasContent && stage === 'idle' && !form.processing && !selection;
 
     useEffect(() => track('tool_viewed', {tool: 'create-pdf'}), []);
     useEffect(() => { if (flash?.createPdfResult) setResult(flash.createPdfResult); }, [flash?.createPdfResult]);
     useEffect(() => { if (selection) setActivePage(selection.pageIndex); }, [selection]);
+    useEffect(() => { if (selection) setSidebarTab('settings'); }, [selection]);
+    useEffect(() => {
+        if (activePage > editor.document.pages.length - 1) {
+            setActivePage(Math.max(0, editor.document.pages.length - 1));
+        }
+    }, [activePage, editor.document.pages.length]);
 
     useEffect(() => {
         const element = canvasHost.current;
@@ -64,6 +85,12 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
 
     keyboard.current = (event: KeyboardEvent) => {
         const target = event.target as HTMLElement | null;
+        if (event.key === 'Escape') {
+            editor.select(null);
+
+            return;
+        }
+
         if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) {
             return;
         }
@@ -82,13 +109,6 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'y') {
             event.preventDefault();
             editor.redo();
-
-            return;
-        }
-
-        if (event.key === 'Escape') {
-            editor.setEditingId(null);
-            editor.select(null);
 
             return;
         }
@@ -144,6 +164,42 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
         setActivePage(activePage);
     };
 
+    const applyLayout = (layout: PdfLayoutId) => {
+        clearErrors();
+        caretRequestRef.current = null;
+        editor.applyLayout(layout, activePage);
+        setFlowFormat({...DEFAULT_FLOW_FORMAT});
+    };
+
+    const handleFlowFocus = (pageIndex: number) => {
+        setActivePage(pageIndex);
+        setSidebarTab('settings');
+        editor.select(null);
+    };
+
+    const handleFlowOverflow = (pageIndex: number, keepHtml: string, overflowHtml: string, caretOffsetInOverflow: number | null) => {
+        const result = editor.applyPageOverflow(pageIndex, keepHtml, overflowHtml);
+        if (!result) {
+            setErrors([`You can have up to ${limits.maxPages} pages.`]);
+            return false;
+        }
+
+        if (caretOffsetInOverflow !== null) {
+            caretRequestRef.current = {pageId: result.pageId, offset: caretOffsetInOverflow};
+            setActivePage(result.pageIndex);
+            setSidebarTab('settings');
+            setFlowFormat({...DEFAULT_FLOW_FORMAT});
+        }
+
+        return true;
+    };
+
+    const handlePullFromNext = (pageIndex: number, nextBody: string) => {
+        editor.updateNextPageAfterPull(pageIndex, nextBody);
+    };
+
+    const resetFlowFormat = () => setFlowFormat({...DEFAULT_FLOW_FORMAT});
+
     const addImages = async (files: File[]) => {
         clearErrors();
         for (const file of files) {
@@ -163,6 +219,8 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
     const choosePage = (index: number) => {
         setActivePage(index);
         editor.select(null);
+        caretRequestRef.current = null;
+        resetFlowFormat();
     };
 
     const addPage = () => {
@@ -207,13 +265,13 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
             return;
         }
 
-        const document = JSON.stringify(toServerDocument(editor.document));
+        const document = JSON.stringify(toServerDocument(editor.document, limits));
         if (new Blob([document]).size > limits.maxPayloadBytes) {
             setErrors(['The document is too large. Reduce its content and try again.']);
             return;
         }
 
-        track('tool_started', {tool: 'create-pdf', page_count: String(editor.document.pages.length), element_count: String(elementCount)});
+        track('tool_started', {tool: 'create-pdf', page_count: String(editor.document.pages.length), element_count: String(wordCount)});
         form.transform(() => ({document, images: editor.images.map(image => image.file)}));
         form.post('/pdf/create', {
             forceFormData: true,
@@ -253,6 +311,9 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
         setErrors([]);
         setStage('idle');
         setActivePage(0);
+        setSidebarTab('document');
+        caretRequestRef.current = null;
+        resetFlowFormat();
     };
 
     const submitLabel = stage === 'processing' ? 'Creating PDF…' : stage === 'uploading' ? 'Uploading…' : 'Download PDF';
@@ -292,30 +353,77 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
             <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={form.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
         </>}
     >
-        <ToolSidebarSection title="Document name">
-            <label htmlFor="document-name" className="sr-only">Document name</label>
-            <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
-                <PencilLine aria-hidden="true" size={15} className="ml-3 shrink-0 text-slate-400"/>
-                <input
-                    id="document-name"
-                    value={editor.document.name}
-                    maxLength={limits.maxNameLength}
-                    onChange={event => editor.setName(event.target.value)}
-                    className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm outline-none"
-                />
-                <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>
-            </div>
-            <p className="mt-1.5 text-sm leading-6 text-slate-600">Used as the filename when you download the PDF.</p>
-        </ToolSidebarSection>
-        <ToolSidebarSection title="Document">
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                <div><dt className="text-slate-500">Pages</dt><dd className="font-semibold">{editor.document.pages.length}</dd></div>
-                <div><dt className="text-slate-500">Elements</dt><dd className="font-semibold">{elementCount}</dd></div>
-                <div><dt className="text-slate-500">Page size</dt><dd className="font-semibold capitalize">{editor.document.pageSize}</dd></div>
-                <div><dt className="text-slate-500">Orientation</dt><dd className="font-semibold capitalize">{editor.document.orientation}</dd></div>
-            </dl>
-            <p className="mt-3 text-xs leading-5 text-slate-500">Generated PDFs use Helvetica-compatible fonts and printable Latin-1 text. Images are uploaded only on download{editor.images.length > 0 ? ` · ${formatFileSize(editor.images.reduce((total, image) => total + image.file.size, 0))}` : ''}.</p>
-        </ToolSidebarSection>
+        <div role="tablist" aria-label="Create PDF sidebar" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            {([
+                {id: 'document', label: 'Document'},
+                {id: 'settings', label: 'Settings'},
+            ] as const).map(tab => <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`create-pdf-tab-${tab.id}`}
+                aria-selected={sidebarTab === tab.id}
+                aria-controls={`create-pdf-panel-${tab.id}`}
+                tabIndex={sidebarTab === tab.id ? 0 : -1}
+                onClick={() => setSidebarTab(tab.id)}
+                className={cn(
+                    'inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary',
+                    sidebarTab === tab.id ? 'bg-white text-brand-heading shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-brand-heading',
+                )}
+            >{tab.label}</button>)}
+        </div>
+
+        {sidebarTab === 'document' ? <div role="tabpanel" id="create-pdf-panel-document" aria-labelledby="create-pdf-tab-document" className="space-y-5">
+            <ToolSidebarSection title="Document name">
+                <label htmlFor="document-name" className="sr-only">Document name</label>
+                <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
+                    <PencilLine aria-hidden="true" size={15} className="ml-3 shrink-0 text-slate-400"/>
+                    <input
+                        id="document-name"
+                        value={editor.document.name}
+                        maxLength={limits.maxNameLength}
+                        onChange={event => editor.setName(event.target.value)}
+                        className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm outline-none"
+                    />
+                    <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>
+                </div>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Page layout">
+                <CreatePdfLayoutSelect value={(currentPage?.layout ?? 'document') as PdfLayoutId} onApply={applyLayout}/>
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Document">
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                    <div><dt className="text-slate-500">Pages</dt><dd className="font-semibold">{editor.document.pages.length}</dd></div>
+                    <div><dt className="text-slate-500">Words</dt><dd className="font-semibold">{wordCount}</dd></div>
+                    <div><dt className="text-slate-500">Page size</dt><dd className="font-semibold capitalize">{editor.document.pageSize}</dd></div>
+                    <div><dt className="text-slate-500">Orientation</dt><dd className="font-semibold capitalize">{editor.document.orientation}</dd></div>
+                </dl>
+            </ToolSidebarSection>
+        </div> : <div role="tabpanel" id="create-pdf-panel-settings" aria-labelledby="create-pdf-tab-settings" className="space-y-5">
+            {!selectedElement && <CreatePdfTextFormatting
+                format={flowFormat}
+                fontSizes={limits.fontSizes}
+                colors={limits.colors}
+                disabled={form.processing || Boolean(result)}
+                onStyleChange={style => flowEditorRef.current?.applyBlockStyle(style)}
+                onFontSizeChange={size => flowEditorRef.current?.applyFontSize(size)}
+                onToggleBold={() => flowEditorRef.current?.toggleBold()}
+                onToggleItalic={() => flowEditorRef.current?.toggleItalic()}
+                onAlignChange={align => flowEditorRef.current?.applyAlign(align)}
+                onColorChange={color => flowEditorRef.current?.applyColor(color)}
+            />}
+            <CreatePdfInspector
+                element={selectedElement}
+                pageIndex={activePage}
+                document={editor.document}
+                limits={limits}
+                onUpdate={patch => { if (selection) editor.updateElement(selection.pageIndex, selection.elementId, patch); }}
+                onRemove={() => { if (selection) editor.removeElement(selection.pageIndex, selection.elementId); }}
+                onLayer={editor.moveLayer}
+                onPageSize={editor.setPageSize}
+                onOrientation={editor.setOrientation}
+            />
+        </div>}
     </ToolSidebar>;
     const workspaceHeader = result ? undefined : <ToolWorkspaceHeader
         title={tool.name}
@@ -323,7 +431,7 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
         iconUrl={tool.iconUrl}
         iconBackground={tool.iconBackground}
         hasTask
-        summary={`${editor.document.pages.length} ${editor.document.pages.length === 1 ? 'page' : 'pages'} · ${elementCount} ${elementCount === 1 ? 'element' : 'elements'}`}
+        summary={`${editor.document.pages.length} ${editor.document.pages.length === 1 ? 'page' : 'pages'} · ${wordCount} ${wordCount === 1 ? 'word' : 'words'}`}
         busy={form.processing}
         busyLabel={submitLabel}
         detail={editor.document.name}
@@ -373,19 +481,69 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                             <button type="button" onClick={editor.discardDraft} className="rounded-md p-1 hover:bg-amber-100" aria-label="Dismiss draft notice"><X size={14}/></button>
                         </div>}
 
-                        <div className="mb-4 rounded-xl border bg-white p-1.5 shadow-sm">
-                            <CreatePdfToolbar canUndo={editor.canUndo} canRedo={editor.canRedo} hasSelection={Boolean(selectedElement)} zoom={editor.zoom} elementCount={elementCount} snapEnabled={snapEnabled} onAddElement={addElement} onAddImage={() => imageInput.current?.click()} onUndo={editor.undo} onRedo={editor.redo} onZoomIn={editor.zoomIn} onZoomOut={editor.zoomOut} onFit={editor.fitZoom} onDelete={() => { if (selection) editor.removeElement(selection.pageIndex, selection.elementId); }} onApplyLayout={layout => editor.applyLayout(layout, activePage)} onToggleSnap={() => setSnapEnabled(value => !value)}/>
-                        </div>
+                        <CreatePdfToolbar
+                            canUndo={editor.canUndo}
+                            canRedo={editor.canRedo}
+                            hasSelection={Boolean(selectedElement)}
+                            zoom={editor.zoom}
+                            elementCount={elementCount}
+                            pageNumber={activePage + 1}
+                            pageCount={editor.document.pages.length}
+                            snapEnabled={snapEnabled}
+                            format={flowFormat}
+                            fontSizes={limits.fontSizes}
+                            colors={limits.colors}
+                            formatDisabled={Boolean(selectedElement) || form.processing}
+                            onStyleChange={style => flowEditorRef.current?.applyBlockStyle(style)}
+                            onFontSizeChange={size => flowEditorRef.current?.applyFontSize(size)}
+                            onToggleBold={() => flowEditorRef.current?.toggleBold()}
+                            onToggleItalic={() => flowEditorRef.current?.toggleItalic()}
+                            onAlignChange={align => flowEditorRef.current?.applyAlign(align)}
+                            onColorChange={color => flowEditorRef.current?.applyColor(color)}
+                            onAddElement={addElement}
+                            onAddImage={() => imageInput.current?.click()}
+                            onUndo={editor.undo}
+                            onRedo={editor.redo}
+                            onZoomIn={editor.zoomIn}
+                            onZoomOut={editor.zoomOut}
+                            onFit={editor.fitZoom}
+                            onDelete={() => { if (selection) editor.removeElement(selection.pageIndex, selection.elementId); }}
+                            onToggleSnap={() => setSnapEnabled(value => !value)}
+                        />
 
-                        <div className="grid gap-4 lg:grid-cols-[104px_minmax(0,1fr)] xl:grid-cols-[104px_minmax(0,1fr)_288px]">
-                            <CreatePdfPageRail document={editor.document} pageWidth={pageWidth} pageHeight={pageHeight} images={editor.images} activePage={activePage} maxPages={limits.maxPages} onSelectPage={choosePage} onAddPage={addPage} onDuplicatePage={duplicatePage} onDeletePage={deletePage} onMovePage={movePage}/>
-
-                            <div ref={canvasHost} className="min-w-0 overflow-auto rounded-xl border bg-slate-100 p-3 sm:p-4">
-                                <CreatePdfCanvas document={editor.document} pageIndex={activePage} pageWidth={pageWidth} pageHeight={pageHeight} scale={scale} selection={selection} editingId={editor.editingId} images={editor.images} snapEnabled={snapEnabled} onSelect={editor.select} onBeginTransaction={editor.beginTransaction} onEndTransaction={editor.endTransaction} onUpdate={editor.updateElement} onEdit={editor.setEditingId} onEditingDone={() => { editor.endTransaction(); editor.setEditingId(null); }}/>
-                                <p className="mt-3 text-center text-xs text-slate-500">Click to select · drag to move · double-click text to edit · rulers and snap guides help with alignment</p>
+                        <div ref={canvasHost} className="min-w-0">
+                            <div className="relative mx-auto flex w-full flex-col gap-3 xl:block xl:w-fit">
+                                <div className="min-w-0 shrink-0 xl:absolute xl:right-full xl:top-0 xl:mr-2">
+                                    <CreatePdfPageRail document={editor.document} pageWidth={pageWidth} pageHeight={pageHeight} images={editor.images} activePage={activePage} maxPages={limits.maxPages} onSelectPage={choosePage} onAddPage={addPage} onDuplicatePage={duplicatePage} onDeletePage={deletePage} onMovePage={movePage}/>
+                                </div>
+                                <div className="mx-auto w-fit max-w-full overflow-auto rounded-xl border bg-slate-100 p-3">
+                                    <CreatePdfCanvas
+                                        document={editor.document}
+                                        pageIndex={activePage}
+                                        pageWidth={pageWidth}
+                                        pageHeight={pageHeight}
+                                        scale={scale}
+                                        selection={selection}
+                                        images={editor.images}
+                                        snapEnabled={snapEnabled}
+                                        flowEditorRef={flowEditorRef}
+                                        onSelect={editor.select}
+                                        onBeginTransaction={editor.beginTransaction}
+                                        onEndTransaction={editor.endTransaction}
+                                        onUpdate={editor.updateElement}
+                                        onBodyChange={editor.updatePageBody}
+                                        onFlowFocus={handleFlowFocus}
+                                        onFlowFormatChange={setFlowFormat}
+                                        nextPageBody={editor.document.pages[activePage + 1]?.body ?? ''}
+                                        initialCaretOffset={caretRequestRef.current && caretRequestRef.current.pageId === currentPage?.id ? caretRequestRef.current.offset : null}
+                                        onCaretApplied={() => { caretRequestRef.current = null; }}
+                                        onOverflow={handleFlowOverflow}
+                                        onPullFromNext={handlePullFromNext}
+                                        onUndo={editor.undo}
+                                        onRedo={editor.redo}
+                                    />
+                                </div>
                             </div>
-
-                            <CreatePdfInspector element={selectedElement} pageIndex={activePage} document={editor.document} limits={limits} onUpdate={patch => { if (selection) editor.updateElement(selection.pageIndex, selection.elementId, patch); }} onRemove={() => { if (selection) editor.removeElement(selection.pageIndex, selection.elementId); }} onLayer={editor.moveLayer} onPageSize={editor.setPageSize} onOrientation={editor.setOrientation}/>
                         </div>
 
                         {errors.length > 0 && <div role="alert" aria-live="assertive" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><p className="font-semibold">The PDF was not created.</p><ul className="mt-1 list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}

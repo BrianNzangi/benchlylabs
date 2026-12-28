@@ -503,3 +503,96 @@ Verification on 2026-12-27:
 - `pnpm run build` and `pnpm exec tsc --noEmit` passed.
 - Create/controller test suite passed; only the pre-existing stale `ToolRolloutFoundationTest` "Open with" assertion failed (unrelated shared result-file-actions text change from another task).
 - Headless Chrome verified `/pdf/create`: apps rail, sidebar (Download PDF / New task / Document name / Document summary), workspace header, toolbar inside `main`, page rail, canvas, and inspector all render in the new workspace layout.
+
+## Settings tab, floating toolbar and direct typing (2026-12-28)
+
+- **Sidebar tabs:** Added `Document` / `Settings` tabs to the Create PDF sidebar using the pill-style tab treatment (white active tab on a light track). `Document` keeps the document name and document summary; `Settings` now hosts the Properties inspector (page size, orientation, selection hint, and selected element controls).
+- **Properties moved out of the workspace:** Removed the third workspace column and the free-standing `CreatePdfInspector` aside so the canvas uses the full workspace width. Selecting an element automatically switches the sidebar to `Settings`, and `New task` returns to `Document`.
+- **Toolbar parity:** Restyled `CreatePdfToolbar` as the same centered floating white pill toolbar used by Merge, Split, Rotate, Page Numbers and Watermark: `role="toolbar"`, `Page N of M` scope pill, icon-only buttons with tooltips, undo/redo, zoom out/in, and the More popover. Layouts is now an icon-only popover trigger in the same toolbar. Preserved insert-tool promotion, pinning, frequency preferences, snap toggle, delete selected and fit to width.
+- **Default editable layout:** Added a new `Document` predefined layout (title, date, divider, editable body) and `DEFAULT_PDF_LAYOUT`. New documents, reset tasks, newly added pages, single-page delete resets and deleted-only pages start with this layout; `Blank page` remains available in Layouts. Changing Layouts replaces the page contents and can be undone.
+- **Type directly on the page:** Clicking any text element (text, date or time) now enters inline editing immediately, while dragging beyond a small pointer threshold still moves the element. Placeholder text is selected on focus so typing replaces it directly. The blank-page fallback copy now points to Layouts and toolbar insertion.
+- **Tests:** Updated `tests/Feature/Http/Controllers/Tools/Pdf/CreatePdfTest.php` source assertions for the sidebar tabs, Settings inspector placement, floating toolbar, default layout and direct typing behavior.
+
+Verification on 2026-12-28:
+
+- `pnpm run build` and `pnpm exec tsc --noEmit` passed.
+- `php artisan test --compact tests/Feature/Http/Controllers/Tools/Pdf/CreatePdfTest.php` passed: 17 tests, 153 assertions.
+- Headless Chrome verified: Document/Settings tabs, Settings showing Properties (page size + orientation + hint), single-click title entering a focused textarea and typing replacing `Document title` with `Quarterly Report`, auto-switching to selected-element properties, switching to `Blank page` (`1 page · 0 elements`) and undoing back to the Document layout, dragging the title moving it 30px without entering edit mode, and zero console/page errors.
+
+## Caret editing, multiple titles and compact page rail (2026-12-28)
+
+- **Caret-based direct editing instead of select-all replacement:** Clicking an existing text element now places the caret at the clicked position using the browser's caret hit-test and normal text selection (no forced select-all), so users can edit part of a title, insert text, or select text to replace. Newly inserted text boxes still select their initial placeholder (`Text`) so typing immediately replaces it.
+- **Formatting and multiple titles:** Sidebar Settings continues to format the selected text box (font size, bold, italic, alignment, color, opacity, layer) and now notes that formatting applies to the current text box and another title/text box can be added from the toolbar. The toolbar's Text button is labeled `Add text or title`, each added text box is independently editable/formattable, and layouts with multiple headings (e.g. Report) continue to edit each text element independently.
+- **Escape exits editing cleanly:** Pressing Escape while editing or selected deselects and exits inline editing.
+- **Compact page rail placement:** Moved the page rail / Add page column inside the canvas host next to the page canvas instead of a separate far-left grid column, with reserved-width scaling so the rail stays ~12px from the ruler and ~32px from the page edge at desktop widths. On smaller screens the rail stays as a horizontal strip above the canvas.
+
+Verification on 2026-12-28:
+
+- `pnpm run build`, `pnpm exec tsc --noEmit` and Laravel Pint passed.
+- `php artisan test --compact tests/Feature/Http/Controllers/Tools/Pdf/CreatePdfTest.php` passed: 17 tests, 163 assertions.
+- Headless Chrome verified: rail-to-ruler gap 12px (rail-to-page 32px), caret placement at clicked index 4 with typing inserting mid-title (`Docu 2026ment title`) instead of replacing all, Escape exiting editing, adding a second title via `Add text or title` (`Text` selected, typing replaces placeholder), formatting the second title Bold (computed weight 700) without affecting the first title, and zero console/page errors.
+
+## Rich-text document flow, sidebar tools and centered canvas (2026-12-28)
+
+- **Replaced block-based text with a Word/Google Docs-style rich-text flow editor:**
+  - Each page now stores a rich-text document body (`body?: string`) rendered in a contenteditable paper surface; typing flows naturally, wraps, and creates paragraphs with Enter instead of inserting and dragging absolute text boxes.
+  - Default text style paragraphs: Title, Subtitle, Heading, Body and Small, selectable from the sidebar. Pressing Enter after a Title/Heading starts a normal Body paragraph, so multiple titles are created by adding a paragraph and choosing Title/Heading.
+  - Sidebar Settings includes text formatting for the selection or current paragraph: text style, font size, Bold, Italic, alignment and text color. Partial selections can be bold, italic, colored, or resized independently.
+  - Flow text is compiled client-side to positioned single-line Helvetica text elements on submit/validation, so the existing PDF generation pipeline, private download flow and server validation remain compatible. Legacy drafts containing text blocks are migrated into flow paragraphs.
+  - Removed the old block text insertion tools (Text/Date/Time/Add text or title). Images, shapes, highlights, blackouts and checks remain optional positioned overlays.
+- **Moved toolbar tools into the sidebar:**
+  - Page layout selector moved to the Document tab (`Page layout` select with description; applies to the active page and is undoable).
+  - Image insertion moved to the Document tab (`Image` section with `Add image`).
+  - Text formatting (style, font size, bold/italic, alignment, color) lives in Settings.
+  - Toolbar is now the compact floating toolbar: `Page N of M`, optional promoted non-text insert tools, Undo, Redo, Zoom out/in and More (insert shapes/annotations, Snap guides, Delete selected, Fit to width).
+  - Document summary now shows `Words` instead of block `Elements`.
+- **Centered canvas while keeping the page rail adjacent:** the page paper is centered in the workspace (`pageCenterOffset: 0` at 1280/1440 desktop widths) with the page rail/add page controls positioned directly to its left (12px rail-to-ruler / 32px rail-to-page). Below the `xl` breakpoint the page rail becomes a horizontal strip above the centered canvas.
+
+Verification on 2026-12-28:
+
+- `pnpm run build`, `pnpm exec tsc --noEmit` and Laravel Pint passed.
+- `php artisan test --compact tests/Feature/Http/Controllers/Tools/Pdf/CreatePdfTest.php` passed: 17 tests, 182 assertions.
+- Headless Chrome verified: initial flow document renders; typing edits the clicked location; Enter creates a Body paragraph after a Title; partial word selection gets Bold + red color; text style selection changes a paragraph to Title (28px/700); Center alignment applies; Page layout select applies Title page and Undo restores the previous content; Add page + typing works on page 2; typing undo/redo works via Ctrl+Z and toolbar Redo; font size selection wraps selected text in a `14px` inline span; desktop page center offset = 0 with rail 32px from the page; no console/page errors.
+- Downloaded the edited 2-page document through the real UI/server pipeline: generated `untitled-document.pdf` (`2 pages · 3.32 KB`) successfully.
+- Initial limitations from that iteration (superseded by the automatic pagination work below): text flowed within each page with manual pages, and images/shapes/annotations remained independently positioned overlays.
+
+## Footer badge, leaner sidebar, compact canvas, and automatic pagination (2026-12-28)
+
+- **Footer**: Added the Twelve Tools badge link (`https://twelve.tools/badge0-white.svg`, `Featured on Twelve Tools`, 148x40) beside the Benchly Labs footer logo.
+- **Sidebar cleanup**:
+  - Removed repeated/helper copy from the Document tab: document-name usage note, layout description and "Applies to Page", image helper text, and the generated-PDF note.
+  - Removed Text Formatting helper paragraphs and the status note.
+  - Removed the Image section from the sidebar and restored **Add image** to the floating toolbar.
+  - Shortened the page-settings hint and image property note.
+  - Redesigned the sidebar scroll area with a thin, hover-revealed scrollbar (`.tool-sidebar-scroll`, WebKit + Firefox styling) and stable gutter.
+- **Compact canvas background**: Reduced the gray editor card so it wraps only the canvas/paper (measured ~699px inside a ~945px workspace at 1440px) while the page paper remains centered (`pageCenterOffset: 0`) and the page rail stays attached to the left of the card.
+- **Automatic cross-page reflow (Word/Google Docs-style pagination)**:
+  - Added measurement-aware overflow detection and split logic to the flow editor. When text exceeds the page content area, overflowing lines/blocks move to the next page, creating pages automatically (up to the configured max page limit) and preserving the caret relative to the moved text.
+  - Cascading overflow carries content through subsequent pages automatically.
+  - Deleting/shortening content pulls text back from the next page line-by-line/block-by-block; empty trailing/adjacent text-only pages are removed automatically.
+  - Floating overlay elements near the overflow boundary migrate to the next page with the overflowing content instead of being stranded; images/shapes/highlights/blackouts remain freely positioned floating objects like Word shapes.
+  - Reflow is deferred to an animation frame and accounts for contenteditable scroll offset so long insertions split at the correct line.
+- **Tests**: Updated `CreatePdfTest` source assertions for the new toolbar image action, removed helper copy, reflow functions, layout selector labels, and footer badge coverage in `BrandSystemTest`.
+
+Verification on 2026-12-28:
+
+- `pnpm run build`, `pnpm exec tsc --noEmit` and Laravel Pint passed.
+- `php artisan test --compact tests/Feature/Http/Controllers/Tools/Pdf/CreatePdfTest.php tests/Feature/BrandSystemTest.php` passed: 19 tests, 227 assertions.
+- Headless Chrome verified: minimal sidebar copy, toolbar `Add image`, canvas card ~699px wide with page center offset 0, a 6,710-character insertion automatically split across three pages (3,072 / 3,400 / 268 rendered characters) with caret ending on page 3, and shrinking page 1 pulled lines back from page 2 automatically (page 1 grew from 8 to 3,145 characters while page 2 shrank to 265); no console/page errors.
+
+## Workspace background token and toolbar formatting controls (2026-12-28)
+
+- **Workspace background**: Added `.bg-workspace { background-color: #F5F5F5; }` in `resources/css/app.css` and switched the ToolWorkbench workspace/main panel backgrounds from `bg-(--background)` to `bg-workspace`.
+- **Formatting in the toolbar**: Added compact text-formatting controls to the floating Create PDF toolbar wired to the same flow editor actions and active format state as the Settings sidebar:
+  - Text style select (Title/Subtitle/Heading/Body/Small).
+  - Font size select.
+  - Bold and Italic toggle buttons with active states.
+  - Align left / Align center / Align right toggle buttons.
+  - Text color popover palette with current-color swatch.
+  - Formatting controls disable while a non-text floating element is selected.
+
+Verification on 2026-12-28:
+
+- `pnpm run build`, `pnpm exec tsc --noEmit`, and Laravel Pint passed.
+- `CreatePdfTest` + `BrandSystemTest`: 19 tests, 252 assertions passed.
+- Headless Chrome verified: workspace computed background `rgb(245, 245, 245)`, toolbar labels include Text style, Font size, Bold, Italic, Align left/center/right, and Text color; selecting text and using toolbar Bold produced `<span style="font-weight: bold;">`, toolbar Center set the paragraph alignment, and toolbar Text color applied red `rgb(220, 38, 38)`; no console errors.

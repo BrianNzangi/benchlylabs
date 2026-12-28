@@ -34,7 +34,7 @@ it('uses the official logo assets and supports a persisted theme toggle', functi
 
     expect($header)
         ->toContain('/brand/benchly-labs-logo.png', '/brand/benchly-labs-logo-light.png', 'ThemeToggle')
-        ->and($footer)->toContain('/brand/benchly-labs-logo-light.png', 'bg-brand-primary')
+        ->and($footer)->toContain('/brand/benchly-labs-logo-light.png', 'bg-brand-primary', 'https://twelve.tools', 'https://twelve.tools/badge0-white.svg', 'Featured on Twelve Tools')
         ->and($admin)->toContain('/brand/benchly-labs-logo.png', '/brand/benchly-labs-logo-light.png', 'ThemeToggle')
         ->and($blade)->toContain('/brand/benchly-labs-favicon.ico', 'benchly-theme')
         ->and(file_get_contents(resource_path('js/components/theme-toggle.tsx')))

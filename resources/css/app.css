@@ -151,12 +151,130 @@ html {
     scroll-behavior: smooth;
 }
 
+.bg-workspace {
+    background-color: #F5F5F5;
+}
+
 body {
     margin: 0;
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
     font-optical-sizing: auto;
+}
+
+.pdf-flow-surface {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 64px 56px 56px;
+    overflow: hidden;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #111827;
+    outline: none;
+    cursor: text;
+    caret-color: #3b82f6;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.pdf-flow-surface > p,
+.pdf-flow-surface > div,
+.pdf-flow-surface > h1,
+.pdf-flow-surface > h2,
+.pdf-flow-surface > h3,
+.pdf-flow-surface > h4,
+.pdf-flow-surface > h5,
+.pdf-flow-surface > h6,
+.pdf-flow-surface > li,
+.pdf-flow-surface > blockquote {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.pdf-flow-surface > [data-block="title"] {
+    margin-bottom: 8px;
+    color: #111827;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.pdf-flow-surface > [data-block="subtitle"] {
+    margin-bottom: 12px;
+    color: #6b7280;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.pdf-flow-surface > [data-block="heading"] {
+    margin-top: 8px;
+    margin-bottom: 6px;
+    color: #111827;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.pdf-flow-surface > [data-block="body"] {
+    margin-bottom: 8px;
+    color: #111827;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.55;
+}
+
+.pdf-flow-surface > [data-block="small"] {
+    margin-bottom: 6px;
+    color: #6b7280;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.pdf-flow-surface > [data-align="center"] {
+    text-align: center;
+}
+
+.pdf-flow-surface > [data-align="right"] {
+    text-align: right;
+}
+
+.pdf-flow-surface span {
+    white-space: pre-wrap;
+}
+
+.tool-sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    scrollbar-gutter: stable;
+}
+
+.tool-sidebar-scroll:hover {
+    scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+
+.tool-sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.tool-sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.tool-sidebar-scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: transparent;
+}
+
+.tool-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.55);
 }
 
 @layer base {
