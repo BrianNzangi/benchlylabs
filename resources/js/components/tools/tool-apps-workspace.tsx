@@ -294,7 +294,7 @@ export function ToolAppsWorkspace({groups, manifest, ads, currentAppId, query, a
                     What do you want to work on?
                 </h2>
                 <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                    Choose a PDF app, search every tool, or upload a file to get a recommendation.
+                    Choose a PDF or document app, search every tool, or upload a file to get a recommendation.
                 </p>
 
                 <div className="mx-auto mt-6 flex max-w-3xl flex-col gap-2 rounded-xl border bg-white p-2 shadow-lg shadow-slate-900/5 sm:flex-row sm:items-center">
@@ -398,7 +398,7 @@ export function ToolAppsWorkspace({groups, manifest, ads, currentAppId, query, a
             <section ref={allApps} id="tool-apps-workspace-all" aria-labelledby="tool-apps-all-heading" className="scroll-mt-24 pt-10">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h2 id="tool-apps-all-heading" className="text-2xl font-bold tracking-tight">{activeGroupName ? `${activeGroupName} apps` : 'Every app in one place'}</h2>
+                        <h2 id="tool-apps-all-heading" className="text-2xl font-bold tracking-tight">{activeGroupName ?? 'Every app in one place'}</h2>
                     </div>
                     {activeGroup && <button
                         type="button"

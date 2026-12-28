@@ -46,5 +46,5 @@ it('keeps the public homepage and PDF directory operational', function (string $
     $this->get($url)->assertOk();
 })->with([
     'homepage' => ['/'],
-    'pdf' => ['/pdf'],
+    'workspace' => ['/workspace'],
 ]);

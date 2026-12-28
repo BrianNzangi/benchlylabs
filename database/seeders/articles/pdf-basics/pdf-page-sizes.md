@@ -42,7 +42,7 @@ That flexibility is useful, but it has consequences. A document with mixed sizes
 
 ## Choosing a size for a new PDF
 
-When you create a document from scratch with [Create PDF](/pdf/create), choose the page size first. Changing it after the content is placed can shift every element.
+When you create a document from scratch with [Create PDF](/workspace/create), choose the page size first. Changing it after the content is placed can shift every element.
 
 A practical default:
 
@@ -83,6 +83,6 @@ Only slightly. The page dimensions themselves add little. Images, fonts and embe
 
 ## Set the size before you build
 
-Page size is easiest to get right at the start. Choose A4 or Letter based on the audience, keep important content away from the edges, and check the print dialog before sending. If you are combining documents, read [How to merge PDFs without losing quality](/blog/merge-pdfs-without-losing-quality) and use [Merge PDF](/pdf/merge) to keep each page's original geometry. For a new document, start with [Create PDF](/pdf/create) and read [How to create a PDF from scratch](/blog/create-pdf-from-scratch).
+Page size is easiest to get right at the start. Choose A4 or Letter based on the audience, keep important content away from the edges, and check the print dialog before sending. If you are combining documents, read [How to merge PDFs without losing quality](/blog/merge-pdfs-without-losing-quality) and use [Merge PDF](/workspace/merge) to keep each page's original geometry. For a new document, start with [Create PDF](/workspace/create) and read [How to create a PDF from scratch](/blog/create-pdf-from-scratch).
 
 _Last reviewed: 28 November 2026._

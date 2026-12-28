@@ -18,7 +18,7 @@ Write the order down. It is much easier to arrange files before merging than to 
 
 A clean input produces a clean output. Check each file for:
 
-- **Orientation.** A sideways page stays sideways after merging. Rotate it first with [Rotate PDF](/pdf/rotate).
+- **Orientation.** A sideways page stays sideways after merging. Rotate it first with [Rotate PDF](/workspace/rotate).
 - **Cropping.** Black borders, desk edges and fingers are common in phone photos. Crop them before combining if the tool allows it.
 - **Resolution.** Text should be readable at 100% zoom. A blurry scan will stay blurry.
 - **Colour vs. grayscale.** A grayscale scan is usually smaller and fine for text. Keep colour for stamps, signatures or identity documents if the colour matters.
@@ -32,11 +32,11 @@ There are two common cases:
 
 ### All inputs are PDFs
 
-Use [Merge PDF](/pdf/merge). Add the files, arrange the cards in the order you want, check the Pages view and merge. Each page keeps its original size and orientation.
+Use [Merge PDF](/workspace/merge). Add the files, arrange the cards in the order you want, check the Pages view and merge. Each page keeps its original size and orientation.
 
 ### Some inputs are JPGs or photos
 
-Convert the images to PDF first with [JPG to PDF](/pdf/from-jpg), then merge the resulting PDFs with [Merge PDF](/pdf/merge). You can also add multiple images directly to the JPG to PDF tool and export one PDF.
+Convert the images to PDF first with [JPG to PDF](/workspace/from-jpg), then merge the resulting PDFs with [Merge PDF](/workspace/merge). You can also add multiple images directly to the JPG to PDF tool and export one PDF.
 
 If the images are the whole document, converting them in one pass is usually simpler. If they are mixed with existing PDFs, convert the images, then merge everything in the final order.
 
@@ -47,17 +47,17 @@ OCR adds a searchable text layer to scanned pages. You can run it before or afte
 - **Before merging:** OCR each scan, then merge the searchable PDFs. This is useful when each file needs its own language setting.
 - **After merging:** Merge first, then run OCR on the combined PDF. This is fewer steps and keeps the page order in one place.
 
-For a single combined document, running OCR after merging is usually simpler. Use [OCR PDF](/pdf/ocr), choose the language of the text, and review the result. Read [What is OCR?](/blog/what-is-ocr) for the basics.
+For a single combined document, running OCR after merging is usually simpler. Use [OCR PDF](/workspace/ocr), choose the language of the text, and review the result. Read [What is OCR?](/blog/what-is-ocr) for the basics.
 
 ## Step by step
 
 1. Gather every page and put the files in a folder.
 2. Open each file and check orientation and readability.
 3. Rotate or crop anything that needs it.
-4. Convert images to PDF with [JPG to PDF](/pdf/from-jpg).
-5. Merge the PDFs in the intended order with [Merge PDF](/pdf/merge).
+4. Convert images to PDF with [JPG to PDF](/workspace/from-jpg).
+5. Merge the PDFs in the intended order with [Merge PDF](/workspace/merge).
 6. Check the page count and scroll through the joins.
-7. If the document is a scan, run [OCR PDF](/pdf/ocr).
+7. If the document is a scan, run [OCR PDF](/workspace/ocr).
 8. Download the final PDF and keep the originals.
 
 ## Quality and file size
@@ -65,7 +65,7 @@ For a single combined document, running OCR after merging is usually simpler. Us
 Combining scans can produce a large file, especially if the images are high-resolution photos. A few practical rules:
 
 - Do not recompress the same scan repeatedly. Each pass can reduce quality.
-- Compress the final merged PDF, not each input, if the size is too large. Use [Compress PDF](/pdf/compress).
+- Compress the final merged PDF, not each input, if the size is too large. Use [Compress PDF](/workspace/compress).
 - Keep the resolution high enough for the text to remain readable at normal zoom.
 - Remove blank pages and duplicates before merging.
 
@@ -82,11 +82,11 @@ Combining scans can produce a large file, especially if the images are high-reso
 
 ### Can I combine JPGs and PDFs into one file?
 
-Yes. Convert the JPGs to a PDF with [JPG to PDF](/pdf/from-jpg), then merge that PDF with the other PDFs using [Merge PDF](/pdf/merge).
+Yes. Convert the JPGs to a PDF with [JPG to PDF](/workspace/from-jpg), then merge that PDF with the other PDFs using [Merge PDF](/workspace/merge).
 
 ### Will combining scans make the text searchable?
 
-Not by itself. A scan is an image until OCR adds a text layer. Use [OCR PDF](/pdf/ocr) after merging.
+Not by itself. A scan is an image until OCR adds a text layer. Use [OCR PDF](/workspace/ocr) after merging.
 
 ### Can I combine pages of different sizes?
 
@@ -102,6 +102,6 @@ The current merge limit is 20 files, 50 MB each and 100 MB combined. For larger 
 
 ## One document, one page order
 
-The reliable workflow is: check the scans, fix orientation, convert images, merge in order, then run OCR if needed. Use [Rotate PDF](/pdf/rotate), [JPG to PDF](/pdf/from-jpg), [Merge PDF](/pdf/merge) and [OCR PDF](/pdf/ocr) in that sequence. For a broader cleanup, read [How to reorder, rotate and rebuild a messy PDF](/blog/reorder-rotate-rebuild-pdf).
+The reliable workflow is: check the scans, fix orientation, convert images, merge in order, then run OCR if needed. Use [Rotate PDF](/workspace/rotate), [JPG to PDF](/workspace/from-jpg), [Merge PDF](/workspace/merge) and [OCR PDF](/workspace/ocr) in that sequence. For a broader cleanup, read [How to reorder, rotate and rebuild a messy PDF](/blog/reorder-rotate-rebuild-pdf).
 
 _Last reviewed: 28 November 2026._

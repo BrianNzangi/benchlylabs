@@ -18,7 +18,7 @@ Most of these are fixable before conversion. A few require accepting that the PD
 
 ## Pre-flight checklist
 
-Before converting with [Word to PDF](/pdf/from-word):
+Before converting with [Word to PDF](/workspace/from-word):
 
 1. **Accept or reject tracked changes.** A PDF may include markup if the changes are still visible.
 2. **Remove comments** that should not appear in the final file.
@@ -82,7 +82,7 @@ Fix the **PDF** when:
 - The source file is unavailable.
 - The change is cosmetic and does not affect the text.
 
-For PDF-only fixes, use [Rotate PDF](/pdf/rotate), [Add Page Numbers](/pdf/page-numbers) or [Watermark PDF](/pdf/watermark). For text changes, go back to Word.
+For PDF-only fixes, use [Rotate PDF](/workspace/rotate), [Add Page Numbers](/workspace/page-numbers) or [Watermark PDF](/workspace/watermark). For text changes, go back to Word.
 
 ## Frequently asked questions
 
@@ -92,7 +92,7 @@ The most common causes are font substitution, different page size or margins, an
 
 ### Can I convert a PDF back to Word and keep the layout?
 
-[PDF to Word](/pdf/to-word) approximates the structure, but complex layouts may change. For important documents, keep the original Word source.
+[PDF to Word](/workspace/to-word) approximates the structure, but complex layouts may change. For important documents, keep the original Word source.
 
 ### Does Word to PDF reduce image quality?
 
@@ -108,6 +108,6 @@ You can make small changes with a PDF editor, but substantial edits are easier i
 
 ## Check before you send
 
-The safest workflow is to clean the Word file, check the page setup, convert with [Word to PDF](/pdf/from-word), and review the pages that contain tables, images and page breaks. Keep the source file. If the result is wrong, fix the source rather than patching the PDF. If the output still looks different, read [Why your converted PDF looks different](/blog/why-converted-pdfs-look-different).
+The safest workflow is to clean the Word file, check the page setup, convert with [Word to PDF](/workspace/from-word), and review the pages that contain tables, images and page breaks. Keep the source file. If the result is wrong, fix the source rather than patching the PDF. If the output still looks different, read [Why your converted PDF looks different](/blog/why-converted-pdfs-look-different).
 
 _Last reviewed: 28 November 2026._

@@ -303,7 +303,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Pro
                 <p className="mt-1.5 text-sm leading-6 text-slate-600">Name the merged PDF that downloads.</p>
             </ToolSidebarSection>
             <ToolSidebarSection title="More actions">
-                <Link href="/pdf/rotate" className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><RotateCw aria-hidden="true" size={15}/>Rotate pages in a PDF</Link>
+                <Link href="/workspace/rotate" className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"><RotateCw aria-hidden="true" size={15}/>Rotate pages in a PDF</Link>
             </ToolSidebarSection>
         </>}
     </ToolSidebar>;
@@ -327,7 +327,7 @@ export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Pro
     />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/merge" acceptedFormats={['pdf']} toolId="merge-pdf" onClaim={file => addFiles([file])}/>
+        <FileWorkflowHandoff route="/workspace/merge" acceptedFormats={['pdf']} toolId="merge-pdf" onClaim={file => addFiles([file])}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const incoming = Array.from(event.target.files ?? []); event.target.value = ''; addFiles(incoming); }}/>
 
         <ToolWorkbench

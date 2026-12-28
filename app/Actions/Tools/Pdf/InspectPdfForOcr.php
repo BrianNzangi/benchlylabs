@@ -27,7 +27,7 @@ final readonly class InspectPdfForOcr
             $analysis = $this->analyzer->analyze($path, $inspection->pageCount);
             $state = $this->operations->markOcrInspected($operation, basename($file->getClientOriginalName()), $file->getSize(), $inspection->pageCount, $analysis);
 
-            return ['operation' => $operation->id, 'capability' => $state['capability'], 'filename' => basename($file->getClientOriginalName()), 'fileSize' => $file->getSize(), 'pageCount' => $inspection->pageCount, 'textStatus' => $analysis['status'], 'pagesNeedingOcr' => $analysis['pages_needing_ocr'], 'languages' => array_values(config('pdf.ocr.languages')), 'expiresAt' => $state['expires_at']];
+            return ['operation' => $operation->id, 'capability' => $state['capability'], 'filename' => basename($file->getClientOriginalName()), 'fileSize' => $file->getSize(), 'pageCount' => $inspection->pageCount, 'textStatus' => $analysis['status'], 'pagesNeedingOcr' => $analysis['pages_needing_ocr'], 'pagesNeedingOcrList' => array_values($analysis['needs_ocr_pages'] ?? []), 'languages' => array_values(config('pdf.ocr.languages')), 'expiresAt' => $state['expires_at']];
         } catch (\Throwable $e) {
             $this->operations->fail($operation);
             throw $e;

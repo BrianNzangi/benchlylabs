@@ -23,7 +23,7 @@ If the scan is already made, a photo editor or scanner software may let you adju
 
 Skewed text is harder to recognise. Most scanners deskew automatically. If you are using a phone, use a scanning app that detects the page edges and corrects the perspective.
 
-A page that is rotated 90° or 180° should be rotated before OCR. Use [Rotate PDF](/pdf/rotate) on the PDF, or rotate the image before converting it with [JPG to PDF](/pdf/from-jpg).
+A page that is rotated 90° or 180° should be rotated before OCR. Use [Rotate PDF](/workspace/rotate) on the PDF, or rotate the image before converting it with [JPG to PDF](/workspace/from-jpg).
 
 ## Crop the background
 
@@ -49,7 +49,7 @@ For bound documents, leave a margin near the binding and avoid placing important
 
 ## Avoid heavy compression
 
-A JPG compressed at a low quality setting develops blocky artefacts around letters. OCR may read `rn` as `m` or `1` as `l`. If the scan is a JPG, keep the quality high until after OCR. Compress the final searchable PDF later with [Compress PDF](/pdf/compress) if needed.
+A JPG compressed at a low quality setting develops blocky artefacts around letters. OCR may read `rn` as `m` or `1` as `l`. If the scan is a JPG, keep the quality high until after OCR. Compress the final searchable PDF later with [Compress PDF](/workspace/compress) if needed.
 
 ## A pre-OCR checklist
 
@@ -78,7 +78,7 @@ A better scan improves both the visible page and the OCR text layer. Read [Why O
 
 Even a good scan can produce errors. Review names, numbers, dates and tables. Search for a distinctive value on each page and compare the highlighted text with the image.
 
-If you need to edit the text, convert the searchable PDF with [PDF to Word](/pdf/to-word). If the file is too large, compress it after OCR, not before.
+If you need to edit the text, convert the searchable PDF with [PDF to Word](/workspace/to-word). If the file is too large, compress it after OCR, not before.
 
 ## Frequently asked questions
 
@@ -104,6 +104,6 @@ It can, but perspective, shadows and uneven lighting reduce accuracy. Use a scan
 
 ## Better input, better text
 
-The biggest OCR improvement comes before the tool runs: straighten the page, raise the contrast, crop the background and scan at a sensible resolution. Then run [OCR PDF](/pdf/ocr), review the text and compress only after the result is verified.
+The biggest OCR improvement comes before the tool runs: straighten the page, raise the contrast, crop the background and scan at a sensible resolution. Then run [OCR PDF](/workspace/ocr), review the text and compress only after the result is verified.
 
 _Last reviewed: 28 November 2026._

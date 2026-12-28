@@ -36,9 +36,9 @@ function compressUserAcceptanceContent(string $name, string $content): UploadedF
 it('accepts a valid PDF that qpdf can only read with warnings', function () {
     Storage::fake('tools');
 
-    $this->from('/pdf/compress')
+    $this->from('/workspace/compress')
         ->post('/pdf/compress/inspect', ['file' => compressUserAcceptanceUpload('valid.pdf')])
-        ->assertRedirect('/pdf/compress')
+        ->assertRedirect('/workspace/compress')
         ->assertSessionHasNoErrors();
 
     $inspection = session('compressPdfInspection');
@@ -52,21 +52,21 @@ it('accepts a valid PDF that qpdf can only read with warnings', function () {
 it('completes inspection, compression, download and success analytics for a real PDF', function () {
     Storage::fake('tools');
 
-    $this->from('/pdf/compress')
+    $this->from('/workspace/compress')
         ->post('/pdf/compress/inspect', ['file' => compressUserAcceptanceUpload('compress-image-heavy.pdf')])
-        ->assertRedirect('/pdf/compress')
+        ->assertRedirect('/workspace/compress')
         ->assertSessionHasNoErrors();
 
     $inspection = session('compressPdfInspection');
     expect($inspection['pageCount'])->toBe(3);
 
-    $this->from('/pdf/compress')
+    $this->from('/workspace/compress')
         ->post('/pdf/compress/process', [
             'operation' => $inspection['operation'],
             'capability' => $inspection['capability'],
             'compression_level' => 'balanced',
         ])
-        ->assertRedirect('/pdf/compress')
+        ->assertRedirect('/workspace/compress')
         ->assertSessionHasNoErrors()
         ->assertSessionHas('compressPdfResult');
 
@@ -92,9 +92,9 @@ it('rejects a PDF above the page limit before creating an operation', function (
     config(['pdf.compressor.max_pages' => 100]);
     Storage::fake('tools');
 
-    $this->from('/pdf/compress')
+    $this->from('/workspace/compress')
         ->post('/pdf/compress/inspect', ['file' => compressUserAcceptanceUpload('compress-over-limit.pdf')])
-        ->assertRedirect('/pdf/compress')
+        ->assertRedirect('/workspace/compress')
         ->assertSessionHasErrors(['file' => 'This PDF has too many pages to compress. The limit is 100 pages.']);
 
     expect(session('compressPdfInspection'))->toBeNull()
@@ -104,9 +104,9 @@ it('rejects a PDF above the page limit before creating an operation', function (
 it('rejects content that only spoofs a PDF header', function () {
     Storage::fake('tools');
 
-    $this->from('/pdf/compress')
+    $this->from('/workspace/compress')
         ->post('/pdf/compress/inspect', ['file' => compressUserAcceptanceContent('spoofed.pdf', "%PDF-1.4\nnot a real PDF\n")])
-        ->assertRedirect('/pdf/compress')
+        ->assertRedirect('/workspace/compress')
         ->assertSessionHasErrors(['file' => 'This file does not appear to be a valid PDF.']);
 });
 
@@ -129,9 +129,9 @@ it('rejects an encrypted PDF with unlock guidance', function () {
         ]);
         expect($process->successful())->toBeTrue();
 
-        $this->from('/pdf/compress')
+        $this->from('/workspace/compress')
             ->post('/pdf/compress/inspect', ['file' => new UploadedFile($path, 'encrypted.pdf', 'application/pdf', null, true)])
-            ->assertRedirect('/pdf/compress')
+            ->assertRedirect('/workspace/compress')
             ->assertSessionHasErrors(['file' => 'This PDF is password protected. Unlock it before compressing it.']);
     } finally {
         File::delete($path);

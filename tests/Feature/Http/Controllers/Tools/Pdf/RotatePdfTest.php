@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('renders the rotate page with the configured upload limit', function () {
-    $this->get('/pdf/rotate')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/rotate')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/rotate')
         ->where('limits.maxFileSizeBytes', 50 * 1024 * 1024));
 });
@@ -18,8 +18,8 @@ it('inspects one PDF and returns the rotate capability', function () {
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, 8));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/rotate')->post('/pdf/rotate/inspect', ['file' => UploadedFile::fake()->createWithContent('report.pdf', file_get_contents(base_path('tests/Fixtures/valid.pdf')))])
-        ->assertRedirect('/pdf/rotate')
+    $this->from('/workspace/rotate')->post('/pdf/rotate/inspect', ['file' => UploadedFile::fake()->createWithContent('report.pdf', file_get_contents(base_path('tests/Fixtures/valid.pdf')))])
+        ->assertRedirect('/workspace/rotate')
         ->assertSessionHas('rotateInspection', fn (array $value): bool => $value['filename'] === 'report.pdf' && $value['pageCount'] === 8 && strlen($value['capability']) === 64);
 });
 

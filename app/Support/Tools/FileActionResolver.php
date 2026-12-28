@@ -23,12 +23,12 @@ final class FileActionResolver
     ];
 
     private const CAPABILITIES = [
-        'pdf' => [['pdf-to-jpg', 'convert', 'convert', 10, ['jpg']], ['pdf-to-word', 'convert', 'convert', 20, ['docx']], ['compress-pdf', 'compress', 'optimize', 10], ['ocr-pdf', 'ocr', 'intelligence', 20], ['merge-pdf', 'merge', 'edit', 10], ['split-pdf', 'edit', 'edit', 10], ['rotate-pdf', 'edit', 'edit', 20], ['delete-pdf-pages', 'edit', 'edit', 30], ['extract-pdf-pages', 'edit', 'edit', 40], ['pdf-page-numbers', 'edit', 'edit', 50], ['pdf-watermark', 'edit', 'edit', 60], ['protect-pdf', 'security', 'security', 10], ['unlock-pdf', 'security', 'security', 20]],
+        'pdf' => [['pdf-to-jpg', 'convert', 'convert', 10, ['jpg']], ['pdf-to-word', 'convert', 'convert', 20, ['docx']], ['compress-pdf', 'compress', 'optimize', 10], ['ocr-pdf', 'ocr', 'extract', 20], ['merge-pdf', 'merge', 'edit', 10], ['split-pdf', 'edit', 'edit', 10], ['rotate-pdf', 'edit', 'edit', 20], ['delete-pdf-pages', 'edit', 'edit', 30], ['extract-pdf-pages', 'edit', 'extract', 40], ['pdf-page-numbers', 'edit', 'edit', 50], ['pdf-watermark', 'edit', 'edit', 60], ['protect-pdf', 'security', 'security', 10], ['unlock-pdf', 'security', 'security', 20]],
         'jpg' => [['jpg-to-pdf', 'convert', 'recommended', 10, ['pdf']]],
         'docx' => [['word-to-pdf', 'convert', 'recommended', 10, ['pdf']]],
     ];
 
-    private const GROUP_LABELS = ['recommended' => 'Recommended', 'convert' => 'Convert to', 'optimize' => 'Optimize', 'edit' => 'Edit', 'security' => 'Security', 'intelligence' => 'Intelligence'];
+    private const GROUP_LABELS = ['recommended' => 'Recommended', 'convert' => 'Convert', 'edit' => 'Edit', 'optimize' => 'Compress and optimize', 'security' => 'Protect', 'extract' => 'Extract'];
 
     public function __construct(private readonly ToolRegistry $tools) {}
 

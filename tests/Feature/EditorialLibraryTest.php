@@ -74,7 +74,7 @@ it('gives every article complete metadata and in-depth body content', function (
             ->and($article->excerpt)->not->toBeNull()
             ->and(mb_strlen((string) $article->excerpt))->toBeLessThanOrEqual(300)
             ->and(str_word_count($article->body))->toBeGreaterThan(600)
-            ->and($article->body)->toContain('/pdf/')
+            ->and($article->body)->toContain('/workspace/')
             ->and($article->body)->toContain('_Last reviewed:');
     }
 });

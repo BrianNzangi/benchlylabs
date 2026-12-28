@@ -66,11 +66,11 @@ Neither is universally better. A PDF is better for a finished layout that should
 
 ### Can I edit text directly in a PDF?
 
-Some PDFs allow limited text editing, but the result is often fragile. For substantial changes, convert the PDF to Word with [PDF to Word](/pdf/to-word), edit the document and export a new PDF.
+Some PDFs allow limited text editing, but the result is often fragile. For substantial changes, convert the PDF to Word with [PDF to Word](/workspace/to-word), edit the document and export a new PDF.
 
 ### Why is my PDF so large?
 
-Images usually account for most of the size. A PDF full of high-resolution photos can be much larger than a text-only document. [Compress PDF](/pdf/compress) can reduce the size, but the result depends on what is inside the file.
+Images usually account for most of the size. A PDF full of high-resolution photos can be much larger than a text-only document. [Compress PDF](/workspace/compress) can reduce the size, but the result depends on what is inside the file.
 
 ### Can a PDF contain a virus?
 
@@ -82,6 +82,6 @@ Usually yes, because the page size and positions are fixed. A phone may display 
 
 ## Put it into practice
 
-If you need a finished document, start from your editable file and convert it with [Word to PDF](/pdf/from-word). If you need to build a one-page notice or form from nothing, [Create PDF](/pdf/create) gives you a blank page and basic layout tools. For the wider format decision, read [PDF vs. Word vs. JPG](/blog/pdf-vs-word-vs-jpg) and [PDF page sizes explained](/blog/pdf-page-sizes).
+If you need a finished document, start from your editable file and convert it with [Word to PDF](/workspace/from-word). If you need to build a one-page notice or form from nothing, [Create PDF](/workspace/create) gives you a blank page and basic layout tools. For the wider format decision, read [PDF vs. Word vs. JPG](/blog/pdf-vs-word-vs-jpg) and [PDF page sizes explained](/blog/pdf-page-sizes).
 
 _Last reviewed: 28 November 2026._

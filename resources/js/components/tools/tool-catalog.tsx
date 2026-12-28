@@ -4,7 +4,7 @@ import {FilterChip} from './filter-chip';
 import {ToolGrid} from './tool-grid';
 import type {DiscoveryTool} from './tool-card';
 
-export type ToolGroup = {id: string; name: string; tools: DiscoveryTool[]};
+export type ToolGroup = {id: string; name: string; description?: string; tools: DiscoveryTool[]};
 
 type Props = {groups: ToolGroup[]; title?: string; description?: string; className?: string};
 

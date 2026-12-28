@@ -39,9 +39,12 @@ it('builds a shared result workspace with files, downloads, feedback and sharing
 
     expect($source)
         ->toContain('data-tool-result', 'data-result-primary', 'formatFileSize', 'downloadUrl', 'downloadAllUrl', 'files', 'ttlMinutes')
-        ->toContain('Keep editing', 'Delete my files', 'Select All', 'Search result files', 'Download all', 'List view', 'Grid view', 'file.downloadUrl', 'Open with')
+        ->toContain('Keep editing', 'Delete my files', 'Select All', 'Search result files', 'Download all', 'List view', 'Grid view', 'file.downloadUrl', 'ResultFileActions')
         ->toContain("tone === 'success'", 'AlertTriangle', 'CheckCircle2')
         ->not->toContain('ToolShareCard', 'ToolFeedbackCard');
+
+    expect(file_get_contents(resource_path('js/components/tools/result-file-actions.tsx')))
+        ->toContain('Open with', 'More apps', 'File actions', 'Download');
 });
 
 it('moves feedback into a floating workspace widget with a modal form', function () {

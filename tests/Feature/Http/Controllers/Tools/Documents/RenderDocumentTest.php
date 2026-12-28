@@ -80,11 +80,11 @@ function fakeDocumentRenderer(int $pageCount = 1, ?Throwable $failure = null, st
 it('renders an invoice for a guest and exposes a private download', function () {
     fakeDocumentRenderer();
 
-    $response = $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $response = $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload()),
     ]);
 
-    $response->assertRedirect('/documents/invoice-generator')
+    $response->assertRedirect('/workspace/invoice-generator')
         ->assertSessionHasNoErrors()
         ->assertSessionHas('documentResult');
 
@@ -110,7 +110,7 @@ it('renders an invoice for a guest and exposes a private download', function () 
 it('renders every supported document type', function (string $base, string $filename) {
     fakeDocumentRenderer();
 
-    $this->from('/documents/'.$base.'-generator')->post('/documents/render', [
+    $this->from('/workspace/'.$base.'-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload($base)),
     ])->assertSessionHasNoErrors();
 
@@ -124,7 +124,7 @@ it('renders every supported document type', function (string $base, string $file
 it('accepts a validated logo and stores it privately', function () {
     fakeDocumentRenderer();
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload()),
         'logo' => UploadedFile::fake()->createWithContent('logo.png', documentEndpointPng()),
     ])->assertSessionHasNoErrors();
@@ -138,7 +138,7 @@ it('accepts a validated logo and stores it privately', function () {
 it('keeps document content out of the operation metadata and working directory', function () {
     fakeDocumentRenderer();
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload('invoice', ['notes' => 'Private client note'])),
     ])->assertSessionHasNoErrors();
 
@@ -154,9 +154,9 @@ it('keeps document content out of the operation metadata and working directory',
 it('rejects invalid documents before rendering', function (string $document) {
     fakeDocumentRenderer();
 
-    $this->from('/documents/invoice-generator')
+    $this->from('/workspace/invoice-generator')
         ->post('/documents/render', ['document' => $document])
-        ->assertRedirect('/documents/invoice-generator')
+        ->assertRedirect('/workspace/invoice-generator')
         ->assertSessionHasErrors(['document']);
 })->with([
     'invalid json' => ['{not json'],
@@ -172,10 +172,10 @@ it('rejects invalid documents before rendering', function (string $document) {
 it('rejects unsupported logo uploads', function (UploadedFile $logo) {
     fakeDocumentRenderer();
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload()),
         'logo' => $logo,
-    ])->assertRedirect('/documents/invoice-generator')->assertSessionHasErrors();
+    ])->assertRedirect('/workspace/invoice-generator')->assertSessionHasErrors();
 })->with([
     'fake png' => fn () => UploadedFile::fake()->createWithContent('logo.png', 'not an image'),
     'svg' => fn () => UploadedFile::fake()->createWithContent('logo.png', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'),
@@ -185,7 +185,7 @@ it('rejects a logo beyond the configured pixel limits', function () {
     fakeDocumentRenderer();
     config(['documents.generation.max_logo_width' => 10]);
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload()),
         'logo' => UploadedFile::fake()->createWithContent('logo.png', documentEndpointPng(40, 24)),
     ])->assertSessionHasErrors();
@@ -195,9 +195,9 @@ it('cleans up the operation and logs no content when rendering fails', function 
     Log::spy();
     fakeDocumentRenderer(1, new PdfProcessingException("We couldn't create this document."));
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload()),
-    ])->assertRedirect('/documents/invoice-generator')->assertSessionHasErrors(['document']);
+    ])->assertRedirect('/workspace/invoice-generator')->assertSessionHasErrors(['document']);
 
     expect(Storage::disk('tools')->allFiles())->toBeEmpty()
         ->and(Storage::disk('tools')->allDirectories())->toBeEmpty();
@@ -214,8 +214,8 @@ it('cleans up the operation and logs no content when rendering fails', function 
 it('rate limits document rendering', function () {
     config(['tools.rate_limits.document_renders_per_minute' => 1]);
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', ['document' => '{bad']);
-    $this->from('/documents/invoice-generator')->post('/documents/render', ['document' => '{bad'])->assertStatus(429);
+    $this->from('/workspace/invoice-generator')->post('/documents/render', ['document' => '{bad']);
+    $this->from('/workspace/invoice-generator')->post('/documents/render', ['document' => '{bad'])->assertStatus(429);
 });
 
 it('accepts a webp logo without retaining the upload', function () {
@@ -232,7 +232,7 @@ it('accepts a webp logo without retaining the upload', function () {
     $contents = ob_get_clean();
     imagedestroy($image);
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(documentEndpointPayload()),
         'logo' => UploadedFile::fake()->createWithContent('logo.webp', $contents),
     ])->assertSessionHasNoErrors();
@@ -241,9 +241,9 @@ it('accepts a webp logo without retaining the upload', function () {
 });
 
 it('exposes the public document pages to guests', function () {
-    $this->get('/documents')->assertOk();
-    $this->get('/documents/invoice-generator')->assertOk();
-    $this->get('/documents/receipt-generator')->assertOk();
-    $this->get('/documents/quotation-generator')->assertOk();
-    $this->get('/documents/statement-generator')->assertNotFound();
+    $this->get('/documents')->assertRedirect('/workspace')->assertStatus(301);
+    $this->get('/workspace/invoice-generator')->assertOk();
+    $this->get('/workspace/receipt-generator')->assertOk();
+    $this->get('/workspace/quotation-generator')->assertOk();
+    $this->get('/workspace/statement-generator')->assertNotFound();
 });

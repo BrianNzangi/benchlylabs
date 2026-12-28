@@ -6,10 +6,10 @@ This guide compares both directions, explains what changes and covers the tasks 
 
 | You need to... | Use | Result |
 | --- | --- | --- |
-| Turn a PDF page into an image for a slide, preview or website | [PDF to JPG](/pdf/to-jpg) | One JPG per page (or a ZIP for multiple pages) |
-| Put photos or scans into one document | [JPG to PDF](/pdf/from-jpg) | One PDF containing the images as pages |
-| Make a PDF searchable | Neither | Use [OCR PDF](/pdf/ocr) |
-| Edit the text in a PDF | Neither | Use [PDF to Word](/pdf/to-word) |
+| Turn a PDF page into an image for a slide, preview or website | [PDF to JPG](/workspace/to-jpg) | One JPG per page (or a ZIP for multiple pages) |
+| Put photos or scans into one document | [JPG to PDF](/workspace/from-jpg) | One PDF containing the images as pages |
+| Make a PDF searchable | Neither | Use [OCR PDF](/workspace/ocr) |
+| Edit the text in a PDF | Neither | Use [PDF to Word](/workspace/to-word) |
 
 ## PDF to JPG
 
@@ -43,7 +43,7 @@ Use it when:
 
 ### Order and orientation
 
-The order of the images becomes the page order. Arrange the files before converting, and check each image's orientation. A sideways photo stays sideways unless you rotate it. Use [Rotate PDF](/pdf/rotate) after conversion if needed.
+The order of the images becomes the page order. Arrange the files before converting, and check each image's orientation. A sideways photo stays sideways unless you rotate it. Use [Rotate PDF](/workspace/rotate) after conversion if needed.
 
 ### Page size and fit
 
@@ -56,29 +56,29 @@ Images can be placed on a page with different fit options. A photo may fill the 
 - **Neither conversion edits the content.** They change the container, not the words.
 - **Neither conversion is a good way to reduce file size.** A high-resolution image PDF can be larger than the original.
 
-If you need searchable text, run [OCR PDF](/pdf/ocr) after JPG to PDF or before PDF to Word. Read [What is OCR?](/blog/what-is-ocr).
+If you need searchable text, run [OCR PDF](/workspace/ocr) after JPG to PDF or before PDF to Word. Read [What is OCR?](/blog/what-is-ocr).
 
 ## Common workflows
 
 ### Scan a paper document
 
 1. Scan each page as a JPG or PDF.
-2. If the scans are JPGs, combine them with [JPG to PDF](/pdf/from-jpg).
-3. Rotate any sideways pages with [Rotate PDF](/pdf/rotate).
-4. Run [OCR PDF](/pdf/ocr) if the text needs to be searchable.
-5. Compress the result with [Compress PDF](/pdf/compress) if it is too large.
+2. If the scans are JPGs, combine them with [JPG to PDF](/workspace/from-jpg).
+3. Rotate any sideways pages with [Rotate PDF](/workspace/rotate).
+4. Run [OCR PDF](/workspace/ocr) if the text needs to be searchable.
+5. Compress the result with [Compress PDF](/workspace/compress) if it is too large.
 
 ### Put a PDF page in a presentation
 
-1. Render the page with [PDF to JPG](/pdf/to-jpg).
+1. Render the page with [PDF to JPG](/workspace/to-jpg).
 2. Choose a resolution that looks sharp on the screen or projector.
 3. Insert the image into the slide.
 4. Keep the original PDF for future edits.
 
 ### Combine photos and existing PDFs
 
-1. Convert the photos with [JPG to PDF](/pdf/from-jpg).
-2. Merge the image PDF with the existing PDFs using [Merge PDF](/pdf/merge).
+1. Convert the photos with [JPG to PDF](/workspace/from-jpg).
+2. Merge the image PDF with the existing PDFs using [Merge PDF](/workspace/merge).
 3. Check the page order and orientation.
 
 ## Common mistakes

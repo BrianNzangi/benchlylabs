@@ -161,7 +161,7 @@ export function ToolResultWorkspace({
 
         return next;
     });
-    const allAppsRoute = toolId.startsWith('document') ? '/documents' : '/pdf';
+    const allAppsRoute = '/workspace';
     const workbench = useOptionalToolWorkbench();
 
     return <div data-tool-result className="w-full text-left">

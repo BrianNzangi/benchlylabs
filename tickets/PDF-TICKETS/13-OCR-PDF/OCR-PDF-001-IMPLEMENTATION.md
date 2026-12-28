@@ -117,3 +117,37 @@ Verification on 2026-12-28:
 - Output names default to the uploaded filename stem (the first uploaded file for multi-file tools), remain editable, and are preserved through Keep editing.
 - Process requests accept optional `output_name` (string, max 100) and backend actions sanitize it to a slug with the correct extension; when omitted or blank, actions fall back to the stored source filename so downloads use the uploaded name.
 - Verified with TypeScript, production build, focused Pest coverage, and headless browser checks across all PDF tools.
+
+## OCR layout and options - 2026-12-28
+
+### Delivered
+
+- Moved the OCR scan-status notice above `UploadedPdfTable` and made it dismissible with a labelled close button (`Dismiss OCR scan notice`). The dismissed state resets for a fresh upload, new inspection, or task reset.
+- Moved the OCR language selector and the "N pages will receive a text layer in English." summary into a settings panel below the uploaded file table. The summary reflects the selected page subset and shows an amber zero-page warning when no selected page needs OCR.
+- Added two sidebar settings sections:
+  - **Pages to OCR**: All pages (default) or Selected pages with a range input (`1-3, 5`).
+  - **Page cleanup**: Deskew pages and Auto-rotate pages checkboxes.
+- Added server-side page selection parsing through `PdfPageSelection` and allow-listed cleanup booleans. The action rejects malformed/out-of-range selections and selections containing no pages that need OCR before running OCRmyPDF.
+- Extended `PdfOcrProcessor` / `OcrMyPdfProcessor` with optional `--pages`, `--deskew`, and `--rotate-pages` arguments built as structured process arguments. Existing callers and defaults remain unchanged (`--mode skip`, no pages filter, cleanup disabled).
+- Extended `PdfTextAnalyzer::analyze()` to return the exact `needs_ocr_pages` list. Inspection exposes this as `pagesNeedingOcrList` so the UI can count only selected pages that actually need OCR.
+- Process validation accepts `page_mode` (`all` or `selected`), `selected_pages` (required when selected, max 1000 characters), `deskew`, and `rotate_pages` (booleans), in addition to the existing language/output-name allow-lists.
+
+### Security and behavior
+
+- The client still cannot supply binaries, paths, raw CLI flags, DPI/PSM/OEM values, or arbitrary languages. Only validated page numbers and boolean cleanup toggles are accepted; OCRmyPDF remains invoked with argument arrays.
+- Selecting pages that already have text produces a disabled Run OCR button and explanatory text in the UI; direct processing requests for such selections are rejected by the action.
+- Auto-rotate requires `osd.traineddata` in the configured Tesseract data directory. Local verification confirmed `osd.traineddata` is installed alongside `eng.traineddata`. Production must include both verified language data and orientation data before enabling auto-rotate.
+
+### Verification
+
+- `OcrPdfTest`: 12 tests passed, 62 assertions, including classification page lists, request validation, out-of-range/no-OCR-page rejection, real selected-page OCR with deskew and auto-rotate, and existing OCR coverage.
+- `OcrMyPdfProcessorTest`: command construction verified structured `--pages 1,3-4`, `--deskew`, `--rotate-pages`, and omission of optional switches by default.
+- Broader focused suite (`OcrPdfTest`, `ToolRolloutTest`, `FileWorkflowMigrationTest`, `PdfToWordTest`, `ToolInlineWorkspaceTest`, `OcrMyPdfProcessorTest`): 56 tests passed, 1,243 assertions.
+- Real OCR with selected page 2 and both cleanup flags verified page 1 remained text-free while page 2 contained `BENCHLY LABS OCR TEST`; output retained both pages.
+- Headless Chrome CDP verified notice placement and dismissal, settings panel below the table, sidebar sections/toggles, zero-page submit disabling, custom output name (`mixed-ocr-clean.pdf`), successful OCR result summary, and zero console errors. Layout screenshots were visually reviewed.
+- `pnpm exec tsc --noEmit`, `pnpm run build`, and `vendor/bin/pint --dirty --format agent` passed.
+
+### Limitations
+
+- Deskew and auto-rotation are delegated to OCRmyPDF/Tesseract; recognition quality depends on scan quality and orientation data. Only representative fixture behavior was verified, not an exhaustive visual benchmark of skewed/rotated scans.
+- Language support remains English-only in the exposed UI; the config still supports additional allow-listed packs when trained data is installed.

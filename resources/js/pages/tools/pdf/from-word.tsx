@@ -219,7 +219,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}:
         }
         inspectFiles(nextFiles);
     };
-    useEffect(() => { const handoff = claimFileHandoff({route: '/pdf/from-word', acceptedFormats: ['docx'], acceptedTargets: ['pdf']}); if (! handoff) return; choose([handoff.file], handoff.sourceFormat); track('universal_handoff_completed', {tool: 'word_to_pdf', file_type: handoff.sourceFormat, output_format: 'pdf', origin: handoff.origin}); }, []);
+    useEffect(() => { const handoff = claimFileHandoff({route: '/workspace/from-word', acceptedFormats: ['docx'], acceptedTargets: ['pdf']}); if (! handoff) return; choose([handoff.file], handoff.sourceFormat); track('universal_handoff_completed', {tool: 'word_to_pdf', file_type: handoff.sourceFormat, output_format: 'pdf', origin: handoff.origin}); }, []);
     const convert = (event: FormEvent) => {
         event.preventDefault();
         clearFeedback();

@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('renders the operational split page with configured limits', function () {
-    $this->get('/pdf/split')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/split')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/split')
         ->where('limits.maxOutputs', 50)
         ->where('limits.maxFileSizeBytes', 50 * 1024 * 1024));
@@ -26,8 +26,8 @@ it('inspects one PDF and returns a hashed operation capability', function () {
     app()->instance(PdfProcessor::class, $processor);
     $file = UploadedFile::fake()->createWithContent('report.pdf', file_get_contents(base_path('tests/Fixtures/valid.pdf')));
 
-    $this->from('/pdf/split')->post('/pdf/split/inspect', ['file' => $file])
-        ->assertRedirect('/pdf/split')
+    $this->from('/workspace/split')->post('/pdf/split/inspect', ['file' => $file])
+        ->assertRedirect('/workspace/split')
         ->assertSessionHas('splitInspection', fn (array $value): bool => $value['filename'] === 'report.pdf' && $value['pageCount'] === 12 && strlen($value['capability']) === 64);
 
     $directory = Storage::disk('tools')->directories()[0];
@@ -141,13 +141,13 @@ it('passes parts and the requested output name to the split action through the c
     $processor->shouldReceive('inspect')->times(2)->andReturn(new PdfInspection(true, false, 1));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/split')->post('/pdf/split/process', [
+    $this->from('/workspace/split')->post('/pdf/split/process', [
         'operation' => $operation->id,
         'capability' => $state['capability'],
         'mode' => 'parts',
         'parts' => [[1], [2]],
         'output_name' => 'Annual Report',
-    ])->assertRedirect('/pdf/split')
+    ])->assertRedirect('/workspace/split')
         ->assertSessionHas('splitResult', fn (array $result): bool => array_column($result['files'], 'filename') === ['annual-report-part-1.pdf', 'annual-report-part-2.pdf']);
 });
 

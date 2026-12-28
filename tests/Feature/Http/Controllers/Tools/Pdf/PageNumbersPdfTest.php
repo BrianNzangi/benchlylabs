@@ -26,7 +26,7 @@ function pageNumbersOperation(): array
 }
 
 it('renders the Add Page Numbers page with controlled options', function () {
-    $this->get('/pdf/page-numbers')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/page-numbers')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/page-numbers')
         ->where('seo.title', 'Add Page Numbers to PDF Online | Benchly Labs')
         ->where('limits.fontSizes', [8, 10, 12, 14, 16]));
@@ -38,8 +38,8 @@ it('inspects a real PDF and returns a processing capability', function () {
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, 4));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/page-numbers')->post('/pdf/page-numbers/inspect', ['file' => pageNumbersUpload()])
-        ->assertRedirect('/pdf/page-numbers')
+    $this->from('/workspace/page-numbers')->post('/pdf/page-numbers/inspect', ['file' => pageNumbersUpload()])
+        ->assertRedirect('/workspace/page-numbers')
         ->assertSessionHasNoErrors()
         ->assertSessionHas('pageNumbersInspection', fn (array $value): bool => $value['pageCount'] === 4 && strlen($value['capability']) === 64);
 });
@@ -47,15 +47,15 @@ it('inspects a real PDF and returns a processing capability', function () {
 it('rejects arbitrary numbering controls and invalid starting numbers', function () {
     $payload = ['operation' => '11111111-1111-4111-8111-111111111111', 'capability' => str_repeat('a', 64), 'scope' => 'all', 'starting_number' => 0, 'format' => '{{evil}}', 'position' => '10,20', 'font_size' => 72, 'content_stream' => 'BT /F1 99 Tf'];
 
-    $this->from('/pdf/page-numbers')->post('/pdf/page-numbers/process', $payload)
-        ->assertRedirect('/pdf/page-numbers')
+    $this->from('/workspace/page-numbers')->post('/pdf/page-numbers/process', $payload)
+        ->assertRedirect('/workspace/page-numbers')
         ->assertSessionHasErrors(['starting_number', 'format', 'position', 'font_size']);
 });
 
 it('requires a selection when selected-page mode is used', function () {
     $payload = ['operation' => '11111111-1111-4111-8111-111111111111', 'capability' => str_repeat('a', 64), 'scope' => 'selected', 'starting_number' => 1, 'format' => 'number', 'position' => 'bottom-center', 'font_size' => 10];
 
-    $this->from('/pdf/page-numbers')->post('/pdf/page-numbers/process', $payload)
+    $this->from('/workspace/page-numbers')->post('/pdf/page-numbers/process', $payload)
         ->assertSessionHasErrors('selection');
 });
 

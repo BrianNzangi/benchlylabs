@@ -4,7 +4,7 @@ it('generates a valid registry-backed sitemap', function () {
     $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
     $xml = simplexml_load_string($response->getContent());
     expect($xml)->not->toBeFalse();
-    $response->assertSee(url('/'), false)->assertSee(url('/pdf'), false)->assertSee(url('/pdf/merge'), false)->assertSee(url('/pdf/create'), false)->assertSee(url('/contact'), false)
+    $response->assertSee(url('/'), false)->assertSee(url('/workspace'), false)->assertSee(url('/workspace/merge'), false)->assertSee(url('/workspace/create'), false)->assertSee(url('/contact'), false)->assertDontSee(url('/pdf'), false)->assertDontSee(url('/documents'), false)
         ->assertDontSee('/pricing', false)->assertDontSee('/image', false)->assertDontSee('/generators', false);
 });
 

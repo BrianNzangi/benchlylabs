@@ -8,13 +8,13 @@ A PDF is a container of pages and resources. When you merge two PDFs, the tool r
 
 Some tools take a shortcut. They render each page to an image and place the images in a new PDF. The result looks similar at a glance, but the text is no longer selectable, the file is often larger, and printing can be blurrier. That is rasterization, and it is the main quality risk in merging.
 
-[Benchly Labs Merge PDF](/pdf/merge) copies pages directly. It does not rasterize them, so text remains searchable and images keep their original encoding.
+[Benchly Labs Merge PDF](/workspace/merge) copies pages directly. It does not rasterize them, so text remains searchable and images keep their original encoding.
 
 ## Step by step
 
-1. **Check the inputs.** Open each PDF and confirm it is the version you want. If a file is password-protected, unlock it first with [Unlock PDF](/pdf/unlock); encrypted files are rejected before merging.
+1. **Check the inputs.** Open each PDF and confirm it is the version you want. If a file is password-protected, unlock it first with [Unlock PDF](/workspace/unlock); encrypted files are rejected before merging.
 2. **Add the files.** Drag two or more PDFs into the workspace or choose them from your device. The current limit is 20 files, up to 50 MB each and 100 MB combined.
-3. **Set the order.** The order of the file cards becomes the order of the merged document. Drag the cards, or use Sort, to arrange them. If you need to reorder pages inside a file, do that first with [Rotate PDF](/pdf/rotate) or [Extract PDF Pages](/pdf/extract-pages).
+3. **Set the order.** The order of the file cards becomes the order of the merged document. Drag the cards, or use Sort, to arrange them. If you need to reorder pages inside a file, do that first with [Rotate PDF](/workspace/rotate) or [Extract PDF Pages](/workspace/extract-pages).
 4. **Review the page sequence.** Switch to Pages to see the complete page order across every file. This is the last chance to catch a document in the wrong place.
 5. **Merge.** Select Merge PDFs. Each file is checked before processing begins.
 6. **Download and verify.** Open `merged.pdf`, check the page count, scroll through the joins and confirm that text is still selectable.
@@ -39,14 +39,14 @@ Password-protected PDFs are rejected because the tool cannot read their pages wi
 
 ### File size
 
-Merging adds the pages together, so the output is roughly the sum of the inputs (minus some shared overhead). If the result is too large, compress the merged file with [Compress PDF](/pdf/compress), or remove pages you do not need.
+Merging adds the pages together, so the output is roughly the sum of the inputs (minus some shared overhead). If the result is too large, compress the merged file with [Compress PDF](/workspace/compress), or remove pages you do not need.
 
 ## Common mistakes
 
 - **Merging in the wrong order.** The file cards define the order. Check Pages before merging.
 - **Merging a draft instead of the final version.** Open each input first.
-- **Ignoring page orientation.** A sideways scan stays sideways in the merged file. Rotate it first with [Rotate PDF](/pdf/rotate).
-- **Assuming merged text is searchable.** It is, if the merge copies pages directly. If the output is a scan, run [OCR PDF](/pdf/ocr).
+- **Ignoring page orientation.** A sideways scan stays sideways in the merged file. Rotate it first with [Rotate PDF](/workspace/rotate).
+- **Assuming merged text is searchable.** It is, if the merge copies pages directly. If the output is a scan, run [OCR PDF](/workspace/ocr).
 - **Compressing before merging.** Compress the final result, not each input, unless you have a reason to reduce the inputs first.
 - **Sending the merged file without checking the joins.** Headers, footers and page numbers can reveal where documents meet.
 
@@ -74,6 +74,6 @@ Yes. The current merge limit is 20 files, 50 MB per file and 100 MB combined. Fo
 
 ## Merge the final pages, not the working drafts
 
-The safest workflow is to finish each document, check its page order and orientation, then merge once. Use [Merge PDF](/pdf/merge) for the combination, [Rotate PDF](/pdf/rotate) for sideways pages and [Extract PDF Pages](/pdf/extract-pages) if a file contains pages that do not belong. If the pages come from scans, read [How to combine scanned documents into one PDF](/blog/combine-scanned-documents-into-one-pdf). For a broader cleanup, read [How to reorder, rotate and rebuild a messy PDF](/blog/reorder-rotate-rebuild-pdf).
+The safest workflow is to finish each document, check its page order and orientation, then merge once. Use [Merge PDF](/workspace/merge) for the combination, [Rotate PDF](/workspace/rotate) for sideways pages and [Extract PDF Pages](/workspace/extract-pages) if a file contains pages that do not belong. If the pages come from scans, read [How to combine scanned documents into one PDF](/blog/combine-scanned-documents-into-one-pdf). For a broader cleanup, read [How to reorder, rotate and rebuild a messy PDF](/blog/reorder-rotate-rebuild-pdf).
 
 _Last reviewed: 28 November 2026._

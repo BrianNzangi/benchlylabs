@@ -89,13 +89,15 @@ it('renders a sitemap with tools, guides, pages, categories and lastmod values',
     $locations = collect($xml->xpath('//sitemap:url'))->map(fn ($url): string => (string) $url->loc);
 
     expect($locations)->toContain(url('/'))
-        ->toContain(url('/pdf'))
+        ->toContain(url('/workspace'))
         ->toContain(url('/blog'))
         ->toContain(url('/blog/'.$article->slug))
         ->toContain(url('/blog/categories/'.$category->slug))
         ->toContain(url('/pages/'.$page->slug))
         ->toContain(url('/about'))
-        ->toContain(url('/pdf/merge'));
+        ->toContain(url('/workspace/merge'))
+        ->not->toContain(url('/pdf'))
+        ->not->toContain(url('/documents'));
 
     $response->assertSee('<lastmod>', false);
 });
@@ -115,10 +117,10 @@ it('passes the audit when server-rendered pages and discovery files are present'
         $body = match (parse_url($request->url(), PHP_URL_PATH)) {
             '/robots.txt' => 'User-agent: OAI-SearchBot'."\n".'Sitemap: https://example.test/sitemap.xml',
             '/llms.txt' => '# Benchly Labs'."\n\n".'## PDF Tools',
-            '/sitemap.xml' => '<urlset><loc>https://example.test/pdf/merge</loc></urlset>',
-            '/pdf/merge' => '<div data-server-rendered="true">How to merge PDFs</div><script type="application/ld+json">{"@type":"FAQPage"}</script>',
-            '/pdf/compress' => '<div data-server-rendered="true">How to compress a PDF</div>',
-            '/pdf' => '<div data-server-rendered="true">Choose the right PDF workflow</div>',
+            '/sitemap.xml' => '<urlset><loc>https://example.test/workspace/merge</loc></urlset>',
+            '/workspace/merge' => '<div data-server-rendered="true">How to merge PDFs</div><script type="application/ld+json">{"@type":"FAQPage"}</script>',
+            '/workspace/compress' => '<div data-server-rendered="true">How to compress a PDF</div>',
+            '/workspace' => '<div data-server-rendered="true">What do you want to work on?</div>',
             default => '<div data-server-rendered="true">All your PDF tools in one place</div>',
         };
 

@@ -47,7 +47,7 @@ export default function ErrorPage({status}: {status: number}) {
                 <p className="mt-4 text-base leading-7 text-slate-600">{error.description}</p>
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
                     <Button asChild><Link href="/"><Home aria-hidden="true" size={17}/>Back to home</Link></Button>
-                    <Button asChild variant="outline"><Link href="/pdf"><Wrench aria-hidden="true" size={17}/>Browse PDF tools</Link></Button>
+                    <Button asChild variant="outline"><Link href="/workspace"><Wrench aria-hidden="true" size={17}/>Browse tools</Link></Button>
                 </div>
             </div>
         </SiteContainer>

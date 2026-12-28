@@ -26,7 +26,7 @@ function watermarkOperation(): array
 }
 
 it('renders the Watermark PDF page with controlled options', function () {
-    $this->get('/pdf/watermark')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/watermark')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/watermark')
         ->where('seo.title', 'Watermark PDF Online | Add Text Watermark | Benchly Labs')
         ->where('limits.maxTextLength', 100)
@@ -40,8 +40,8 @@ it('inspects a PDF and returns a processing capability', function () {
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, 4));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/watermark')->post('/pdf/watermark/inspect', ['file' => watermarkUpload()])
-        ->assertRedirect('/pdf/watermark')
+    $this->from('/workspace/watermark')->post('/pdf/watermark/inspect', ['file' => watermarkUpload()])
+        ->assertRedirect('/workspace/watermark')
         ->assertSessionHasNoErrors()
         ->assertSessionHas('watermarkInspection', fn (array $value): bool => $value['pageCount'] === 4 && strlen($value['capability']) === 64);
 });
@@ -53,8 +53,8 @@ it('rejects empty, non-ASCII, over-limit, and arbitrary controls', function (arr
         ...$changes,
     ];
 
-    $this->from('/pdf/watermark')->post('/pdf/watermark/process', $payload)
-        ->assertRedirect('/pdf/watermark')
+    $this->from('/workspace/watermark')->post('/pdf/watermark/process', $payload)
+        ->assertRedirect('/workspace/watermark')
         ->assertSessionHasErrors($errors);
 })->with([
     'empty text' => [['text' => '   '], ['text']],

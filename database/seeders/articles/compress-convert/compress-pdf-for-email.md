@@ -17,15 +17,15 @@ Also check the current file size. On Windows, right-click the file and choose Pr
 
 ### 1. Compress the PDF
 
-[Compress PDF](/pdf/compress) reduces file size by re-encoding images and removing redundant data. Text stays selectable. Start with Balanced, then move to Strong or Maximum only if the file is still too large.
+[Compress PDF](/workspace/compress) reduces file size by re-encoding images and removing redundant data. Text stays selectable. Start with Balanced, then move to Strong or Maximum only if the file is still too large.
 
 ### 2. Remove pages you do not need
 
-A PDF with a blank page, an outdated cover or an internal appendix may be larger than necessary. Remove pages with [Delete PDF Pages](/pdf/delete-pages) before compressing. Fewer pages usually means a smaller file.
+A PDF with a blank page, an outdated cover or an internal appendix may be larger than necessary. Remove pages with [Delete PDF Pages](/workspace/delete-pages) before compressing. Fewer pages usually means a smaller file.
 
 ### 3. Split the document
 
-If the recipient only needs one section, split it out with [Split PDF](/pdf/split) and send the smaller file. For a document that must arrive in full, send it in two parts with clear filenames.
+If the recipient only needs one section, split it out with [Split PDF](/workspace/split) and send the smaller file. For a document that must arrive in full, send it in two parts with clear filenames.
 
 ## Step by step
 
@@ -97,7 +97,7 @@ It may already be optimized, or it may contain little that can be reduced. Text-
 
 ### Can I compress a password-protected PDF?
 
-Unlock it first with [Unlock PDF](/pdf/unlock), then compress the unlocked copy.
+Unlock it first with [Unlock PDF](/workspace/unlock), then compress the unlocked copy.
 
 ### Is it better to compress or split?
 
@@ -105,6 +105,6 @@ If the recipient needs the whole document, compress. If they only need part of i
 
 ## Measure, compress, verify
 
-The reliable workflow is to check the limit, remove what you do not need, compress with Balanced, and verify the quality. Use [Compress PDF](/pdf/compress) for the size, [Delete PDF Pages](/pdf/delete-pages) for unnecessary pages and [Split PDF](/pdf/split) when the document can travel in parts.
+The reliable workflow is to check the limit, remove what you do not need, compress with Balanced, and verify the quality. Use [Compress PDF](/workspace/compress) for the size, [Delete PDF Pages](/workspace/delete-pages) for unnecessary pages and [Split PDF](/workspace/split) when the document can travel in parts.
 
 _Last reviewed: 28 November 2026._

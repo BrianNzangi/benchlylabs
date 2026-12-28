@@ -1,12 +1,12 @@
-import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
+import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {FilePlus2, RotateCcw, ScanText} from '@/components/icons';
+import {FilePlus2, RotateCcw, ScanText, X} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {OutputFileNameField} from '@/components/tools/pdf/output-file-name-field';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolInlineNotice, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolInlineNotice, ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {UploadedPdfTable} from '@/components/tools/pdf/uploaded-pdf-table';
 import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
@@ -18,11 +18,14 @@ import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {fileStem} from '@/lib/file-name';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
+import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import type {AdConfig, OcrPdfInspection, OcrPdfLimits, OcrPdfResult, Seo, Tool} from '@/types';
 
 type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: OcrPdfLimits; flash?: {ocrPdfInspection?: OcrPdfInspection | null; ocrPdfResult?: OcrPdfResult | null}};
+type OcrPageMode = 'all' | 'selected';
+type OcrProcess = {operation: string; capability: string; language: string; output_name: string; page_mode: OcrPageMode; selected_pages: string; deskew: boolean; rotate_pages: boolean};
 const toolId = 'ocr-pdf';
 
 const statusCopy: Record<OcrPdfInspection['textStatus'], string> = {
@@ -33,12 +36,13 @@ const statusCopy: Record<OcrPdfInspection['textStatus'], string> = {
 
 export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<{operation: string; capability: string; language: string; output_name: string}>({operation: '', capability: '', language: 'eng', output_name: ''});
+    const process = useForm<OcrProcess>({operation: '', capability: '', language: 'eng', output_name: '', page_mode: 'all', selected_pages: '', deskew: false, rotate_pages: false});
     const [inspection, setInspection] = useState<OcrPdfInspection | null>(flash?.ocrPdfInspection ?? null);
     const [result, setResult] = useState<OcrPdfResult | null>(flash?.ocrPdfResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
     const [progressOpen, setProgressOpen] = useState(false);
+    const [noticeDismissed, setNoticeDismissed] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
     const fileInput = useRef<HTMLInputElement>(null);
     const preserveOnInspect = useRef(false);
@@ -61,10 +65,21 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
         preserveOnInspect.current = false;
         preserveLanguage.current = null;
         setInspection(value);
+        setNoticeDismissed(false);
         const language = preserved && preferredLanguage && value.languages.some(item => item.code === preferredLanguage)
             ? preferredLanguage
             : value.languages[0]?.code ?? 'eng';
-        process.setData(data => ({...data, operation: value.operation, capability: value.capability, language, output_name: data.output_name || fileStem(value.filename)}));
+        process.setData(data => ({
+            ...data,
+            operation: value.operation,
+            capability: value.capability,
+            language,
+            output_name: data.output_name || fileStem(value.filename),
+            page_mode: data.page_mode ?? 'all',
+            selected_pages: data.selected_pages ?? '',
+            deskew: data.deskew ?? false,
+            rotate_pages: data.rotate_pages ?? false,
+        }));
     }, [flash?.ocrPdfInspection]);
     useEffect(() => { const value = flash?.ocrPdfResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.ocrPdfResult]);
 
@@ -76,8 +91,9 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
         setResult(null);
         upload.setData('file', null);
         process.reset();
-        process.setData('output_name', '');
+        process.setData({operation: '', capability: '', language: 'eng', output_name: '', page_mode: 'all', selected_pages: '', deskew: false, rotate_pages: false});
         setSourceFormat(null);
+        setNoticeDismissed(false);
         preserveOnInspect.current = false;
         preserveLanguage.current = null;
         if (!file) return;
@@ -106,9 +122,16 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
             onFinish: () => setStage('idle'),
         });
     };
+    const selectedPageNumbers = useMemo(() => inspection && (process.data.page_mode ?? 'all') === 'selected' ? parsePageRange(process.data.selected_pages ?? '', inspection.pageCount) : [], [inspection, process.data.page_mode, process.data.selected_pages]);
     const run = (event: FormEvent) => {
         event.preventDefault();
         setErrors([]);
+        if ((process.data.page_mode ?? 'all') === 'selected' && selectedPageNumbers.length === 0) {
+            return setErrors(['Enter at least one valid page to OCR.']);
+        }
+        if ((process.data.page_mode ?? 'all') === 'selected' && pagesReceivingText === 0) {
+            return setErrors(['Choose at least one page that needs OCR.']);
+        }
         setProgressOpen(true);
         setStage('processing');
         process.post('/pdf/ocr/process', {
@@ -141,13 +164,22 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
         setInspection(null);
         inspect(upload.data.file);
     };
-    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', language: 'eng', output_name: ''}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); preserveOnInspect.current = false; preserveLanguage.current = null; if (fileInput.current) { fileInput.current.value = ''; } };
+    const reset = () => { upload.reset(); upload.setData('file', null); process.reset(); process.setData({operation: '', capability: '', language: 'eng', output_name: '', page_mode: 'all', selected_pages: '', deskew: false, rotate_pages: false}); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); setNoticeDismissed(false); preserveOnInspect.current = false; preserveLanguage.current = null; if (fileInput.current) { fileInput.current.value = ''; } };
     const closeDialog = () => { if (upload.processing || process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'ocr_pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
     const openPicker = () => fileInput.current?.click();
 
     const languageLabel = inspection?.languages.find(language => language.code === process.data.language)?.label ?? process.data.language.toUpperCase();
-    const canSubmit = Boolean(inspection) && !process.processing;
+    const pagesReceivingText = inspection
+        ? ((process.data.page_mode ?? 'all') === 'selected'
+            ? (inspection.pagesNeedingOcrList
+                ? selectedPageNumbers.filter(page => inspection.pagesNeedingOcrList?.includes(page)).length
+                : Math.min(selectedPageNumbers.length, inspection.pagesNeedingOcr))
+            : inspection.pagesNeedingOcr)
+        : 0;
+    const pageSelectionReady = (process.data.page_mode ?? 'all') !== 'selected' || selectedPageNumbers.length > 0;
+    const selectionHasOcrPages = (process.data.page_mode ?? 'all') !== 'selected' || pagesReceivingText > 0;
+    const canSubmit = Boolean(inspection) && !process.processing && pageSelectionReady && selectionHasOcrPages;
     const submitLabel = upload.processing ? 'Uploading PDF…' : process.processing ? 'Running OCR…' : 'Run OCR';
     const submitButton = <button type="submit" form="ocr-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
@@ -206,12 +238,61 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
                 help="Name the searchable PDF that downloads."
                 disabled={process.processing}
             />
-            <ToolSidebarSection title="Document scan" description="Review how much of the document needs OCR.">
-            <ToolInlineNotice icon={<ScanText size={18}/>}>{statusCopy[inspection.textStatus]}</ToolInlineNotice>
-            {inspection.languages.length > 1
-                ? <div className="mt-3"><ToolSelectField label="OCR language" id="ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} disabled={process.processing} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/></div>
-                : <p className="mt-3 text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p>}
-            <div className="mt-3"><ToolSummaryLine>{inspection.pagesNeedingOcr} {inspection.pagesNeedingOcr === 1 ? 'page' : 'pages'} will receive a text layer in {languageLabel}.</ToolSummaryLine></div>
+            <ToolSidebarSection title="Pages to OCR">
+                <ToolOptionCards
+                    label="Pages to OCR"
+                    name="ocr-page-mode"
+                    value={process.data.page_mode ?? 'all'}
+                    onChange={value => process.setData('page_mode', value as OcrPageMode)}
+                    options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]}
+                    columns={2}
+                    disabled={process.processing}
+                    hideLabel
+                />
+                {(process.data.page_mode ?? 'all') === 'selected' && <div className="mt-3">
+                    <label htmlFor="ocr-selected-pages" className="text-sm font-medium">Pages to OCR</label>
+                    <input
+                        id="ocr-selected-pages"
+                        value={process.data.selected_pages ?? ''}
+                        onChange={event => process.setData('selected_pages', event.target.value)}
+                        placeholder={`1-${inspection.pageCount}`}
+                        disabled={process.processing}
+                        className="mt-1.5 w-full rounded-lg border px-3 py-2"
+                    />
+                    <p className="mt-1 text-sm leading-6 text-slate-600">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported.</p>
+                </div>}
+            </ToolSidebarSection>
+            <ToolSidebarSection title="Page cleanup">
+                <div className="grid gap-2.5">
+                    <label htmlFor="ocr-deskew" className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-secondary">
+                        <input
+                            id="ocr-deskew"
+                            type="checkbox"
+                            checked={process.data.deskew ?? false}
+                            onChange={event => process.setData('deskew', event.target.checked)}
+                            disabled={process.processing}
+                            className="mt-0.5 size-4 shrink-0 rounded border-slate-300 accent-brand-secondary"
+                        />
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-brand-heading">Deskew pages</span>
+                            <span className="mt-0.5 block text-xs leading-5 text-slate-500">Straighten tilted scans before OCR.</span>
+                        </span>
+                    </label>
+                    <label htmlFor="ocr-rotate-pages" className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-secondary">
+                        <input
+                            id="ocr-rotate-pages"
+                            type="checkbox"
+                            checked={process.data.rotate_pages ?? false}
+                            onChange={event => process.setData('rotate_pages', event.target.checked)}
+                            disabled={process.processing}
+                            className="mt-0.5 size-4 shrink-0 rounded border-slate-300 accent-brand-secondary"
+                        />
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-brand-heading">Auto-rotate pages</span>
+                            <span className="mt-0.5 block text-xs leading-5 text-slate-500">Detect sideways scans and correct orientation.</span>
+                        </span>
+                    </label>
+                </div>
             </ToolSidebarSection>
         </>}
     </ToolSidebar>;
@@ -235,7 +316,7 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
     />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/ocr" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
+        <FileWorkflowHandoff route="/workspace/ocr" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
         <ToolWorkbench
@@ -277,6 +358,18 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div> : <div className="mx-auto w-full max-w-4xl space-y-4">
+                        {!noticeDismissed && <div className="relative">
+                            <ToolInlineNotice icon={<ScanText size={18}/>} className="pr-12">{statusCopy[inspection.textStatus]}</ToolInlineNotice>
+                            <button
+                                type="button"
+                                onClick={() => setNoticeDismissed(true)}
+                                aria-label="Dismiss OCR scan notice"
+                                title="Dismiss"
+                                className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                            >
+                                <X aria-hidden="true" size={16} strokeWidth={2}/>
+                            </button>
+                        </div>}
                         <UploadedPdfTable
                             file={upload.data.file}
                             format={sourceFormat}
@@ -290,13 +383,28 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Pr
                                     : {label: 'Scanned · OCR', tone: 'amber'}}
                             disabled={process.processing}
                             relatedTools={relatedTools}
-                            allAppsRoute="/pdf"
+                            allAppsRoute="/workspace"
                             footerNote="Adds a searchable text layer"
                             onReplace={openPicker}
                             onRemove={reset}
                         >
                             <button type="submit" disabled={!canSubmit} className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
                         </UploadedPdfTable>
+                        <section aria-label="OCR settings" className="rounded-xl border bg-white p-4 shadow-sm sm:p-5">
+                            <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+                                <div>
+                                    {inspection.languages.length > 1
+                                        ? <ToolSelectField label="OCR language" id="ocr-language" value={process.data.language} onValueChange={value => process.setData('language', value)} disabled={process.processing} options={inspection.languages.map(language => ({value: language.code, label: language.label}))}/>
+                                        : <p className="text-sm leading-6 text-slate-600">OCR language: <strong className="font-semibold text-brand-strong">{languageLabel}</strong></p>}
+                                </div>
+                                <div>
+                                    <ToolSummaryLine tone={(process.data.page_mode ?? 'all') === 'selected' && pagesReceivingText === 0 ? 'amber' : 'brand'}>
+                                        {pagesReceivingText} {pagesReceivingText === 1 ? 'page' : 'pages'} will receive a text layer in {languageLabel}.
+                                    </ToolSummaryLine>
+                                    {(process.data.page_mode ?? 'all') === 'selected' && pagesReceivingText === 0 && <p className="mt-1 text-sm leading-6 text-amber-800">Choose at least one page that needs OCR.</p>}
+                                </div>
+                            </div>
+                        </section>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
                     </div>}
             </PdfPreviewProvider>

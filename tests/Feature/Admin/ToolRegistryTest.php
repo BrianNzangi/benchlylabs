@@ -85,7 +85,7 @@ it('uploads sanitized icons, artwork, and per-tool open graph images', function 
     $artworkUrl = Storage::disk('tool_assets')->url((string) $asset->artwork_path);
     $ogImageUrl = Storage::disk('open_graph')->url((string) $openGraph->image_path);
 
-    $this->get('/pdf/merge')->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/merge')->assertInertia(fn (Assert $page) => $page
         ->where('tool.iconUrl', $iconUrl)
         ->where('tool.iconBackground', '#18181B')
         ->where('tool.artworkUrl', $artworkUrl)
@@ -95,7 +95,7 @@ it('uploads sanitized icons, artwork, and per-tool open graph images', function 
         ->where('seo.openGraph.image', $ogImageUrl)
         ->where('seo.openGraph.imageAlt', 'Merge PDF social card'));
 
-    $this->get('/pdf')->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace')->assertInertia(fn (Assert $page) => $page
         ->where('groups', function ($groups) use ($iconUrl, $artworkUrl): bool {
             $tool = collect($groups)->flatMap(fn (array $group) => $group['tools'])->firstWhere('id', 'merge-pdf');
 
@@ -136,7 +136,7 @@ it('replaces and removes stored assets without leaving the old objects behind', 
     Storage::disk('tool_assets')->assertMissing((string) $second->icon_path);
     expect($removed->icon_path)->toBeNull();
 
-    $this->get('/pdf/merge')->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/merge')->assertInertia(fn (Assert $page) => $page
         ->where('tool.iconUrl', null)
         ->where('tool.artworkUrl', '/images/apps/merge-pdf.svg'));
 });

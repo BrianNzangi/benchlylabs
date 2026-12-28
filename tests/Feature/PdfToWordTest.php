@@ -35,7 +35,7 @@ function wordOperation(string $fixture, int $pages, string $documentType): array
 }
 
 it('renders the operational PDF to Word page', function () {
-    $this->get('/pdf/to-word')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/to-word')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/to-word')
         ->where('tool.name', 'Convert to Word')
         ->where('limits.maxFiles', 5)
@@ -53,7 +53,7 @@ it('classifies native scanned and mixed PDFs during inspection', function (strin
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, $pages));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', ['files' => [wordUpload($fixture)]])->assertSessionHasNoErrors();
+    $this->from('/workspace/to-word')->post('/pdf/to-word/inspect', ['files' => [wordUpload($fixture)]])->assertSessionHasNoErrors();
 
     expect(session('pdfToWordInspection.files.0.documentType'))->toBe($type)
         ->and(session('pdfToWordInspection.files.0.ocrRequired'))->toBe($type !== 'native')
@@ -71,13 +71,13 @@ it('inspects multiple PDFs together and enforces the free batch limit', function
     $processor->shouldReceive('inspect')->times(8)->andReturn(new PdfInspection(true, false, 2));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+    $this->from('/workspace/to-word')->post('/pdf/to-word/inspect', [
         'files' => [wordUpload('pdf-to-word-native.pdf'), wordUpload('pdf-to-word-native.pdf')],
     ])->assertSessionHasNoErrors();
     expect(session('pdfToWordInspection.files'))->toHaveCount(2)
         ->and(session('pdfToWordInspection.pageCount'))->toBe(4);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+    $this->from('/workspace/to-word')->post('/pdf/to-word/inspect', [
         'files' => array_fill(0, 6, wordUpload('pdf-to-word-native.pdf')),
     ])->assertSessionHasErrors('files');
 });
@@ -89,12 +89,12 @@ it('caps OCR pages and file sizes for free conversions', function () {
     $processor->shouldReceive('inspect')->twice()->andReturn(new PdfInspection(true, false, 2));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+    $this->from('/workspace/to-word')->post('/pdf/to-word/inspect', [
         'files' => [wordUpload('ocr-image-only.pdf')],
     ])->assertSessionHasErrors(['files' => 'Scanned pages with OCR are limited to 1 page per conversion.']);
 
     $oversized = UploadedFile::fake()->createWithContent('huge.pdf', file_get_contents(base_path('tests/Fixtures/pdf-to-word-native.pdf')).str_repeat(' ', 2 * 1024 * 1024));
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', [
+    $this->from('/workspace/to-word')->post('/pdf/to-word/inspect', [
         'files' => [$oversized],
     ])->assertSessionHasErrors('files.0');
 });
@@ -105,13 +105,13 @@ it('rejects encrypted PDFs with the unlock guidance', function () {
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, true, null));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/inspect', ['files' => [wordUpload('pdf-to-word-native.pdf')]])
-        ->assertRedirect('/pdf/to-word')
+    $this->from('/workspace/to-word')->post('/pdf/to-word/inspect', ['files' => [wordUpload('pdf-to-word-native.pdf')]])
+        ->assertRedirect('/workspace/to-word')
         ->assertSessionHasErrors(['files' => 'This PDF is password protected. Unlock it before converting it to Word.']);
 });
 
 it('rejects arbitrary converter and OCR controls', function () {
-    $this->from('/pdf/to-word')->post('/pdf/to-word/process', [
+    $this->from('/workspace/to-word')->post('/pdf/to-word/process', [
         'operation' => '11111111-1111-4111-8111-111111111111',
         'capability' => str_repeat('a', 64),
         'language' => 'fra',
@@ -119,7 +119,7 @@ it('rejects arbitrary converter and OCR controls', function () {
         'xml' => '<w:document/>',
     ])->assertSessionHasErrors(['language']);
 
-    $this->from('/pdf/to-word')->post('/pdf/to-word/process', [
+    $this->from('/workspace/to-word')->post('/pdf/to-word/process', [
         'operation' => '11111111-1111-4111-8111-111111111111',
         'capability' => str_repeat('a', 64),
         'output_format' => 'pdf',

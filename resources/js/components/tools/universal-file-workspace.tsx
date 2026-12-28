@@ -224,7 +224,7 @@ export function UniversalFileWorkspace({manifest}: {manifest: FileActionManifest
             ? <div className="space-y-3">
                 <FileDropZone className="border-brand-secondary" media={<img src="/images/upload-file.png" alt="" width={428} height={233} className="h-20 w-auto sm:h-24"/>} onFiles={choose} accept=".pdf,.jpg,.jpeg,.docx" title="" actionLabel="Upload your file" actionIcon={<Upload aria-hidden="true" size={17}/>} hint="drop or paste a file here" showOr={false} aria-label="Upload a PDF, JPG, or Word file"/>
                 {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-500">{error}</p>}
-                <p className="text-center text-sm text-slate-600">Looking for something specific? <Link href="/pdf" className="font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Browse all tools</Link></p>
+                <p className="text-center text-sm text-slate-600">Looking for something specific? <Link href="/workspace" className="font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">Browse all tools</Link></p>
             </div>
             : <div className="mx-auto max-w-4xl space-y-4">
                 <FileSummary file={file} recommendation={recommendation} checking={checking} onChoose={choose} onRemove={reset}/>

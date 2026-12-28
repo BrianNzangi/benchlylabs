@@ -23,7 +23,7 @@ type Props = {
     onRemove: () => void;
 };
 
-export function UploadedDocumentTable({file, format, filename, fileSize, pageCount, disabled = false, uploading = false, relatedTools = [], allAppsRoute = '/pdf', onReplace, onRemove}: Props) {
+export function UploadedDocumentTable({file, format, filename, fileSize, pageCount, disabled = false, uploading = false, relatedTools = [], allAppsRoute = '/workspace', onReplace, onRemove}: Props) {
     const [query, setQuery] = useState('');
     const [sort, setSort] = useState<'added' | 'name'>('added');
     const [fileType, setFileType] = useState<'all' | 'pdf'>('all');

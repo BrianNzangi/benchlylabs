@@ -270,7 +270,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: 
     />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/to-jpg" acceptedFormats={['pdf']} acceptedTargets={['jpg']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
+        <FileWorkflowHandoff route="/workspace/to-jpg" acceptedFormats={['pdf']} acceptedTargets={['jpg']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
         <ToolWorkbench
@@ -321,7 +321,7 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: 
                             status={{label: 'Ready', tone: 'emerald'}}
                             disabled={process.processing}
                             relatedTools={relatedTools}
-                            allAppsRoute="/pdf"
+                            allAppsRoute="/workspace"
                             footerNote="Each selected page becomes a JPG"
                             onReplace={openPicker}
                             onRemove={reset}

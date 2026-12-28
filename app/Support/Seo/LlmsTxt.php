@@ -68,8 +68,7 @@ final class LlmsTxt
     {
         $links = [
             '- [Home]('.url('/').'): The full PDF toolkit and file router.',
-            '- [All PDF tools]('.url('/pdf').'): Every tool grouped by what it does.',
-            '- [Document generators]('.url('/documents').'): Invoice, receipt and quotation generators.',
+            '- [All Benchly Labs apps]('.url('/workspace').'): Every PDF and document tool grouped by task.',
             '- [Blog]('.url('/blog').'): Guides and explanations for common PDF tasks.',
             '- [Contact]('.url('/contact').'): Ask a question or report a problem.',
         ];

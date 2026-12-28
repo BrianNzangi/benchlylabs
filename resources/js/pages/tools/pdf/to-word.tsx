@@ -472,7 +472,7 @@ export default function PdfToWord({tool, relatedTools, seo, ads, limits, flash}:
     />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/to-word" acceptedFormats={['pdf']} acceptedTargets={['docx', 'doc']} toolId={toolId} onClaim={file => choose([file])}/>
+        <FileWorkflowHandoff route="/workspace/to-word" acceptedFormats={['pdf']} acceptedTargets={['docx', 'doc']} toolId={toolId} onClaim={file => choose([file])}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const incoming = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length > 0 || inspection) { addFiles(incoming); } else { choose(incoming); } }}/>
 
         <ToolWorkbench

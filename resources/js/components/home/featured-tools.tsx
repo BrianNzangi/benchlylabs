@@ -72,7 +72,7 @@ export function FeaturedTools({groups, ads}: {groups: ToolGroup[]; ads: AdConfig
             </>}
 
             <div className="mt-6 text-center sm:mt-8">
-                <Link href="/pdf" aria-label="Browse all PDF tools" className="inline-flex items-center justify-center rounded-lg border border-brand-secondary bg-brand-secondary px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">All tools</Link>
+                <Link href="/workspace" aria-label="Browse all Benchly Labs tools" className="inline-flex items-center justify-center rounded-lg border border-brand-secondary bg-brand-secondary px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">All tools</Link>
             </div>
         </SiteContainer>
     </section>;

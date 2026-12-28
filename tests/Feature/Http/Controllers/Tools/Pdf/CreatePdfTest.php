@@ -67,11 +67,11 @@ function createPdfPng(int $width = 20, int $height = 20): string
 }
 
 it('renders the create PDF editor with configured limits and discovery data', function () {
-    $this->get('/pdf/create')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/create')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/create')
         ->where('tool.id', 'create-pdf')
         ->where('tool.name', 'Create PDF')
-        ->where('tool.route', '/pdf/create')
+        ->where('tool.route', '/workspace/create')
         ->where('seo.title', 'Create PDF Online | Free PDF Maker | Benchly Labs')
         ->where('limits.maxPages', 20)
         ->where('limits.maxElementsPerPage', 100)
@@ -158,11 +158,11 @@ it('generates a PDF and exposes a private download with a sanitized filename', f
     Storage::fake('tools');
     fakePdfComposer();
 
-    $response = $this->from('/pdf/create')->post('/pdf/create', [
+    $response = $this->from('/workspace/create')->post('/pdf/create', [
         'document' => json_encode(createPdfFeaturePayload(['name' => '../../My Report: Final.pdf'])),
     ]);
 
-    $response->assertRedirect('/pdf/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
+    $response->assertRedirect('/workspace/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
     $result = session('createPdfResult');
 
     expect($result)->toMatchArray([
@@ -192,8 +192,8 @@ it('generates a PDF with an embedded Google font and extended Latin text', funct
         ])]]],
     ]);
 
-    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode($payload)])
-        ->assertRedirect('/pdf/create')
+    $this->from('/workspace/create')->post('/pdf/create', ['document' => json_encode($payload)])
+        ->assertRedirect('/workspace/create')
         ->assertSessionHasNoErrors()
         ->assertSessionHas('createPdfResult');
 
@@ -207,17 +207,17 @@ it('stores and validates uploaded images and allows shared image references acro
     $image = ['type' => 'image', 'x' => 72, 'y' => 200, 'width' => 200, 'height' => 120, 'opacity' => 1, 'image' => 0];
     $payload = createPdfFeaturePayload(['pages' => [['elements' => [$image]], ['elements' => [$image]]]]);
 
-    $this->from('/pdf/create')->post('/pdf/create', [
+    $this->from('/workspace/create')->post('/pdf/create', [
         'document' => json_encode($payload),
         'images' => [UploadedFile::fake()->createWithContent('photo.png', createPdfPng())],
-    ])->assertRedirect('/pdf/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
+    ])->assertRedirect('/workspace/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
 
     expect(collect(Storage::disk('tools')->allFiles())->contains(fn (string $path): bool => str_ends_with($path, 'asset-001.png')))->toBeTrue();
 });
 
 it('rejects invalid documents before generation', function (string $document, string $expected) {
-    $this->from('/pdf/create')->post('/pdf/create', ['document' => $document])
-        ->assertRedirect('/pdf/create')
+    $this->from('/workspace/create')->post('/pdf/create', ['document' => $document])
+        ->assertRedirect('/workspace/create')
         ->assertSessionHasErrors(['document' => $expected]);
 })->with([
     'invalid json' => ['{not json', 'The document payload is invalid.'],
@@ -232,10 +232,10 @@ it('rejects invalid documents before generation', function (string $document, st
 it('rejects unsupported image uploads', function (UploadedFile $file) {
     Storage::fake('tools');
 
-    $this->from('/pdf/create')->post('/pdf/create', [
+    $this->from('/workspace/create')->post('/pdf/create', [
         'document' => json_encode(createPdfFeaturePayload()),
         'images' => [$file],
-    ])->assertRedirect('/pdf/create')->assertSessionHasErrors();
+    ])->assertRedirect('/workspace/create')->assertSessionHasErrors();
 })->with([
     'fake png' => fn () => UploadedFile::fake()->createWithContent('fake.png', 'not an image'),
     'svg' => fn () => UploadedFile::fake()->createWithContent('vector.png', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'),
@@ -247,24 +247,24 @@ it('enforces uploaded image dimensions and payload bounds', function () {
     fakePdfComposer();
 
     config(['pdf.create.max_image_width' => 10]);
-    $this->from('/pdf/create')->post('/pdf/create', [
+    $this->from('/workspace/create')->post('/pdf/create', [
         'document' => json_encode(createPdfFeaturePayload(['pages' => [['elements' => [[
             'type' => 'image', 'x' => 10, 'y' => 10, 'width' => 50, 'height' => 50, 'opacity' => 1, 'image' => 0,
         ]]]]])),
         'images' => [UploadedFile::fake()->createWithContent('large.jpg', file_get_contents(base_path('tests/Fixtures/jpg-to-pdf-one.jpg')))],
-    ])->assertRedirect('/pdf/create')->assertSessionHasErrors(['document' => 'One or more images are too large to process safely.']);
+    ])->assertRedirect('/workspace/create')->assertSessionHasErrors(['document' => 'One or more images are too large to process safely.']);
 
     config(['pdf.create.max_payload_bytes' => 10]);
-    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode(createPdfFeaturePayload())])
-        ->assertRedirect('/pdf/create')->assertSessionHasErrors(['document']);
+    $this->from('/workspace/create')->post('/pdf/create', ['document' => json_encode(createPdfFeaturePayload())])
+        ->assertRedirect('/workspace/create')->assertSessionHasErrors(['document']);
 });
 
 it('cleans up the operation when generation fails', function () {
     Storage::fake('tools');
     fakePdfComposer(1, new PdfProcessingException("We couldn't create this PDF."));
 
-    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode(createPdfFeaturePayload())])
-        ->assertRedirect('/pdf/create')
+    $this->from('/workspace/create')->post('/pdf/create', ['document' => json_encode(createPdfFeaturePayload())])
+        ->assertRedirect('/workspace/create')
         ->assertSessionHasErrors(['document' => "We couldn't create this PDF."]);
 
     expect(Storage::disk('tools')->allDirectories())->toBeEmpty()
@@ -274,6 +274,6 @@ it('cleans up the operation when generation fails', function () {
 it('rate limits document creation requests', function () {
     config(['tools.rate_limits.pdf_document_creates_per_minute' => 1]);
 
-    $this->from('/pdf/create')->post('/pdf/create', ['document' => '{bad']);
-    $this->from('/pdf/create')->post('/pdf/create', ['document' => '{bad'])->assertStatus(429);
+    $this->from('/workspace/create')->post('/pdf/create', ['document' => '{bad']);
+    $this->from('/workspace/create')->post('/pdf/create', ['document' => '{bad'])->assertStatus(429);
 });

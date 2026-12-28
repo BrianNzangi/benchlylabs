@@ -15,15 +15,15 @@ final class ToolRegistry
         $assets = app(ToolAssetManager::class)->allResolved();
 
         $this->tools = collect([
-            new Tool('merge-pdf', 'Merge PDF', 'merge', ToolCategory::Pdf, 'Combine multiple PDF documents into one PDF.', 'Combine PDFs into one document.', 'Files', true, true, 'Merge PDF Online | Benchly Labs', 'Merge multiple PDF files into one document quickly and securely.', ['combine', 'join'], functionGroup: ToolFunction::Organize),
-            new Tool('split-pdf', 'Split PDF', 'split', ToolCategory::Pdf, 'Split or extract pages from a PDF.', 'Separate or extract PDF pages.', 'Scissors', true, true, keywords: ['separate', 'pages'], functionGroup: ToolFunction::Organize),
+            new Tool('merge-pdf', 'Merge PDF', 'merge', ToolCategory::Pdf, 'Combine multiple PDF documents into one PDF.', 'Combine PDFs into one document.', 'Files', true, true, 'Merge PDF Online | Benchly Labs', 'Merge multiple PDF files into one document quickly and securely.', ['combine', 'join'], functionGroup: ToolFunction::Edit),
+            new Tool('split-pdf', 'Split PDF', 'split', ToolCategory::Pdf, 'Split or extract pages from a PDF.', 'Separate or extract PDF pages.', 'Scissors', true, true, keywords: ['separate', 'pages'], functionGroup: ToolFunction::Edit),
             new Tool('compress-pdf', 'Compress PDF', 'compress', ToolCategory::Pdf, 'Reduce PDF file size.', 'Make a PDF smaller.', 'Minimize2', true, true, 'Compress PDF Online | Benchly Labs', 'Reduce PDF file size online with balanced, strong, or maximum compression.', ['reduce', 'size'], functionGroup: ToolFunction::Optimize),
-            new Tool('ocr-pdf', 'OCR PDF', 'ocr', ToolCategory::Pdf, 'Make scanned PDFs searchable and selectable.', 'Add a searchable text layer to scans.', 'ScanText', true, true, 'OCR PDF Online | Benchly Labs', 'Make scanned PDF text searchable, selectable and copyable online.', ['scan', 'searchable', 'text'], functionGroup: ToolFunction::Intelligence),
+            new Tool('ocr-pdf', 'OCR PDF', 'ocr', ToolCategory::Pdf, 'Make scanned PDFs searchable and selectable.', 'Add a searchable text layer to scans.', 'ScanText', true, true, 'OCR PDF Online | Benchly Labs', 'Make scanned PDF text searchable, selectable and copyable online.', ['scan', 'searchable', 'text'], functionGroup: ToolFunction::Extract),
             new Tool('pdf-to-jpg', 'PDF to JPG', 'to-jpg', ToolCategory::Pdf, 'Convert PDF pages into JPG images.', 'Turn PDF pages into JPG images.', 'Images', true, true, keywords: ['convert', 'image', 'jpeg'], functionGroup: ToolFunction::Convert),
             new Tool('jpg-to-pdf', 'JPG to PDF', 'from-jpg', ToolCategory::Pdf, 'Convert one or more JPG images into a PDF.', 'Turn JPG images into a PDF.', 'FileImage', true, true, keywords: ['convert', 'image', 'jpeg'], functionGroup: ToolFunction::Convert),
             new Tool('rotate-pdf', 'Rotate PDF', 'rotate', ToolCategory::Pdf, 'Rotate pages inside a PDF.', 'Turn PDF pages the right way.', 'RotateCw', true, true, keywords: ['turn', 'pages'], functionGroup: ToolFunction::Edit),
-            new Tool('extract-pdf-pages', 'Extract PDF Pages', 'extract-pages', ToolCategory::Pdf, 'Extract selected pages into another PDF.', 'Save selected pages as a new PDF.', 'FileOutput', true, true, keywords: ['pages', 'select'], functionGroup: ToolFunction::Organize),
-            new Tool('delete-pdf-pages', 'Delete PDF Pages', 'delete-pages', ToolCategory::Pdf, 'Remove selected pages from a PDF.', 'Remove pages you do not need.', 'FileX2', true, true, keywords: ['remove', 'pages'], functionGroup: ToolFunction::Organize),
+            new Tool('extract-pdf-pages', 'Extract PDF Pages', 'extract-pages', ToolCategory::Pdf, 'Extract selected pages into another PDF.', 'Save selected pages as a new PDF.', 'FileOutput', true, true, keywords: ['pages', 'select'], functionGroup: ToolFunction::Extract),
+            new Tool('delete-pdf-pages', 'Delete PDF Pages', 'delete-pages', ToolCategory::Pdf, 'Remove selected pages from a PDF.', 'Remove pages you do not need.', 'FileX2', true, true, keywords: ['remove', 'pages'], functionGroup: ToolFunction::Edit),
             new Tool('protect-pdf', 'Protect PDF', 'protect', ToolCategory::Pdf, 'Password-protect a PDF.', 'Add password protection to a PDF.', 'ShieldCheck', true, true, keywords: ['password', 'encrypt'], functionGroup: ToolFunction::Security),
             new Tool('unlock-pdf', 'Unlock PDF', 'unlock', ToolCategory::Pdf, 'Remove password protection when you possess the correct password.', 'Remove a PDF password you know.', 'LockOpen', true, true, keywords: ['password', 'decrypt'], functionGroup: ToolFunction::Security),
             new Tool('pdf-to-word', 'Convert to Word', 'to-word', ToolCategory::Pdf, 'Convert PDFs into editable Word documents.', 'Turn a PDF into an editable DOCX.', 'FileType2', true, true, 'PDF to Word Online | Benchly Labs', 'Convert native, scanned and mixed PDFs into editable Word documents online.', ['convert', 'docx', 'word', 'editable'], functionGroup: ToolFunction::Convert),
@@ -110,6 +110,19 @@ final class ToolRegistry
         $tool = $this->findBySlug($category, $slug);
 
         return $tool?->enabled ? $tool : null;
+    }
+
+    public function findPublicBySlugAcrossCategories(string $slug): ?Tool
+    {
+        foreach (ToolCategory::cases() as $category) {
+            $tool = $this->findPublicBySlug($category, $slug);
+
+            if ($tool !== null) {
+                return $tool;
+            }
+        }
+
+        return null;
     }
 
     public function related(Tool $tool, int $limit = 3): Collection

@@ -51,10 +51,10 @@ If the answer is "the document is finished, has several pages and must look the 
 
 Conversion is normal, but each direction has limits:
 
-- **Word to PDF** preserves the layout you see when the file is exported. Use [Word to PDF](/pdf/from-word) and check fonts, tables and page breaks. Read [Word to PDF without breaking layout](/blog/word-to-pdf-without-breaking-layout) before sending an important document.
-- **PDF to Word** works best on PDFs with real text. Scans need OCR first. Use [PDF to Word](/pdf/to-word) and review the converted document; complex tables and multi-column layouts may need manual repair.
-- **PDF to JPG** turns each page into an image. Use [PDF to JPG](/pdf/to-jpg) when you need a preview, a thumbnail or an image for a slide.
-- **JPG to PDF** combines images into a document. Use [JPG to PDF](/pdf/from-jpg) for scans, receipts or photos that should be pages in one file.
+- **Word to PDF** preserves the layout you see when the file is exported. Use [Word to PDF](/workspace/from-word) and check fonts, tables and page breaks. Read [Word to PDF without breaking layout](/blog/word-to-pdf-without-breaking-layout) before sending an important document.
+- **PDF to Word** works best on PDFs with real text. Scans need OCR first. Use [PDF to Word](/workspace/to-word) and review the converted document; complex tables and multi-column layouts may need manual repair.
+- **PDF to JPG** turns each page into an image. Use [PDF to JPG](/workspace/to-jpg) when you need a preview, a thumbnail or an image for a slide.
+- **JPG to PDF** combines images into a document. Use [JPG to PDF](/workspace/from-jpg) for scans, receipts or photos that should be pages in one file.
 
 For a full comparison, read [PDF to JPG vs. JPG to PDF](/blog/pdf-to-jpg-vs-jpg-to-pdf).
 
@@ -70,7 +70,7 @@ For a full comparison, read [PDF to JPG vs. JPG to PDF](/blog/pdf-to-jpg-vs-jpg-
 
 ### Can I turn a PDF back into Word?
 
-Yes, with [PDF to Word](/pdf/to-word). The result is best when the PDF contains real text. Scanned pages need OCR before conversion.
+Yes, with [PDF to Word](/workspace/to-word). The result is best when the PDF contains real text. Scanned pages need OCR before conversion.
 
 ### Is a PDF always smaller than a Word file?
 
@@ -78,7 +78,7 @@ No. A PDF with high-resolution images can be much larger. A text-only PDF is oft
 
 ### Can I put several JPGs into one PDF?
 
-Yes. Use [JPG to PDF](/pdf/from-jpg), arrange the images in the order you want, and export one document. Check the page orientation before sharing.
+Yes. Use [JPG to PDF](/workspace/from-jpg), arrange the images in the order you want, and export one document. Check the page orientation before sharing.
 
 ### Is JPG better than PNG for documents?
 
@@ -90,6 +90,6 @@ Send a PDF. It fixes the page size and layout, which is what a printer needs. If
 
 ## Keep the source, deliver the PDF
 
-The practical rule is simple: keep an editable source and deliver a PDF. When you need the final file, convert with [Word to PDF](/pdf/from-word) or build it with [Create PDF](/pdf/create). When you need to go the other way, use [PDF to Word](/pdf/to-word). For the format itself, read [What is a PDF?](/blog/what-is-a-pdf).
+The practical rule is simple: keep an editable source and deliver a PDF. When you need the final file, convert with [Word to PDF](/workspace/from-word) or build it with [Create PDF](/workspace/create). When you need to go the other way, use [PDF to Word](/workspace/to-word). For the format itself, read [What is a PDF?](/blog/what-is-a-pdf).
 
 _Last reviewed: 28 November 2026._

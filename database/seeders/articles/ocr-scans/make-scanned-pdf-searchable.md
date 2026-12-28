@@ -12,7 +12,7 @@ You can also search for a word you can see on the page. If the search finds noth
 
 OCR is only as good as the image. Before uploading:
 
-- **Check orientation.** A sideways page should be rotated first. You can rotate the PDF with [Rotate PDF](/pdf/rotate) before OCR.
+- **Check orientation.** A sideways page should be rotated first. You can rotate the PDF with [Rotate PDF](/workspace/rotate) before OCR.
 - **Check resolution.** Text should be readable at 100% zoom. A low-resolution scan may not have enough detail.
 - **Check contrast.** Grey text on a grey background is harder to recognise than dark text on white paper.
 - **Crop distractions.** Desk edges, fingers and shadows can confuse the layout detection.
@@ -22,7 +22,7 @@ For a detailed checklist, read [How to improve scan quality before OCR](/blog/im
 
 ## Run OCR
 
-1. Open [OCR PDF](/pdf/ocr).
+1. Open [OCR PDF](/workspace/ocr).
 2. Upload the scanned PDF.
 3. Review the inspection result. It shows the page count and how many pages need OCR.
 4. Choose the language if the tool offers more than one.
@@ -60,7 +60,7 @@ A quick review method: search for a distinctive number on each page and compare 
 - The number of pages.
 - The original scan quality.
 
-OCR does not turn the scan into an editable document. If you need to rewrite the text, convert the searchable PDF with [PDF to Word](/pdf/to-word). Read [OCR vs. PDF to Word](/blog/ocr-vs-pdf-to-word).
+OCR does not turn the scan into an editable document. If you need to rewrite the text, convert the searchable PDF with [PDF to Word](/workspace/to-word). Read [OCR vs. PDF to Word](/blog/ocr-vs-pdf-to-word).
 
 ## When OCR is not the answer
 
@@ -91,7 +91,7 @@ Yes. The tool inspects the document and can run OCR on the pages that need it. M
 
 ### Does OCR work on JPGs?
 
-The OCR tool accepts PDFs. If your scan is a JPG, convert it to PDF first with [JPG to PDF](/pdf/from-jpg), then run OCR.
+The OCR tool accepts PDFs. If your scan is a JPG, convert it to PDF first with [JPG to PDF](/workspace/from-jpg), then run OCR.
 
 ### How accurate is OCR?
 
@@ -103,6 +103,6 @@ Yes. That is the main benefit. Search for a word you can see on the page to conf
 
 ## Searchable, then reviewed
 
-The workflow is: check for an existing text layer, prepare the scan, run OCR, and review the result. Use [OCR PDF](/pdf/ocr) for the text layer, [Rotate PDF](/pdf/rotate) for orientation and [PDF to Word](/pdf/to-word) if you need to edit. For the underlying concept, read [What is OCR?](/blog/what-is-ocr).
+The workflow is: check for an existing text layer, prepare the scan, run OCR, and review the result. Use [OCR PDF](/workspace/ocr) for the text layer, [Rotate PDF](/workspace/rotate) for orientation and [PDF to Word](/workspace/to-word) if you need to edit. For the underlying concept, read [What is OCR?](/blog/what-is-ocr).
 
 _Last reviewed: 28 November 2026._

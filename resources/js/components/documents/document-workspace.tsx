@@ -7,13 +7,16 @@ import {MoneyInput, RateInput} from '@/components/documents/number-inputs';
 import {SectionCard, SimpleSelect, TextField, PartyFields} from '@/components/documents/fields';
 import {TemplatePicker} from '@/components/documents/template-picker';
 import {TotalsSummary} from '@/components/documents/totals-summary';
-import {Breadcrumbs} from '@/components/navigation/breadcrumbs';
 import {SeoHead} from '@/components/seo-head';
+import {ToolSidebar, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolWorkbench} from '@/components/tools/tool-workbench';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {Button} from '@/components/ui/button';
 import {Field} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
-import {Download, CheckCircle2, LockKeyhole, Plus, Trash2} from '@/components/icons';
+import {Download, CheckCircle2, LockKeyhole, Plus, RotateCcw, Trash2} from '@/components/icons';
 import {AppLayout} from '@/layouts/app-layout';
 import {calculate} from '@/lib/documents/calculator';
 import {CURRENCY_CODES, currencyInfo} from '@/lib/documents/currency';
@@ -81,7 +84,14 @@ export function DocumentWorkspace({type, tool, seo, ads, limits, templates, curr
     const [notice, setNotice] = useState<string | null>(null);
 
     const flash = usePage<{flash: {documentResult?: DocumentRenderResult}}>().props.flash;
-    const result = flash.documentResult;
+    const flashResult = flash?.documentResult ?? null;
+    const [result, setResult] = useState<DocumentRenderResult | null>(flashResult);
+
+    useEffect(() => {
+        if (flashResult) {
+            setResult(flashResult);
+        }
+    }, [flashResult]);
 
     useEffect(() => {
         if (logo === null) {
@@ -185,7 +195,13 @@ export function DocumentWorkspace({type, tool, seo, ads, limits, templates, curr
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
             onError: next => setErrors(next as Record<string, string>),
-            onSuccess: () => {
+            onSuccess: page => {
+                const nextResult = (page.props.flash as {documentResult?: DocumentRenderResult})?.documentResult;
+
+                if (nextResult) {
+                    setResult(nextResult);
+                }
+
                 setNotice('Your PDF is ready to download.');
                 window.setTimeout(() => setNotice(null), 6000);
             },
@@ -196,6 +212,14 @@ export function DocumentWorkspace({type, tool, seo, ads, limits, templates, curr
         if (result) {
             window.open(result.downloadUrl, '_blank', 'noopener');
         }
+    };
+
+    const reset = () => {
+        setDocument(initialDocument(type, defaults, templates));
+        setLogo(null);
+        setErrors({});
+        setNotice(null);
+        setResult(null);
     };
 
     const onLogoSelected = (file: File | null) => {
@@ -227,23 +251,66 @@ export function DocumentWorkspace({type, tool, seo, ads, limits, templates, curr
         onChange: (lines: string[]) => setDocument(current => updateParty(current, party, {addressLines: lines})),
     });
 
-    return <AppLayout>
+    const formId = `document-${type}-form`;
+    const typeLabel = `${type.charAt(0).toUpperCase()}${type.slice(1)}`;
+    const submitLabel = processing ? 'Generating PDF...' : 'Download PDF';
+    const submitButton = <button type="submit" form={formId} disabled={processing} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
+    const sidebar = <ToolSidebar
+        title={tool.name}
+        description={tool.description}
+        icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
+        settingsDisabled={processing}
+        actions={<>
+            <ToolSidebarPrimaryButton type="submit" disabled={processing}>{submitLabel}</ToolSidebarPrimaryButton>
+            <div className="grid grid-cols-2 gap-2">
+                <ToolSidebarSecondaryButton type="button" onClick={print} disabled={!result || processing}>Print</ToolSidebarSecondaryButton>
+                <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+            </div>
+        </>}
+    >
+        <ToolSidebarSection title="Document summary">
+            <div className="space-y-2 text-sm leading-6 text-slate-600">
+                <p><strong className="font-semibold text-brand-strong">{typeLabel} {document.meta.number.trim() || 'draft'}</strong></p>
+                <p>{template?.name ?? 'Standard'} · {document.paperSize === 'a4' ? 'A4' : 'US Letter'} · {document.currency}</p>
+                {totals && <ToolSummaryLine>Total {formatMoney(totals.grandTotalMinor, totals.currency)}</ToolSummaryLine>}
+            </div>
+        </ToolSidebarSection>
+        <ToolSidebarSection title="Privacy">
+            <p className="flex gap-2 text-sm leading-6 text-slate-600"><LockKeyhole aria-hidden="true" size={16} className="mt-1 shrink-0"/><span>Your content stays in this browser until you export. No account required.</span></p>
+        </ToolSidebarSection>
+    </ToolSidebar>;
+    const workspaceHeader = <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
+        hasTask
+        summary={`${typeLabel} ${document.meta.number.trim() || 'draft'} · ${template?.name ?? 'Standard'} · ${document.paperSize === 'a4' ? 'A4' : 'US Letter'}`}
+        busy={processing}
+        busyLabel={submitLabel}
+        onNewTask={reset}
+        newTaskDisabled={processing}
+        primaryAction={submitButton}
+    />;
+
+    return <AppLayout showHeader={false} showFooter={false}>
         <SeoHead seo={seo}/>
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-            <Breadcrumbs items={[{label: 'Home', href: '/'}, {label: 'Documents', href: '/documents'}, {label: tool.name}]}/>
-
-            <header className="mt-4 max-w-3xl">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{tool.name}</h1>
-                <p className="mt-2 text-base leading-7 text-slate-600 sm:text-lg">{tool.description}</p>
-                <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-lg bg-brand-soft px-3 py-2 text-sm text-slate-600">
-                    <LockKeyhole size={16}/> Your content stays in this browser until you export. No account required.
-                    <a href="#document-preview" className="font-semibold text-brand-strong underline-offset-2 hover:underline">Preview</a>
-                </p>
-            </header>
-
-            <AdSlot placement="tool-top" config={ads}/>
-
-            {notice && <p role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{notice}</p>}
+        <ToolWorkbench
+            title={tool.name}
+            description={tool.description}
+            ads={ads}
+            app={tool}
+            sidebar={sidebar}
+            workspaceHeader={workspaceHeader}
+            feedbackToolId={tool.id}
+            formId={formId}
+            onSubmit={event => { event.preventDefault(); submit(); }}
+            privacyTtlMinutes={limits.ttlMinutes}
+        >
+            <div className="w-full">
+            {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{notice}</p>}
 
             {result && <section aria-label="Download result" className="mt-4 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
@@ -646,7 +713,7 @@ export function DocumentWorkspace({type, tool, seo, ads, limits, templates, curr
                     </SectionCard>
                 </div>
 
-                <aside className="grid gap-3 lg:sticky lg:top-4 lg:self-start">
+                <aside className="grid gap-3 lg:sticky lg:top-24 lg:self-start">
                     <div className="rounded-xl border bg-white p-4 shadow-xs">
                         <div className="flex items-center justify-between gap-3">
                             <p className="text-sm font-semibold text-brand-strong">Live preview</p>
@@ -666,17 +733,12 @@ export function DocumentWorkspace({type, tool, seo, ads, limits, templates, curr
                         <div className="mt-3">
                             <TotalsSummary totals={totals} type={type}/>
                         </div>
-                        <div className="mt-3 grid gap-2">
-                            <Button onClick={submit} disabled={processing}>
-                                {processing ? 'Generating PDF…' : 'Download PDF'}
-                            </Button>
-                            <Button variant="outline" onClick={print} disabled={!result}>Print</Button>
-                        </div>
                     </div>
                     <AdSlot placement="tool-result" config={ads}/>
                 </aside>
             </div>
-        </div>
+            </div>
+        </ToolWorkbench>
     </AppLayout>;
 }
 

@@ -28,7 +28,7 @@ export default function Blog({featured, categories, seo}: {featured: ArticleCard
                 <img src="/images/blog-image.png" alt="" aria-hidden="true" className="w-40 shrink-0 self-center sm:w-40 lg:w-52"/>
             </div>
 
-            {!hasContent && <p className="mt-10 rounded-xl border bg-white p-5 text-slate-600">New guides are being prepared. In the meantime, browse the <Link href="/pdf" className="font-semibold text-brand-secondary">PDF tools</Link>.</p>}
+            {!hasContent && <p className="mt-10 rounded-xl border bg-white p-5 text-slate-600">New guides are being prepared. In the meantime, browse the <Link href="/workspace" className="font-semibold text-brand-secondary">Benchly Labs tools</Link>.</p>}
 
             {featured.length > 0 && <section aria-labelledby="featured-guides-heading" className="mt-10">
                 <div className="pb-2">

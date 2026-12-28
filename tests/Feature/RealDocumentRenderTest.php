@@ -101,7 +101,7 @@ it('renders a real invoice with unicode text, a logo and an exact total', functi
 
     Storage::fake('tools');
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(realDocumentPayload()),
         'logo' => UploadedFile::fake()->createWithContent('logo.png', realDocumentPng()),
     ])->assertSessionHasNoErrors();
@@ -173,7 +173,7 @@ it('paginates a long invoice and repeats the table header and page numbers', fun
         ];
     }
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(realDocumentPayload([
             'items' => $items,
             'documentDiscount' => null,
@@ -209,7 +209,7 @@ it('fails safely when the bundled font cannot render a character', function () {
 
     Storage::fake('tools');
 
-    $this->from('/documents/invoice-generator')->post('/documents/render', [
+    $this->from('/workspace/invoice-generator')->post('/documents/render', [
         'document' => json_encode(realDocumentPayload([
             'customer' => [
                 'name' => '客户名称',
@@ -221,7 +221,7 @@ it('fails safely when the bundled font cannot render a character', function () {
                 'taxId' => null,
             ],
         ])),
-    ])->assertRedirect('/documents/invoice-generator')
+    ])->assertRedirect('/workspace/invoice-generator')
         ->assertSessionHasErrors(['document' => 'Some characters in this document are not supported by the PDF font.']);
 
     expect(Storage::disk('tools')->allFiles())->toBeEmpty();
@@ -266,7 +266,7 @@ it('renders a real receipt with tax, a fixed discount and change returned', func
         'amountPaidMinor' => 10000,
     ];
 
-    $this->from('/documents/receipt-generator')->post('/documents/render', [
+    $this->from('/workspace/receipt-generator')->post('/documents/render', [
         'document' => json_encode($payload),
     ])->assertSessionHasNoErrors();
 
@@ -340,7 +340,7 @@ it('renders a real quotation with scope, terms and an acceptance section', funct
         ],
     ];
 
-    $this->from('/documents/quotation-generator')->post('/documents/render', [
+    $this->from('/workspace/quotation-generator')->post('/documents/render', [
         'document' => json_encode($payload),
     ])->assertSessionHasNoErrors();
 

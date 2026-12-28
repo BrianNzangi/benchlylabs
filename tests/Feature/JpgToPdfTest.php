@@ -14,16 +14,16 @@ function jpgUpload(string $fixture, ?string $name = null): UploadedFile
 
 function inspectJpgOperation(TestCase $test, array $fixtures): array
 {
-    $response = $test->from('/pdf/from-jpg')->post('/pdf/from-jpg/inspect', [
+    $response = $test->from('/workspace/from-jpg')->post('/pdf/from-jpg/inspect', [
         'files' => array_map(fn (string $fixture): UploadedFile => jpgUpload($fixture), $fixtures),
     ]);
-    $response->assertRedirect('/pdf/from-jpg')->assertSessionHasNoErrors();
+    $response->assertRedirect('/workspace/from-jpg')->assertSessionHasNoErrors();
 
     return session('jpgToPdfInspection');
 }
 
 it('renders the operational JPG to PDF page with configured limits', function () {
-    $this->get('/pdf/from-jpg')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/from-jpg')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/from-jpg')
         ->where('limits.maxImages', 50)
         ->where('limits.maxFileSizeBytes', 50 * 1024 * 1024)
@@ -47,8 +47,8 @@ it('inspects one or multiple real JPEGs into controlled private operation items'
 it('rejects fake corrupt and non-JPEG uploads', function (UploadedFile $file) {
     Storage::fake('tools');
 
-    $this->from('/pdf/from-jpg')->post('/pdf/from-jpg/inspect', ['files' => [$file]])
-        ->assertRedirect('/pdf/from-jpg')
+    $this->from('/workspace/from-jpg')->post('/pdf/from-jpg/inspect', ['files' => [$file]])
+        ->assertRedirect('/workspace/from-jpg')
         ->assertSessionHasErrors(['files.0']);
 })->with([
     'fake jpg' => fn () => UploadedFile::fake()->createWithContent('fake.jpg', 'not an image'),
@@ -68,13 +68,13 @@ it('enforces image dimension and aggregate pixel limits', function () {
     Storage::fake('tools');
     config(['pdf.jpg_to_pdf.max_width' => 500]);
 
-    $this->from('/pdf/from-jpg')->post('/pdf/from-jpg/inspect', ['files' => [jpgUpload('jpg-to-pdf-one.jpg')]])
-        ->assertRedirect('/pdf/from-jpg')
+    $this->from('/workspace/from-jpg')->post('/pdf/from-jpg/inspect', ['files' => [jpgUpload('jpg-to-pdf-one.jpg')]])
+        ->assertRedirect('/workspace/from-jpg')
         ->assertSessionHasErrors(['files.0' => 'One or more JPG images are too large to process safely.']);
 
     config(['pdf.jpg_to_pdf.max_width' => 10000, 'pdf.jpg_to_pdf.max_total_pixels' => 640 * 480]);
-    $this->from('/pdf/from-jpg')->post('/pdf/from-jpg/inspect', ['files' => [jpgUpload('jpg-to-pdf-one.jpg'), jpgUpload('jpg-to-pdf-two.jpg')]])
-        ->assertRedirect('/pdf/from-jpg')
+    $this->from('/workspace/from-jpg')->post('/pdf/from-jpg/inspect', ['files' => [jpgUpload('jpg-to-pdf-one.jpg'), jpgUpload('jpg-to-pdf-two.jpg')]])
+        ->assertRedirect('/workspace/from-jpg')
         ->assertSessionHasErrors(['files' => 'The combined image dimensions are too large to process safely.']);
 });
 
@@ -82,13 +82,13 @@ it('creates a valid ordered PDF and downloads it with private headers', function
     Storage::fake('tools');
     $inspection = inspectJpgOperation($this, ['jpg-to-pdf-one.jpg', 'jpg-to-pdf-two.jpg', 'jpg-to-pdf-three.jpg']);
 
-    $response = $this->from('/pdf/from-jpg')->post('/pdf/from-jpg/process', [
+    $response = $this->from('/workspace/from-jpg')->post('/pdf/from-jpg/process', [
         'operation' => $inspection['operation'],
         'capability' => $inspection['capability'],
         'order' => ['image-3', 'image-1', 'image-2'],
         'page_size' => 'a4',
         'orientation' => 'auto',
-    ])->assertRedirect('/pdf/from-jpg')->assertSessionHasNoErrors()->assertSessionHas('jpgToPdfResult');
+    ])->assertRedirect('/workspace/from-jpg')->assertSessionHasNoErrors()->assertSessionHas('jpgToPdfResult');
     $result = session('jpgToPdfResult');
 
     expect($result)->toMatchArray(['filename' => 'jpg-to-pdf-one.pdf', 'pageCount' => 3]);
@@ -103,13 +103,13 @@ it('rejects missing duplicate unknown and foreign image order before consuming t
     Storage::fake('tools');
     $inspection = inspectJpgOperation($this, ['jpg-to-pdf-one.jpg', 'jpg-to-pdf-two.jpg']);
 
-    $this->from('/pdf/from-jpg')->post('/pdf/from-jpg/process', [
+    $this->from('/workspace/from-jpg')->post('/pdf/from-jpg/process', [
         'operation' => $inspection['operation'],
         'capability' => $inspection['capability'],
         'order' => $order,
         'page_size' => 'fit',
         'orientation' => 'auto',
-    ])->assertRedirect('/pdf/from-jpg')->assertSessionHasErrors([$errorKey]);
+    ])->assertRedirect('/workspace/from-jpg')->assertSessionHasErrors([$errorKey]);
 
     $metadata = (new ToolOperationManager)->metadata(new ToolOperation($inspection['operation']));
     expect($metadata['status'])->toBe('inspected');
@@ -122,7 +122,7 @@ it('rejects missing duplicate unknown and foreign image order before consuming t
 ]);
 
 it('rejects invalid options and arbitrary dimensions', function () {
-    $this->from('/pdf/from-jpg')->post('/pdf/from-jpg/process', [
+    $this->from('/workspace/from-jpg')->post('/pdf/from-jpg/process', [
         'operation' => '11111111-1111-4111-8111-111111111111',
         'capability' => str_repeat('a', 64),
         'order' => ['image-1'],
@@ -130,20 +130,20 @@ it('rejects invalid options and arbitrary dimensions', function () {
         'orientation' => 'sideways',
         'dpi' => 300,
         'margin' => 0,
-    ])->assertRedirect('/pdf/from-jpg')->assertSessionHasErrors(['page_size', 'orientation', 'dpi', 'margin']);
+    ])->assertRedirect('/workspace/from-jpg')->assertSessionHasErrors(['page_size', 'orientation', 'dpi', 'margin']);
 });
 
 it('requires an operation-bound capability and applies separate creation throttling', function () {
     Storage::fake('tools');
     $inspection = inspectJpgOperation($this, ['jpg-to-pdf-one.jpg']);
 
-    $this->from('/pdf/from-jpg')->post('/pdf/from-jpg/process', [
+    $this->from('/workspace/from-jpg')->post('/pdf/from-jpg/process', [
         'operation' => $inspection['operation'],
         'capability' => str_repeat('x', 64),
         'order' => ['image-1'],
         'page_size' => 'fit',
         'orientation' => 'auto',
-    ])->assertRedirect('/pdf/from-jpg')->assertSessionHasErrors(['order']);
+    ])->assertRedirect('/workspace/from-jpg')->assertSessionHasErrors(['order']);
 
     $routes = collect(app('router')->getRoutes());
     expect($routes->first(fn ($route) => $route->getName() === 'pdf.from-jpg.inspect')->gatherMiddleware())->toContain('throttle:tools')

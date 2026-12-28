@@ -29,7 +29,7 @@ function inspectedPdfOperation(int $pageCount): array
 }
 
 it('renders the operational PDF to JPG page with configured limits', function () {
-    $this->get('/pdf/to-jpg')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/to-jpg')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/to-jpg')
         ->where('limits.maxRenderPages', 50)
         ->where('limits.maxFileSizeBytes', 50 * 1024 * 1024));
@@ -41,18 +41,18 @@ it('inspects an unencrypted PDF and rejects an encrypted PDF with safe guidance'
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, false, 3));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-jpg')->post('/pdf/to-jpg/inspect', [
+    $this->from('/workspace/to-jpg')->post('/pdf/to-jpg/inspect', [
         'file' => UploadedFile::fake()->createWithContent('report.pdf', file_get_contents(base_path('tests/Fixtures/valid.pdf'))),
-    ])->assertRedirect('/pdf/to-jpg')->assertSessionHas('pdfToJpgInspection', fn (array $value): bool => $value['pageCount'] === 3 && strlen($value['capability']) === 64);
+    ])->assertRedirect('/workspace/to-jpg')->assertSessionHas('pdfToJpgInspection', fn (array $value): bool => $value['pageCount'] === 3 && strlen($value['capability']) === 64);
 
     Storage::fake('tools');
     $processor = Mockery::mock(PdfProcessor::class);
     $processor->shouldReceive('inspect')->once()->andReturn(new PdfInspection(true, true, null));
     app()->instance(PdfProcessor::class, $processor);
 
-    $this->from('/pdf/to-jpg')->post('/pdf/to-jpg/inspect', [
+    $this->from('/workspace/to-jpg')->post('/pdf/to-jpg/inspect', [
         'file' => UploadedFile::fake()->createWithContent('locked.pdf', file_get_contents(base_path('tests/Fixtures/valid.pdf'))),
-    ])->assertRedirect('/pdf/to-jpg')->assertSessionHasErrors(['file' => 'This PDF is password protected. Unlock it before converting it to JPG.']);
+    ])->assertRedirect('/workspace/to-jpg')->assertSessionHasErrors(['file' => 'This PDF is password protected. Unlock it before converting it to JPG.']);
 });
 
 it('converts all pages to a validated flat ZIP with original page names', function () {
@@ -143,8 +143,8 @@ it('removes partial output and issues no download when a renderer result is miss
 it('rejects custom rendering parameters and unsupported quality values', function () {
     $payload = ['operation' => '11111111-1111-4111-8111-111111111111', 'capability' => str_repeat('a', 64), 'page_mode' => 'all', 'quality' => 'ultra', 'dpi' => 9999];
 
-    $this->from('/pdf/to-jpg')->post('/pdf/to-jpg/process', $payload)
-        ->assertRedirect('/pdf/to-jpg')
+    $this->from('/workspace/to-jpg')->post('/pdf/to-jpg/process', $payload)
+        ->assertRedirect('/workspace/to-jpg')
         ->assertSessionHasErrors(['quality', 'dpi']);
 });
 

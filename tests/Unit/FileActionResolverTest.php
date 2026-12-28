@@ -6,7 +6,8 @@ it('resolves enabled PDF actions with deterministic groups and no same-format ou
     $manifest = app(FileActionResolver::class)->manifest();
 
     expect(array_keys($manifest))->toBe(['pdf', 'jpg', 'docx'])
-        ->and(collect($manifest['pdf']['groups'])->pluck('key')->all())->toBe(['convert', 'optimize', 'edit', 'security', 'intelligence'])
+        ->and(collect($manifest['pdf']['groups'])->pluck('key')->all())->toBe(['convert', 'edit', 'optimize', 'security', 'extract'])
+        ->and(collect($manifest['pdf']['groups'])->pluck('label')->all())->toBe(['Convert', 'Edit', 'Compress and optimize', 'Protect', 'Extract'])
         ->and(collect($manifest['pdf']['groups'])->flatMap(fn (array $group) => $group['actions'])->pluck('toolId'))->toContain('merge-pdf')
         ->and(collect($manifest['jpg']['groups'])->flatMap(fn (array $group) => $group['actions'])->pluck('outputFormat')->all())->toBe(['pdf'])
         ->and($manifest['docx']['groups'][0]['actions'][0]['toolId'])->toBe('word-to-pdf')

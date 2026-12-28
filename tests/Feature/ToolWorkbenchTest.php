@@ -77,13 +77,13 @@ it('renders persistent sidebar apps below a permanent apps link', function () {
     $resultSidebar = file_get_contents(resource_path('js/components/tools/tool-result-sidebar.tsx'));
 
     expect($workbench)
-        ->toContain("import {ToolAppsRail} from '@/components/tools/tool-apps-rail';", "import {ToolAppsSidebar} from '@/components/tools/tool-apps-sidebar';", "import {ToolAppsWorkspace} from '@/components/tools/tool-apps-workspace';", 'app?: CurrentToolApp', 'const showAppsRail = Boolean(sidebar && app)', 'useToolApps(showAppsRail ? app : null, appGroups.flatMap(group => group.tools))', 'usePage<{appGroups?: ToolGroup[]}>()', 'usePage<{fileActionManifest?: FileActionManifest}>()', 'manifest={fileActionManifest}', 'const [appsOpen, setAppsOpen] = useState(false)', 'appsQuery', 'activeAppGroup', 'toolPageUrl', "window.location.pathname !== '/pdf'", "window.history.replaceState(window.history.state, '', '/pdf')", 'window.history.replaceState(window.history.state, \'\', toolPageUrl.current)', 'lg:grid-cols-[80px_300px_minmax(0,1fr)] xl:grid-cols-[80px_320px_minmax(0,1fr)]')
+        ->toContain("import {ToolAppsRail} from '@/components/tools/tool-apps-rail';", "import {ToolAppsSidebar} from '@/components/tools/tool-apps-sidebar';", "import {ToolAppsWorkspace} from '@/components/tools/tool-apps-workspace';", 'app?: CurrentToolApp', 'const showAppsRail = Boolean(sidebar && app)', 'useToolApps(showAppsRail ? app : null, appGroups.flatMap(group => group.tools))', 'usePage<{appGroups?: ToolGroup[]}>()', 'usePage<{fileActionManifest?: FileActionManifest}>()', 'manifest={fileActionManifest}', 'const [appsOpen, setAppsOpen] = useState(false)', 'appsQuery', 'activeAppGroup', 'toolPageUrl', "window.location.pathname !== '/workspace'", "window.history.replaceState(window.history.state, '', '/workspace')", 'window.history.replaceState(window.history.state, \'\', toolPageUrl.current)', 'lg:grid-cols-[80px_300px_minmax(0,1fr)] xl:grid-cols-[80px_320px_minmax(0,1fr)]')
         ->toContain('<ToolAppsRail currentApp={app} apps={apps} appsOpen={appsOpen}', '<ToolAppsSidebar', '<ToolAppsWorkspace', 'onQueryChange={setAppsQuery}', 'onSelectGroup={setActiveAppGroup}', 'appsOpen && showAppsRail && \'hidden\'')
         ->and($rail)
         ->toContain('aria-label="Apps"', 'onClick={onToggleApps}', 'aria-haspopup="dialog"', 'aria-expanded={appsOpen}', '>Apps<', 'DashboardSquare02Icon', 'HugeiconsIcon icon={DashboardSquare02Icon}', 'bg-(--background)', 'ToolIcon', 'aria-current', "app.pinned ? 'Unpin app' : 'Pin app'", 'Remove app', 'PinOff', 'lg:ml-1.5', 'lg:w-[calc(100%-0.375rem)]', 'lg:rounded-l-2xl lg:rounded-r-none', 'lg:border-y lg:border-l lg:border-r-0', "appsOpen ? 'relative z-10 border border-slate-200 bg-white shadow-sm lg:border-y lg:border-l lg:border-r-0 lg:shadow-none' : 'hover:bg-brand-soft/70'", "!appsOpen && 'group-hover:bg-brand-primary'", "active ? 'relative z-10 border border-slate-200 bg-white shadow-sm lg:border-y lg:border-l lg:border-r-0 lg:shadow-none' : 'hover:bg-brand-soft/70'", 'active={!appsOpen && currentApp?.id === app.id}', 'current={currentApp?.id === app.id}', 'workspaceOpen={appsOpen}', 'onCloseWorkspace={onCloseApps}', 'onTogglePin={onTogglePin}', 'onRemove={onRemove}')
         ->not->toContain('createPortal', 'ToolAppsWorkspace', 'mobileOverlayTop')
         ->and($sidebar)
-        ->toContain('aria-label="Your apps"', 'data-tool-apps-sidebar', 'Your apps', 'Search apps', 'Pinned & recent', 'Not sure which PDF tool you need?', 'Match your task to the right tool in the PDF tool guide.', 'Read the guide', 'href="/pages/choose-the-right-pdf-tool"', 'target="_blank"', 'rel="noopener noreferrer"', 'bg-white p-3.5', 'ArrowRight', 'Browse categories', 'onTogglePin', 'onRemove', 'onSelectGroup', 'lg:sticky', 'lg:top-12', 'lg:h-[calc(100vh-3rem)]', 'bg-white', 'PinOff', 'MoreHorizontal', 'ChevronRight', 'appGroupAccents', 'appGroupIcons', 'grid grid-cols-3 gap-x-2 gap-y-3', 'flex w-full flex-col items-center gap-2', 'text-center text-xs', 'divide-y', 'min-h-0 w-full min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-contain', 'scrollbar-none', "onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); } }}")
+        ->toContain('aria-label="Your apps"', 'data-tool-apps-sidebar', 'Your apps', 'Search apps', 'Pinned & recent', 'All Benchly Labs Apps By Task', 'Browse by category', 'expandedCategory', 'category-${category.id}-tools', 'aria-expanded={active}', 'task-group-${group.id}-tools', 'Open ${tool.name}', 'onTogglePin', 'onRemove', 'onSelectGroup', 'lg:sticky', 'lg:top-12', 'lg:h-[calc(100vh-3rem)]', 'bg-white', 'PinOff', 'MoreHorizontal', 'ChevronDown', 'appGroupAccents', 'appGroupIcons', 'grid grid-cols-3 gap-x-2 gap-y-3', 'flex w-full flex-col items-center gap-2', 'text-center text-xs', 'min-h-0 w-full min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-contain', 'scrollbar-none', "onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); } }}")
         ->not->toContain('rounded-2xl shadow-sm', 'Current tool', 'Your current workspace', 'Back to tool', 'ArrowLeft', 'BookOpen', '>All apps<')
         ->and($hook)
         ->toContain("TOOL_APPS_STORAGE_KEY = 'benchly.tool-apps.v2'", 'window.localStorage.setItem', 'loadApps', 'registerApp', 'togglePin', 'removeApp', 'pinned: false', 'Number(second.pinned) - Number(first.pinned)', 'if (!currentApp)', 'appsRef.current = stored', 'setApps(stored)', 'iconUrl', 'iconBackground')
@@ -105,10 +105,16 @@ it('renders the apps workspace inside the main panel with shared search and cate
         ->toBeLessThan(strpos($workspace, '<AdSlot placement="homepage-inline"'));
 });
 
-it('shares the PDF app directory with tool workbenches', function () {
-    $this->get('/pdf/compress')->assertOk()->assertInertia(fn (Assert $page) => $page
+it('shares the unified app directory with tool workbenches', function () {
+    $this->get('/workspace/compress')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('appGroups', 6)
-        ->has('appGroups.0.tools', 4));
+        ->has('appGroups.0.tools', 4)
+        ->where('appGroups.5.id', 'documents')
+        ->where('appGroups.5.name', 'Create documents')
+        ->has('appGroups.5.tools', 3)
+        ->has('appCategories', 2)
+        ->where('appCategories.0.id', 'pdf')
+        ->where('appCategories.1.id', 'documents'));
 });
 
 it('shows the theme switcher in the tool header and hides the site footer on tool editor pages', function () {

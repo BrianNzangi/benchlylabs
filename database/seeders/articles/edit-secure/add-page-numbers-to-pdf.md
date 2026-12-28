@@ -51,7 +51,7 @@ Font size options are 8, 10, 12, 14 and 16. Use 10 or 12 for body text. Use 8 on
 
 ## Step by step
 
-1. Open [Add Page Numbers](/pdf/page-numbers) and upload the PDF.
+1. Open [Add Page Numbers](/workspace/page-numbers) and upload the PDF.
 2. Choose whether to number all pages or selected pages.
 3. If selected, enter the page ranges, such as `2-10, 12`.
 4. Choose the format, position, starting number and font size.
@@ -78,7 +78,7 @@ The numbers are added as native PDF text, not an image. That means they stay sha
 - **Using `of N` without checking the total.** It counts the selected pages, not the file.
 - **Forgetting the printed page offset.** Physical page 5 may be printed page 1.
 - **Using a font size that is too small for print.** 8 pt can disappear on a busy page.
-- **Adding numbers before rotating pages.** Rotate first with [Rotate PDF](/pdf/rotate), then number.
+- **Adding numbers before rotating pages.** Rotate first with [Rotate PDF](/workspace/rotate), then number.
 
 ## Frequently asked questions
 
@@ -104,6 +104,6 @@ Yes, the tool adds text on top of the page. If the scan is not searchable, the e
 
 ## Number the section, not the file
 
-Decide on the pages, position and format before you start. Use [Add Page Numbers](/pdf/page-numbers) for the numbering, [Rotate PDF](/pdf/rotate) first if a page is sideways, and [Watermark PDF](/pdf/watermark) if the document also needs a status mark. For the watermark details, read [How to watermark a PDF without covering content](/blog/watermark-pdf-without-covering-content). Check the first and last numbered pages before sending.
+Decide on the pages, position and format before you start. Use [Add Page Numbers](/workspace/page-numbers) for the numbering, [Rotate PDF](/workspace/rotate) first if a page is sideways, and [Watermark PDF](/workspace/watermark) if the document also needs a status mark. For the watermark details, read [How to watermark a PDF without covering content](/blog/watermark-pdf-without-covering-content). Check the first and last numbered pages before sending.
 
 _Last reviewed: 28 November 2026._

@@ -14,7 +14,7 @@ A watermark is not a paragraph. Use one or two words:
 
 Shorter text is easier to read at an angle and less likely to cover content. If the document needs a longer notice, put it in a footer or a cover page instead.
 
-Avoid using a watermark as a substitute for real security. A watermark is a visual signal; it does not prevent copying, editing or screenshots. For access control, use [Protect PDF](/pdf/protect).
+Avoid using a watermark as a substitute for real security. A watermark is a visual signal; it does not prevent copying, editing or screenshots. For access control, use [Protect PDF](/workspace/protect).
 
 ## Choose a position
 
@@ -50,7 +50,7 @@ Lower opacity keeps the document readable but can disappear on a busy background
 
 ## Step by step
 
-1. Open [Watermark PDF](/pdf/watermark) and upload the PDF.
+1. Open [Watermark PDF](/workspace/watermark) and upload the PDF.
 2. Enter the watermark text.
 3. Choose all pages or selected pages.
 4. Choose the position, rotation, font size and opacity.
@@ -75,7 +75,7 @@ The watermark is added as native PDF text, not an image. It stays sharp at any z
 - **Using high opacity over body text.** The document becomes hard to read.
 - **Putting a corner mark under a logo.** Check the header area.
 - **Assuming a watermark protects the file.** It does not; use a password for access control.
-- **Applying the watermark before rotating pages.** Rotate first with [Rotate PDF](/pdf/rotate), then watermark.
+- **Applying the watermark before rotating pages.** Rotate first with [Rotate PDF](/workspace/rotate), then watermark.
 - **Forgetting to remove a draft mark before publishing.** Watermarks are part of the page; remove them by starting from the unmarked original.
 
 ## Frequently asked questions
@@ -90,7 +90,7 @@ Yes. Choose selected pages and enter the page ranges.
 
 ### Will the watermark stop someone copying the document?
 
-No. It is a visual mark. Use [Protect PDF](/pdf/protect) for access control and share the password separately.
+No. It is a visual mark. Use [Protect PDF](/workspace/protect) for access control and share the password separately.
 
 ### Can I remove a watermark later?
 
@@ -102,6 +102,6 @@ Start at 0.15–0.25 for a center diagonal mark and 0.25–0.4 for a corner mark
 
 ## Mark it clearly, keep it readable
 
-A good watermark communicates status without getting in the way. Use a short word, a sensible position, a modest opacity and a font size that suits the page. Use [Watermark PDF](/pdf/watermark) for the mark and [Protect PDF](/pdf/protect) when you need real access control. For numbering, read [How to add page numbers to a PDF](/blog/add-page-numbers-to-pdf).
+A good watermark communicates status without getting in the way. Use a short word, a sensible position, a modest opacity and a font size that suits the page. Use [Watermark PDF](/workspace/watermark) for the mark and [Protect PDF](/workspace/protect) when you need real access control. For numbering, read [How to add page numbers to a PDF](/blog/add-page-numbers-to-pdf).
 
 _Last reviewed: 28 November 2026._

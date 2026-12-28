@@ -12,11 +12,27 @@ use Throwable;
 
 final class OcrMyPdfProcessor implements PdfOcrProcessor
 {
-    public function process(string $input, string $output, string $language): int
+    public function process(string $input, string $output, string $language, ?string $pages = null, bool $deskew = false, bool $rotatePages = false): int
     {
         $started = hrtime(true);
+        $command = [
+            $this->binary(), '--output-type', 'pdf', '--pdfa-backend', 'internal', '--rasterizer', 'pypdfium', '--pdf-renderer', 'fpdf2', '--mode', 'skip', '--language', $language, '--jobs', '1', '--optimize', '0', '--max-image-mpixels', (string) config('pdf.ocr.max_image_mpixels'), '--max-ocr-image-mpixels', (string) config('pdf.ocr.max_image_mpixels'), '--tesseract-timeout', (string) config('pdf.ocr.tesseract_timeout_seconds'),
+        ];
+        if ($pages !== null && $pages !== '') {
+            $command[] = '--pages';
+            $command[] = $pages;
+        }
+        if ($deskew) {
+            $command[] = '--deskew';
+        }
+        if ($rotatePages) {
+            $command[] = '--rotate-pages';
+        }
+        $command[] = $input;
+        $command[] = $output;
+
         try {
-            $result = $this->pending()->timeout((int) config('pdf.ocr.timeout_seconds'))->run([$this->binary(), '--output-type', 'pdf', '--pdfa-backend', 'internal', '--rasterizer', 'pypdfium', '--pdf-renderer', 'fpdf2', '--mode', 'skip', '--language', $language, '--jobs', '1', '--optimize', '0', '--max-image-mpixels', (string) config('pdf.ocr.max_image_mpixels'), '--max-ocr-image-mpixels', (string) config('pdf.ocr.max_image_mpixels'), '--tesseract-timeout', (string) config('pdf.ocr.tesseract_timeout_seconds'), $input, $output]);
+            $result = $this->pending()->timeout((int) config('pdf.ocr.timeout_seconds'))->run($command);
         } catch (ProcessTimedOutException) {
             @unlink($output);
             throw new ProcessingTimeoutException;

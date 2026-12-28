@@ -111,7 +111,7 @@ it('includes organization website and page structured data on the homepage', fun
 });
 
 it('adds web application and breadcrumb structured data to a tool page', function () {
-    $this->get('/pdf/merge')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/merge')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('seo.jsonLd.2.@type', 'WebApplication')
         ->where('seo.jsonLd.2.name', 'Merge PDF')
         ->where('seo.jsonLd.3.@type', 'BreadcrumbList'));

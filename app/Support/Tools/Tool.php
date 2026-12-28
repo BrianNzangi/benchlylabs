@@ -30,7 +30,7 @@ final readonly class Tool implements JsonSerializable
 
     public function route(): string
     {
-        return '/'.$this->category->value.'/'.$this->slug;
+        return '/workspace/'.$this->slug;
     }
 
     public function jsonSerialize(): array

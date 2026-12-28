@@ -42,8 +42,8 @@ it('embeds a downloaded Google font in a real generated PDF', function () {
         ]]],
     ];
 
-    $this->from('/pdf/create')->post('/pdf/create', ['document' => json_encode($document)])
-        ->assertRedirect('/pdf/create')
+    $this->from('/workspace/create')->post('/pdf/create', ['document' => json_encode($document)])
+        ->assertRedirect('/workspace/create')
         ->assertSessionHasNoErrors()
         ->assertSessionHas('createPdfResult');
 
@@ -106,12 +106,12 @@ it('creates a real multi-page PDF with text shapes annotations and an image', fu
         ],
     ];
 
-    $response = $this->from('/pdf/create')->post('/pdf/create', [
+    $response = $this->from('/workspace/create')->post('/pdf/create', [
         'document' => json_encode($document),
         'images' => [UploadedFile::fake()->createWithContent('image.png', realCreatePdfPng())],
     ]);
 
-    $response->assertRedirect('/pdf/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
+    $response->assertRedirect('/workspace/create')->assertSessionHasNoErrors()->assertSessionHas('createPdfResult');
     $result = session('createPdfResult');
 
     expect($result)->toMatchArray(['success' => true, 'filename' => 'real-create-pdf.pdf', 'pageCount' => 2, 'elementCount' => 11, 'imageCount' => 1]);

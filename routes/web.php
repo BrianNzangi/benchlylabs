@@ -125,8 +125,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 });
 
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
-Route::get('/pdf', [PublicPageController::class, 'pdf'])->name('pdf.index');
-Route::get('/documents', [PublicPageController::class, 'documents'])->name('documents.index');
+Route::get('/workspace', [PublicPageController::class, 'workspace'])->name('workspace.index');
+Route::get('/workspace/{slug}', [PublicPageController::class, 'workspaceTool'])->where('slug', '[a-z0-9-]+')->name('workspace.tool');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 Route::post('/tool-feedback', [ToolFeedbackController::class, 'store'])->middleware('throttle:tool-feedback')->name('tool-feedback.store');
@@ -161,8 +161,10 @@ Route::post('/pdf/unlock/inspect', UnlockPdfInspectionController::class)->middle
 Route::post('/pdf/unlock/process', UnlockPdfController::class)->middleware('throttle:tools')->name('pdf.unlock.process');
 Route::post('/pdf/to-jpg/inspect', PdfToJpgInspectionController::class)->middleware('throttle:tools')->name('pdf.to-jpg.inspect');
 Route::post('/pdf/to-jpg/process', PdfToJpgController::class)->middleware('throttle:pdf-render')->name('pdf.to-jpg.process');
-Route::get('/pdf/{slug}', [PublicPageController::class, 'tool'])->where('slug', '[a-z0-9-]+')->name('pdf.tool');
-Route::get('/documents/{slug}', [PublicPageController::class, 'documentTool'])->where('slug', '[a-z0-9-]+')->name('documents.tool');
+Route::get('/pdf', fn () => redirect()->to('/workspace', 301));
+Route::get('/pdf/{slug}', fn (string $slug) => redirect()->to('/workspace/'.$slug, 301))->where('slug', '[a-z0-9-]+');
+Route::get('/documents', fn () => redirect()->to('/workspace', 301));
+Route::get('/documents/{slug}', fn (string $slug) => redirect()->to('/workspace/'.$slug, 301))->where('slug', '[a-z0-9-]+');
 Route::get('/blog', [PublicContentController::class, 'blog'])->name('blog.index');
 Route::get('/blog/categories/{slug}', [PublicContentController::class, 'category'])->name('blog.category');
 Route::get('/blog/{slug}', [PublicContentController::class, 'article'])->name('blog.show');
@@ -202,7 +204,7 @@ Route::get('/reset-password/{path?}', $permanentRedirect('/'))->where('path', '.
 Route::get('/verify-email/{path?}', $permanentRedirect('/'))->where('path', '.*');
 Route::get('/account/{path?}', $permanentRedirect('/'))->where('path', '.*');
 Route::get('/dashboard/{path?}', $permanentRedirect('/'))->where('path', '.*');
-Route::get('/image/{path?}', $permanentRedirect('/pdf'))->where('path', '.*');
-Route::get('/text/{path?}', $permanentRedirect('/pdf'))->where('path', '.*');
-Route::get('/developer/{path?}', $permanentRedirect('/pdf'))->where('path', '.*');
-Route::get('/generators/{path?}', $permanentRedirect('/pdf'))->where('path', '.*');
+Route::get('/image/{path?}', $permanentRedirect('/workspace'))->where('path', '.*');
+Route::get('/text/{path?}', $permanentRedirect('/workspace'))->where('path', '.*');
+Route::get('/developer/{path?}', $permanentRedirect('/workspace'))->where('path', '.*');
+Route::get('/generators/{path?}', $permanentRedirect('/workspace'))->where('path', '.*');

@@ -52,11 +52,11 @@ The current Benchly Labs OCR workflow is built around English text. If your docu
 
 ## OCR versus conversion
 
-OCR adds text to a PDF. It does not create an editable Word document. If you need to rewrite the content, run OCR first and then convert with [PDF to Word](/pdf/to-word). Read [OCR vs. PDF to Word](/blog/ocr-vs-pdf-to-word) for the difference.
+OCR adds text to a PDF. It does not create an editable Word document. If you need to rewrite the content, run OCR first and then convert with [PDF to Word](/workspace/to-word). Read [OCR vs. PDF to Word](/blog/ocr-vs-pdf-to-word) for the difference.
 
 ## Step by step
 
-1. Open [OCR PDF](/pdf/ocr) and upload the scanned PDF.
+1. Open [OCR PDF](/workspace/ocr) and upload the scanned PDF.
 2. Review the inspection result: it shows how many pages need OCR.
 3. Choose the language if more than one is available.
 4. Run OCR and download the searchable PDF.
@@ -96,6 +96,6 @@ It can, because the text layer adds data. The increase is usually modest compare
 
 ## Make the scan useful
 
-OCR turns a picture of a document into something you can search and reuse. Start with the best scan you can, choose the right language, and review the result. Use [OCR PDF](/pdf/ocr) for the text layer and [PDF to Word](/pdf/to-word) if you need to edit the content.
+OCR turns a picture of a document into something you can search and reuse. Start with the best scan you can, choose the right language, and review the result. Use [OCR PDF](/workspace/ocr) for the text layer and [PDF to Word](/workspace/to-word) if you need to edit the content.
 
 _Last reviewed: 28 November 2026._

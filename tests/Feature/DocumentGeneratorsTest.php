@@ -7,27 +7,17 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 uses(LazilyRefreshDatabase::class);
 
-it('renders the documents category page', function () {
-    $this->get('/documents')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('tools/category')
-        ->where('category.id', 'documents')
-        ->where('category.name', 'Documents')
-        ->where('category.route', '/documents')
-        ->where('category.toolCount', 3)
-        ->has('groups', 1)
-        ->where('groups.0.id', 'create')
-        ->has('groups.0.tools', 3)
-        ->where('groups.0.tools.0.id', 'invoice-generator')
-        ->where('seo.title', 'Document Generators | Invoices, Receipts and Quotations | Benchly Labs')
-        ->has('ads'));
+it('redirects legacy document category and tool urls to the unified workspace', function () {
+    $this->get('/documents')->assertRedirect('/workspace')->assertStatus(301);
+    $this->get('/documents/invoice-generator')->assertRedirect('/workspace/invoice-generator')->assertStatus(301);
 });
 
 it('renders each document generator for guests with its templates and limits', function (string $slug, string $component, string $toolId, string $type, array $templates, string $seoTitle) {
-    $this->get('/documents/'.$slug)->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/'.$slug)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component($component)
         ->where('tool.id', $toolId)
         ->where('tool.enabled', true)
-        ->where('tool.route', '/documents/'.$slug)
+        ->where('tool.route', '/workspace/'.$slug)
         ->where('seo.title', $seoTitle)
         ->where('defaults.type', $type)
         ->where('defaults.currency', 'USD')
@@ -42,6 +32,10 @@ it('renders each document generator for guests with its templates and limits', f
         ->where('templates.0.id', $templates[0])
         ->where('templates.'.(count($templates) - 1).'.id', $templates[count($templates) - 1])
         ->has('relatedTools', 2)
+        ->has('appGroups', 6)
+        ->where('appGroups.5.id', 'documents')
+        ->where('appGroups.5.name', 'Create documents')
+        ->has('fileActionManifest')
         ->has('ads'));
 })->with([
     'invoice' => [
@@ -71,7 +65,7 @@ it('renders each document generator for guests with its templates and limits', f
 ]);
 
 it('returns 404 for an unknown document tool', function () {
-    $this->get('/documents/statement-generator')->assertNotFound();
+    $this->get('/workspace/statement-generator')->assertNotFound();
 });
 
 it('groups the document generators in the shared navigation', function () {
@@ -79,26 +73,27 @@ it('groups the document generators in the shared navigation', function () {
         ->has('nav', 2)
         ->where('nav.1.id', 'documents')
         ->where('nav.1.name', 'Documents')
-        ->where('nav.1.route', '/documents')
+        ->where('nav.1.route', '/workspace')
         ->has('nav.1.groups.0.tools', 3)
-        ->where('nav.1.groups.0.tools.0.route', '/documents/invoice-generator')
-        ->where('nav.1.groups.0.tools.2.route', '/documents/quotation-generator'));
+        ->where('nav.1.groups.0.tools.0.route', '/workspace/invoice-generator')
+        ->where('nav.1.groups.0.tools.2.route', '/workspace/quotation-generator'));
 });
 
 it('includes the documents category and generators in discovery files', function () {
     $sitemap = $this->get('/sitemap.xml')->getContent();
 
-    expect($sitemap)->toContain(url('/documents'))
-        ->toContain(url('/documents/invoice-generator'))
-        ->toContain(url('/documents/receipt-generator'))
-        ->toContain(url('/documents/quotation-generator'));
+    expect($sitemap)->toContain(url('/workspace'))
+        ->toContain(url('/workspace/invoice-generator'))
+        ->toContain(url('/workspace/receipt-generator'))
+        ->toContain(url('/workspace/quotation-generator'))
+        ->not->toContain(url('/documents'));
 
     $llms = $this->get('/llms.txt')->getContent();
 
     expect($llms)->toContain('## Documents')
-        ->toContain(url('/documents/invoice-generator'))
-        ->toContain(url('/documents/receipt-generator'))
-        ->toContain(url('/documents/quotation-generator'));
+        ->toContain(url('/workspace/invoice-generator'))
+        ->toContain(url('/workspace/receipt-generator'))
+        ->toContain(url('/workspace/quotation-generator'));
 });
 
 it('keeps the three generators on the shared editor without browser persistence', function () {
@@ -118,6 +113,7 @@ it('keeps the three generators on the shared editor without browser persistence'
     expect($workspace)
         ->toContain("router.post('/documents/render'", 'calculate(document,', 'forceFormData', 'URL.createObjectURL')
         ->toContain('DocumentPreview', 'LineItemsEditor', 'TemplatePicker', 'TotalsSummary')
+        ->toContain('ToolWorkbench', 'ToolSidebar', 'ToolWorkspaceHeader', 'app={tool}', 'sidebar={sidebar}', 'showHeader={false}', 'showFooter={false}')
         ->not->toContain('localStorage', 'sessionStorage', 'analytics', 'document.cookie');
 
     expect(file_get_contents($root.'/components/documents/document-preview.tsx'))

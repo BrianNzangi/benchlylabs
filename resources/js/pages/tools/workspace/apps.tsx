@@ -13,12 +13,13 @@ import type {AdConfig, Seo} from '@/types';
 
 type Props = {
     groups: ToolGroup[];
+    categories: ToolGroup[];
     fileActionManifest: FileActionManifest;
     ads: AdConfig;
     seo: Seo;
 };
 
-export default function PdfApps({groups, fileActionManifest, ads, seo}: Props) {
+export default function WorkspaceApps({groups, categories, fileActionManifest, ads, seo}: Props) {
     const {apps, togglePin, removeApp} = useToolApps(null, groups.flatMap(group => group.tools));
     const [query, setQuery] = useState('');
     const [activeGroup, setActiveGroup] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export default function PdfApps({groups, fileActionManifest, ads, seo}: Props) {
                 </Link>
                 <div className="min-w-0 text-center">
                     <h1 className="truncate text-sm font-semibold text-white">Apps</h1>
-                    <p className="sr-only">Browse and open PDF apps.</p>
+                    <p className="sr-only">Browse and open PDF and document apps.</p>
                 </div>
                 <div className="flex items-center justify-self-end">
                     <ThemeToggle className="text-white hover:bg-white/10 hover:text-white"/>
@@ -56,6 +57,7 @@ export default function PdfApps({groups, fileActionManifest, ads, seo}: Props) {
                     currentApp={null}
                     apps={apps}
                     groups={groups}
+                    categories={categories}
                     query={query}
                     activeGroup={activeGroup}
                     onQueryChange={setQuery}

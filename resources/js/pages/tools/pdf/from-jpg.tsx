@@ -279,7 +279,7 @@ export default function FromJpg({tool, relatedTools, seo, ads, limits, fileActio
     />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/from-jpg" acceptedFormats={['jpg']} acceptedTargets={['pdf']} toolId={toolId} onClaim={file => addFiles([file])}/>
+        <FileWorkflowHandoff route="/workspace/from-jpg" acceptedFormats={['jpg']} acceptedTargets={['pdf']} toolId={toolId} onClaim={file => addFiles([file])}/>
         <input ref={fileInput} type="file" accept="image/jpeg,.jpg,.jpeg" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const incoming = Array.from(event.target.files ?? []); event.target.value = ''; addFiles(incoming); }}/>
 
         <ToolWorkbench

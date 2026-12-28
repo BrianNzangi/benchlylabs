@@ -56,9 +56,9 @@ For a document that must be shared with a group, consider a password manager or 
 
 ## Protecting a PDF with Benchly Labs
 
-[Protect PDF](/pdf/protect) adds password protection to a PDF you own. Upload the file, choose a password, and download the protected copy. The original file on your device stays unchanged.
+[Protect PDF](/workspace/protect) adds password protection to a PDF you own. Upload the file, choose a password, and download the protected copy. The original file on your device stays unchanged.
 
-If you need to remove protection from a file you own and you know the password, use [Unlock PDF](/pdf/unlock). Unlocking a file you do not own or do not have permission to modify is not appropriate.
+If you need to remove protection from a file you own and you know the password, use [Unlock PDF](/workspace/unlock). Unlocking a file you do not own or do not have permission to modify is not appropriate.
 
 For the sharing workflow, read [How to password-protect a PDF and share it safely](/blog/password-protect-and-share-pdf) and [How to remove a PDF password you own](/blog/remove-pdf-password-you-own).
 
@@ -88,7 +88,7 @@ It is safer than emailing an unprotected file, provided the password is sent sep
 
 ### Can I remove a password later?
 
-Yes, if you know the password. Use [Unlock PDF](/pdf/unlock) to create an unprotected copy, then protect it again if needed.
+Yes, if you know the password. Use [Unlock PDF](/workspace/unlock) to create an unprotected copy, then protect it again if needed.
 
 ### Does compression remove password protection?
 
@@ -96,6 +96,6 @@ No. Unlock the file first if you need to compress it. Encrypted PDFs are rejecte
 
 ## Protect the file and the handoff
 
-A password is useful, but it is not magic. Choose a strong, unique password, send it separately, and use a sharing method you trust. Use [Protect PDF](/pdf/protect) for the file and [Unlock PDF](/pdf/unlock) only for documents you own. For the basics of the format, read [What is a PDF?](/blog/what-is-a-pdf).
+A password is useful, but it is not magic. Choose a strong, unique password, send it separately, and use a sharing method you trust. Use [Protect PDF](/workspace/protect) for the file and [Unlock PDF](/workspace/unlock) only for documents you own. For the basics of the format, read [What is a PDF?](/blog/what-is-a-pdf).
 
 _Last reviewed: 28 November 2026._

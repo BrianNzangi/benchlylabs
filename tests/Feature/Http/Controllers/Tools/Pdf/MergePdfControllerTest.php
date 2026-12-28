@@ -20,8 +20,8 @@ it('returns merge result metadata through Inertia flash data', function () {
     ));
     app()->instance(MergePdf::class, $action);
 
-    $this->from('/pdf/merge')->post('/pdf/merge', ['files' => [mergePdfUpload('one.pdf'), mergePdfUpload('two.pdf')]])
-        ->assertRedirect('/pdf/merge')
+    $this->from('/workspace/merge')->post('/pdf/merge', ['files' => [mergePdfUpload('one.pdf'), mergePdfUpload('two.pdf')]])
+        ->assertRedirect('/workspace/merge')
         ->assertSessionHas('mergeResult', fn (array $result): bool => $result['filename'] === 'merged.pdf');
 });
 
@@ -40,11 +40,11 @@ it('passes the requested output name to the merge action and returns it', functi
     ));
     app()->instance(MergePdf::class, $action);
 
-    $this->from('/pdf/merge')->post('/pdf/merge', [
+    $this->from('/workspace/merge')->post('/pdf/merge', [
         'output_name' => 'Annual Report',
         'files' => [mergePdfUpload('one.pdf'), mergePdfUpload('two.pdf')],
     ])
-        ->assertRedirect('/pdf/merge')
+        ->assertRedirect('/workspace/merge')
         ->assertSessionHas('mergeResult', fn (array $result): bool => $result['filename'] === 'annual-report.pdf');
 });
 

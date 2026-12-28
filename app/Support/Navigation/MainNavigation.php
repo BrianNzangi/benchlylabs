@@ -21,7 +21,7 @@ final class MainNavigation
             ->map(fn (ToolCategory $category): array => [
                 'id' => $category->value,
                 'name' => $category->label(),
-                'route' => '/'.$category->value,
+                'route' => '/workspace',
                 'description' => $category->description(),
                 'groups' => $this->tools->catalogGroups($category)
                     ->map(fn (array $group): array => [

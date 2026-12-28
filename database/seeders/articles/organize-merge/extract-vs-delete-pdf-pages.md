@@ -6,9 +6,9 @@ Both operations create a new file; neither changes the original on your device. 
 
 | Task | Tool | Result |
 | --- | --- | --- |
-| Keep pages 3–5 in a new file | [Extract PDF Pages](/pdf/extract-pages) | A new PDF containing only pages 3–5 |
-| Remove pages 3–5 from a copy | [Delete PDF Pages](/pdf/delete-pages) | A new PDF containing everything except pages 3–5 |
-| Split every chapter into its own file | [Split PDF](/pdf/split) | Several new PDFs, one per range |
+| Keep pages 3–5 in a new file | [Extract PDF Pages](/workspace/extract-pages) | A new PDF containing only pages 3–5 |
+| Remove pages 3–5 from a copy | [Delete PDF Pages](/workspace/delete-pages) | A new PDF containing everything except pages 3–5 |
+| Split every chapter into its own file | [Split PDF](/workspace/split) | Several new PDFs, one per range |
 | Keep the original untouched | Any of the above | The input file stays as it is |
 
 ## When to extract
@@ -51,7 +51,7 @@ If you need the report and the cover but not the appendix, the choice is less ob
 ## Step by step for extraction
 
 1. Open the PDF and note the physical page numbers you want.
-2. Use [Extract PDF Pages](/pdf/extract-pages).
+2. Use [Extract PDF Pages](/workspace/extract-pages).
 3. Enter the pages or ranges, such as `3-5, 9, 12-14`.
 4. Run the extraction and download the new PDF.
 5. Check the first and last page, and confirm the total page count.
@@ -59,7 +59,7 @@ If you need the report and the cover but not the appendix, the choice is less ob
 ## Step by step for deletion
 
 1. Open the PDF and note the pages you want to remove.
-2. Use [Delete PDF Pages](/pdf/delete-pages).
+2. Use [Delete PDF Pages](/workspace/delete-pages).
 3. Enter the pages or ranges to remove.
 4. Run the deletion and download the new PDF.
 5. Check that the remaining pages are in the original order and that nothing important disappeared.
@@ -71,7 +71,7 @@ If you need the report and the cover but not the appendix, the choice is less ob
 - **Check the page count.** The new count should equal the original count minus the deleted pages, or equal the number of extracted pages.
 - **Check the joins.** When pages are removed, the page before and after the gap become neighbours. Make sure the document still reads correctly.
 - **Check links and bookmarks.** References to removed pages may break.
-- **Rotate before extracting.** If a page is sideways, rotate it first with [Rotate PDF](/pdf/rotate).
+- **Rotate before extracting.** If a page is sideways, rotate it first with [Rotate PDF](/workspace/rotate).
 
 ## Common mistakes
 
@@ -93,11 +93,11 @@ No. The remaining pages keep their original size and orientation. The document m
 
 ### Can I extract pages from a password-protected PDF?
 
-Unlock it first with [Unlock PDF](/pdf/unlock), then extract from the unlocked copy.
+Unlock it first with [Unlock PDF](/workspace/unlock), then extract from the unlocked copy.
 
 ### What is the difference between split and extract?
 
-Split creates several outputs from ranges. Extract creates one output from the pages you select. For multiple sections, use [Split PDF](/pdf/split).
+Split creates several outputs from ranges. Extract creates one output from the pages you select. For multiple sections, use [Split PDF](/workspace/split).
 
 ### Can I undo a deletion?
 
@@ -105,6 +105,6 @@ Not in the output file, but the original is unchanged. Run the deletion again wi
 
 ## Choose the shorter list
 
-If you are keeping a few pages, extract. If you are removing a few pages, delete. If you are dividing a document into several sections, split. Use [Extract PDF Pages](/pdf/extract-pages), [Delete PDF Pages](/pdf/delete-pages) and [Split PDF](/pdf/split) accordingly, and always check the result against the original. For a full walkthrough, read [How to split a PDF into separate files](/blog/split-pdf-into-separate-files).
+If you are keeping a few pages, extract. If you are removing a few pages, delete. If you are dividing a document into several sections, split. Use [Extract PDF Pages](/workspace/extract-pages), [Delete PDF Pages](/workspace/delete-pages) and [Split PDF](/workspace/split) accordingly, and always check the result against the original. For a full walkthrough, read [How to split a PDF into separate files](/blog/split-pdf-into-separate-files).
 
 _Last reviewed: 28 November 2026._

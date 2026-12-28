@@ -25,13 +25,13 @@ If you do not know the password, there is no legitimate way to unlock the file. 
 
 ## Step by step
 
-1. Open [Unlock PDF](/pdf/unlock).
+1. Open [Unlock PDF](/workspace/unlock).
 2. Upload the protected PDF.
 3. Enter the current password.
 4. Create the unprotected copy and download it.
 5. Open the new file and confirm it no longer asks for a password.
 6. Use the unprotected copy for merging, compression, OCR or editing.
-7. Protect the result again if it will be shared, using [Protect PDF](/pdf/protect).
+7. Protect the result again if it will be shared, using [Protect PDF](/workspace/protect).
 
 ## What to check
 
@@ -84,7 +84,7 @@ Only with their permission. If the client asked you to edit or process the file,
 
 ### Should I re-protect the file after editing?
 
-If it contains sensitive information and will be shared, yes. Use [Protect PDF](/pdf/protect) and send the new password separately.
+If it contains sensitive information and will be shared, yes. Use [Protect PDF](/workspace/protect) and send the new password separately.
 
 ### Is the original file changed?
 
@@ -92,6 +92,6 @@ No. Unlocking creates a new file. The protected original stays as it was.
 
 ## Unlock only what you own
 
-Use [Unlock PDF](/pdf/unlock) when you have the password and the right to modify the file. Work on a copy, keep the original, and re-protect the result if it will be shared. For the protection workflow, read [How to password-protect a PDF and share it safely](/blog/password-protect-and-share-pdf).
+Use [Unlock PDF](/workspace/unlock) when you have the password and the right to modify the file. Work on a copy, keep the original, and re-protect the result if it will be shared. For the protection workflow, read [How to password-protect a PDF and share it safely](/blog/password-protect-and-share-pdf).
 
 _Last reviewed: 28 November 2026._

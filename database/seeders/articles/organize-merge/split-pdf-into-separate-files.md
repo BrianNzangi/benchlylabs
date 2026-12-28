@@ -22,7 +22,7 @@ This is the best mode for chapters, sections or batches of invoices. It preserve
 
 ### 3. Extract selected pages
 
-Extraction creates one new PDF from the pages you choose. It is technically a split with a single output. Use [Extract PDF Pages](/pdf/extract-pages) when you need a subset, such as the signature page and the terms page.
+Extraction creates one new PDF from the pages you choose. It is technically a split with a single output. Use [Extract PDF Pages](/workspace/extract-pages) when you need a subset, such as the signature page and the terms page.
 
 For a comparison of extraction and deletion, read [Extract vs. delete PDF pages](/blog/extract-vs-delete-pdf-pages).
 
@@ -62,7 +62,7 @@ The difference is what happens to the pages you did not select. Split distribute
 - **Using printed page numbers instead of physical pages.** Check the viewer counter.
 - **Leaving a gap between ranges.** Page 7 disappears because the first range ends at 6 and the second starts at 8.
 - **Overlapping ranges.** The same page appears in two outputs, which can confuse a recipient.
-- **Splitting before rotating.** Rotate sideways pages first so every output is readable. Use [Rotate PDF](/pdf/rotate).
+- **Splitting before rotating.** Rotate sideways pages first so every output is readable. Use [Rotate PDF](/workspace/rotate).
 - **Not checking the last page of each output.** A range that ends one page early is easy to miss.
 - **Splitting a scanned document and expecting searchable text.** Splitting does not add OCR. Read [How to make a scanned PDF searchable](/blog/make-scanned-pdf-searchable).
 
@@ -74,7 +74,7 @@ No. A split copies pages into new PDFs; it does not rasterize them. Text remains
 
 ### Can I split a password-protected PDF?
 
-Unlock it first with [Unlock PDF](/pdf/unlock), then split the unlocked copy.
+Unlock it first with [Unlock PDF](/workspace/unlock), then split the unlocked copy.
 
 ### Can I split by bookmarks or chapters automatically?
 
@@ -90,6 +90,6 @@ The practical limit depends on the document and the output size. For a very larg
 
 ## Plan the ranges, then split once
 
-Splitting is simple when the ranges are clear. Use the viewer's page counter, write the ranges down, and check the first and last page of every output. Use [Split PDF](/pdf/split) for multiple outputs, [Extract PDF Pages](/pdf/extract-pages) for one subset, and [Merge PDF](/pdf/merge) if you later need to combine the results.
+Splitting is simple when the ranges are clear. Use the viewer's page counter, write the ranges down, and check the first and last page of every output. Use [Split PDF](/workspace/split) for multiple outputs, [Extract PDF Pages](/workspace/extract-pages) for one subset, and [Merge PDF](/workspace/merge) if you later need to combine the results.
 
 _Last reviewed: 28 November 2026._

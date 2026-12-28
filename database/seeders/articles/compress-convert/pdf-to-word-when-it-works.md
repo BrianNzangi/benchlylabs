@@ -40,7 +40,7 @@ The result is rarely a pixel-perfect copy. It is a Word document that approximat
 
 ## When to use OCR first
 
-If the PDF is a scan, run [OCR PDF](/pdf/ocr) before [PDF to Word](/pdf/to-word). OCR adds a searchable text layer, and the converter can then use that text instead of treating the page as an image.
+If the PDF is a scan, run [OCR PDF](/workspace/ocr) before [PDF to Word](/workspace/to-word). OCR adds a searchable text layer, and the converter can then use that text instead of treating the page as an image.
 
 The order matters. Converting a scan to Word without OCR often produces images or an empty file. OCR first, then convert. For a comparison, read [OCR vs. PDF to Word](/blog/ocr-vs-pdf-to-word).
 
@@ -48,10 +48,10 @@ The order matters. Converting a scan to Word without OCR often produces images o
 
 1. **Check whether the PDF has real text.** Try selecting a sentence.
 2. **If it is a scan, run OCR.** Choose the language of the document and review the text layer.
-3. **Convert with [PDF to Word](/pdf/to-word).**
+3. **Convert with [PDF to Word](/workspace/to-word).**
 4. **Open the DOCX and compare it with the PDF.** Check the first page, the last page and a middle section.
 5. **Fix the structure before formatting.** Correct headings, paragraphs and table cells first; then adjust fonts, spacing and margins.
-6. **Save a new PDF from Word** if you need to return to a fixed layout. Use [Word to PDF](/pdf/from-word).
+6. **Save a new PDF from Word** if you need to return to a fixed layout. Use [Word to PDF](/workspace/from-word).
 
 ## Review checklist
 
@@ -83,7 +83,7 @@ The PDF is probably a scan without a text layer. Run OCR first, then convert.
 
 ### Can I convert a password-protected PDF?
 
-Unlock it first with [Unlock PDF](/pdf/unlock), then convert the unlocked copy.
+Unlock it first with [Unlock PDF](/workspace/unlock), then convert the unlocked copy.
 
 ### Does conversion keep images?
 
@@ -95,6 +95,6 @@ For small changes, a PDF editor may be enough. For substantial rewriting, conver
 
 ## Convert when editing matters
 
-Use PDF to Word when the text needs to change. Check whether the PDF is native or scanned, run OCR first if needed, and review the structure before formatting. Use [PDF to Word](/pdf/to-word) for the conversion and [Word to PDF](/pdf/from-word) when the edited document is ready to become a fixed PDF again.
+Use PDF to Word when the text needs to change. Check whether the PDF is native or scanned, run OCR first if needed, and review the structure before formatting. Use [PDF to Word](/workspace/to-word) for the conversion and [Word to PDF](/workspace/from-word) when the edited document is ready to become a fixed PDF again.
 
 _Last reviewed: 28 November 2026._

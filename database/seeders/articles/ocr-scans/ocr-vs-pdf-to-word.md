@@ -6,17 +6,17 @@ This guide explains the difference and the workflow for native PDFs, scans and m
 
 | Need | Use | Result |
 | --- | --- | --- |
-| Search or select text in a scanned PDF | [OCR PDF](/pdf/ocr) | The same PDF with a searchable text layer |
-| Edit the wording in a native PDF | [PDF to Word](/pdf/to-word) | An editable DOCX that approximates the layout |
+| Search or select text in a scanned PDF | [OCR PDF](/workspace/ocr) | The same PDF with a searchable text layer |
+| Edit the wording in a native PDF | [PDF to Word](/workspace/to-word) | An editable DOCX that approximates the layout |
 | Edit the wording in a scanned PDF | OCR first, then PDF to Word | A searchable PDF, then an editable DOCX |
 | Keep the original page appearance | OCR only | The scan stays visible; text is added underneath |
-| Rebuild the layout | Word, then [Word to PDF](/pdf/from-word) | A new fixed-layout PDF |
+| Rebuild the layout | Word, then [Word to PDF](/workspace/from-word) | A new fixed-layout PDF |
 
 ## Native PDFs: PDF to Word is usually enough
 
 A native PDF contains real text. Conversion can recover paragraphs, headings, simple tables and images. If the document has a complex layout, expect to repair some structure after conversion.
 
-Use [PDF to Word](/pdf/to-word) when you need to rewrite, reuse or reformat the content. Check the result before formatting; fix headings and paragraphs first. Read [PDF to Word: when it works](/blog/pdf-to-word-when-it-works).
+Use [PDF to Word](/workspace/to-word) when you need to rewrite, reuse or reformat the content. Check the result before formatting; fix headings and paragraphs first. Read [PDF to Word: when it works](/blog/pdf-to-word-when-it-works).
 
 ## Scanned PDFs: OCR comes first
 
@@ -24,9 +24,9 @@ A scanned PDF contains images, not text. Converting it directly to Word often pr
 
 The sequence is:
 
-1. Run [OCR PDF](/pdf/ocr) to add a text layer.
+1. Run [OCR PDF](/workspace/ocr) to add a text layer.
 2. Review the text layer for errors.
-3. Convert the searchable PDF with [PDF to Word](/pdf/to-word).
+3. Convert the searchable PDF with [PDF to Word](/workspace/to-word).
 4. Repair the layout in Word if needed.
 
 Skipping the OCR step is the most common reason a scanned PDF "won't convert".
@@ -85,6 +85,6 @@ Only if you need both searchable text and an editable document. If searching is 
 
 ## Choose by the output you need
 
-If the output is a searchable PDF, use [OCR PDF](/pdf/ocr). If the output is an editable Word document, use [PDF to Word](/pdf/to-word), and run OCR first when the source is a scan. For the basics, read [What is OCR?](/blog/what-is-ocr).
+If the output is a searchable PDF, use [OCR PDF](/workspace/ocr). If the output is an editable Word document, use [PDF to Word](/workspace/to-word), and run OCR first when the source is a scan. For the basics, read [What is OCR?](/blog/what-is-ocr).
 
 _Last reviewed: 28 November 2026._

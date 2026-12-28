@@ -58,7 +58,7 @@ If you need to include a logo or a signature, use an image for that element only
 
 ## Step by step
 
-1. Open [Create PDF](/pdf/create).
+1. Open [Create PDF](/workspace/create).
 2. Choose the page size.
 3. Add a title and the main sections.
 4. Add text, shapes and images to support the content.
@@ -97,7 +97,7 @@ Yes. Add a JPG or PNG image, then position and resize it. Images are uploaded on
 
 ### Is the PDF editable later?
 
-The output is a fixed-layout PDF. For substantial edits, keep a source document or rebuild the page. You can add page numbers or a watermark later with [Add Page Numbers](/pdf/page-numbers) and [Watermark PDF](/pdf/watermark).
+The output is a fixed-layout PDF. For substantial edits, keep a source document or rebuild the page. You can add page numbers or a watermark later with [Add Page Numbers](/workspace/page-numbers) and [Watermark PDF](/workspace/watermark).
 
 ### Can I make a fillable form?
 
@@ -109,6 +109,6 @@ Editing happens in your browser. The document and images are uploaded only when 
 
 ## Plan, build, check
 
-Start with the page size and an outline, keep the typography simple, and use real text rather than images of text. Use [Create PDF](/pdf/create) to build the document, then [Add Page Numbers](/pdf/page-numbers) for longer documents and [Watermark PDF](/pdf/watermark) if it needs a status mark. For the format itself, read [What is a PDF?](/blog/what-is-a-pdf).
+Start with the page size and an outline, keep the typography simple, and use real text rather than images of text. Use [Create PDF](/workspace/create) to build the document, then [Add Page Numbers](/workspace/page-numbers) for longer documents and [Watermark PDF](/workspace/watermark) if it needs a status mark. For the format itself, read [What is a PDF?](/blog/what-is-a-pdf).
 
 _Last reviewed: 28 November 2026._

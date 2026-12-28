@@ -1,6 +1,6 @@
 import {Link} from '@inertiajs/react';
 import {useState, type PropsWithChildren} from 'react';
-import {ArrowRight, ChevronRight, MoreHorizontal, Pin, PinOff, Search, X} from '@/components/icons';
+import {ChevronDown, MoreHorizontal, Pin, PinOff, Search, X} from '@/components/icons';
 import type {ToolGroup} from '@/components/tools/tool-catalog';
 import {ToolIcon, ToolIconTile} from '@/components/tools/tool-icon';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
@@ -75,10 +75,29 @@ function SidebarAppTile({app, current, onTogglePin, onRemove, onClose}: {app: To
     </li>;
 }
 
+function SidebarToolLink({tool, onClose}: {tool: ToolGroup['tools'][number]; onClose: () => void}) {
+    return <Link
+        href={tool.route}
+        aria-label={`Open ${tool.name}`}
+        onClick={onClose}
+        className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-brand-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+    >
+        <span className="flex h-11 w-12 shrink-0 items-center">
+            <ToolIconTile icon={tool.icon} iconUrl={tool.iconUrl} background={tool.iconBackground} size={18} className="size-10 shrink-0 rounded-lg"/>
+        </span>
+        <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-brand-heading">{tool.name}</span>
+            <span className="mt-0.5 block truncate text-xs leading-5 text-slate-500">{tool.shortDescription}</span>
+        </span>
+        <span className="shrink-0 text-xs font-semibold text-brand-secondary">Open</span>
+    </Link>;
+}
+
 type Props = {
     currentApp?: CurrentToolApp | null;
     apps: ToolApp[];
     groups: ToolGroup[];
+    categories?: ToolGroup[];
     query: string;
     activeGroup: string | null;
     onQueryChange: (value: string) => void;
@@ -88,9 +107,14 @@ type Props = {
     onClose: () => void;
 };
 
-export function ToolAppsSidebar({currentApp, apps, groups, query, activeGroup, onQueryChange, onSelectGroup, onTogglePin, onRemove, onClose}: Props) {
+export function ToolAppsSidebar({currentApp, apps, groups, categories = [], query, activeGroup, onQueryChange, onSelectGroup, onTogglePin, onRemove, onClose}: Props) {
     const normalizedQuery = query.trim().toLowerCase();
     const visibleApps = apps.filter(app => !normalizedQuery || app.name.toLowerCase().includes(normalizedQuery));
+    const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+    const categoryGroups: ToolGroup[] = categories.length > 0 ? categories : [
+        {id: 'pdf', name: 'PDF Tools', description: 'Edit, convert, optimize, and secure PDF documents.', tools: groups.filter(group => group.id !== 'documents').flatMap(group => group.tools)},
+        {id: 'documents', name: 'Documents', description: 'Create invoices, receipts and quotations as print-ready PDFs.', tools: groups.find(group => group.id === 'documents')?.tools ?? []},
+    ].filter(category => category.tools.length > 0);
 
     return <aside aria-label="Your apps" data-tool-apps-sidebar className="flex w-full min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r">
         <div className="w-full min-w-0 shrink-0 px-4 pb-3 pt-4">
@@ -126,51 +150,81 @@ export function ToolAppsSidebar({currentApp, apps, groups, query, activeGroup, o
                 </p>}
             </SidebarSection>
 
-            <section className="rounded-xl border border-brand-secondary/25 bg-white p-3.5">
-                <p className="text-sm font-bold leading-5 text-brand-heading">Not sure which PDF tool you need?</p>
-                <p className="mt-1 text-xs leading-5 text-slate-600">Match your task to the right tool in the PDF tool guide.</p>
-                <a
-                    href="/pages/choose-the-right-pdf-tool"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-secondary transition-colors hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
-                >
-                    Read the guide
-                    <ArrowRight aria-hidden="true" size={14}/>
-                </a>
-            </section>
-
-            <SidebarSection title="Browse categories">
-                <ul className="divide-y">
+            <SidebarSection title="All Benchly Labs Apps By Task">
+                <ul className="-mx-2 space-y-1">
                     {groups.map(group => {
                         const active = activeGroup === group.id;
                         const [leftAccent, rightAccent] = appGroupAccents(group.id);
-                        const description = group.tools.map(tool => tool.name).join(', ');
+                        const description = group.tools.slice(0, 2).map(tool => tool.name).join(', ') + (group.tools.length > 2 ? ', ...' : '');
 
-                        return <li key={group.id}>
+                        return <li key={group.id} className="rounded-xl">
                             <button
                                 type="button"
-                                aria-pressed={active}
+                                aria-expanded={active}
+                                aria-controls={`task-group-${group.id}-tools`}
                                 onClick={() => onSelectGroup(active ? null : group.id)}
                                 className={cn(
-                                    'group flex w-full items-center gap-2.5 rounded-xl px-1.5 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary',
+                                    'group flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary',
                                     active ? 'bg-brand-soft/70' : 'hover:bg-brand-soft/40',
                                 )}
                             >
-                                <span className="relative flex h-10 w-14 shrink-0 items-center justify-center">
-                                    <span aria-hidden="true" className={cn('absolute left-0 top-1/2 h-8 w-8 -translate-y-1/2 rounded-lg opacity-75', leftAccent)}/>
-                                    <span aria-hidden="true" className={cn('absolute right-0 top-1/2 h-8 w-8 -translate-y-1/2 rounded-lg opacity-75', rightAccent)}/>
-                                    <span className="relative grid size-9 place-items-center rounded-lg bg-brand-secondary text-white shadow-sm">
-                                        <ToolIcon icon={appGroupIcons[group.id] ?? 'LayoutGrid'} size={17}/>
+                                <span className="relative flex h-11 w-12 shrink-0 items-center">
+                                    <span aria-hidden="true" className={cn('absolute left-3 top-1/2 h-9 w-9 -translate-y-1/2 rounded-lg opacity-30', leftAccent)}/>
+                                    <span aria-hidden="true" className={cn('absolute left-1.5 top-1/2 h-10 w-10 -translate-y-1/2 rounded-lg opacity-55', rightAccent)}/>
+                                    <span className="relative grid size-10 place-items-center rounded-lg bg-brand-secondary text-white shadow-sm">
+                                        <ToolIcon icon={appGroupIcons[group.id] ?? 'LayoutGrid'} size={18}/>
                                     </span>
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-bold text-brand-heading">{group.name}</span>
-                                    <span className="mt-0.5 block truncate text-[11px] leading-4 text-slate-500">{description}</span>
+                                    <span className="mt-0.5 block truncate text-xs leading-5 text-slate-500">{description}</span>
                                 </span>
-                                <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">{group.tools.length}</span>
-                                <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink"/>
+                                <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">{group.tools.length}</span>
+                                <ChevronDown aria-hidden="true" size={17} className={cn('shrink-0 text-slate-400 transition-transform group-hover:text-brand-ink', active && 'rotate-180')}/>
                             </button>
+                            {active && <ul id={`task-group-${group.id}-tools`} className="mt-0.5 space-y-0.5 pb-0.5">
+                                {group.tools.map(tool => <li key={tool.id}><SidebarToolLink tool={tool} onClose={onClose}/></li>)}
+                            </ul>}
+                        </li>;
+                    })}
+                </ul>
+            </SidebarSection>
+
+            <SidebarSection title="Browse by category">
+                <ul className="-mx-2 space-y-1">
+                    {categoryGroups.map(category => {
+                        const expanded = expandedCategory === category.id;
+                        const [leftAccent, rightAccent] = appGroupAccents(category.id);
+                        const description = category.description ?? category.tools.slice(0, 2).map(tool => tool.name).join(', ');
+
+                        return <li key={category.id} className="rounded-xl">
+                            <button
+                                type="button"
+                                aria-expanded={expanded}
+                                aria-controls={`category-${category.id}-tools`}
+                                onClick={() => setExpandedCategory(expanded ? null : category.id)}
+                                className={cn(
+                                    'group flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary',
+                                    expanded ? 'bg-brand-soft/70' : 'hover:bg-brand-soft/40',
+                                )}
+                            >
+                                <span className="relative flex h-11 w-12 shrink-0 items-center">
+                                    <span aria-hidden="true" className={cn('absolute left-3 top-1/2 h-9 w-9 -translate-y-1/2 rounded-lg opacity-30', leftAccent)}/>
+                                    <span aria-hidden="true" className={cn('absolute left-1.5 top-1/2 h-10 w-10 -translate-y-1/2 rounded-lg opacity-55', rightAccent)}/>
+                                    <span className="relative grid size-10 place-items-center rounded-lg bg-brand-secondary text-white shadow-sm">
+                                        <ToolIcon icon={appGroupIcons[category.id] ?? 'LayoutGrid'} size={18}/>
+                                    </span>
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-bold text-brand-heading">{category.name}</span>
+                                    <span className="mt-0.5 block truncate text-xs leading-5 text-slate-500">{description}</span>
+                                </span>
+                                <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">{category.tools.length}</span>
+                                <ChevronDown aria-hidden="true" size={17} className={cn('shrink-0 text-slate-400 transition-transform group-hover:text-brand-ink', expanded && 'rotate-180')}/>
+                            </button>
+                            {expanded && <ul id={`category-${category.id}-tools`} className="mt-0.5 space-y-0.5 pb-0.5">
+                                {category.tools.map(tool => <li key={tool.id}><SidebarToolLink tool={tool} onClose={onClose}/></li>)}
+                            </ul>}
                         </li>;
                     })}
                 </ul>

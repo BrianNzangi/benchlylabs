@@ -27,9 +27,9 @@ it('registers the document generators with public metadata', function () {
         ->and($documents->where('enabled', true))->toHaveCount(3)
         ->and($documents->pluck('functionGroup')->unique()->values()->all())->toBe([ToolFunction::Create])
         ->and($documents->map(fn ($tool) => $tool->route())->values()->all())->toBe([
-            '/documents/invoice-generator',
-            '/documents/receipt-generator',
-            '/documents/quotation-generator',
+            '/workspace/invoice-generator',
+            '/workspace/receipt-generator',
+            '/workspace/quotation-generator',
         ]);
 
     foreach ($documents as $tool) {
@@ -62,7 +62,8 @@ it('excludes disabled tools from public lookup and related results', function ()
 it('groups PDF tools by function in deterministic order without duplicates', function () {
     $groups = $this->registry->catalogGroups(ToolCategory::Pdf);
 
-    expect($groups->pluck('id')->all())->toBe(['organize', 'optimize', 'convert', 'edit', 'security', 'intelligence'])
+    expect($groups->pluck('id')->all())->toBe(['convert', 'edit', 'optimize', 'security', 'extract'])
+        ->and($groups->pluck('name')->all())->toBe(['Convert', 'Edit', 'Compress and optimize', 'Protect', 'Extract'])
         ->and($groups->flatMap(fn (array $group) => $group['tools'])->pluck('id')->sort()->values()->all())
         ->toBe($this->registry->byCategory(ToolCategory::Pdf)->pluck('id')->sort()->values()->all());
 });

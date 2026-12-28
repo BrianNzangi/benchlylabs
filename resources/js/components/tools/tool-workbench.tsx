@@ -38,6 +38,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
     const trailing = <div className="mt-5"><PrivacyNotice ttlMinutes={privacyTtlMinutes} note={privacyNote}/></div>;
     const showAppsRail = Boolean(sidebar && app);
     const appGroups = usePage<{appGroups?: ToolGroup[]}>().props.appGroups ?? [];
+    const appCategories = usePage<{appCategories?: ToolGroup[]}>().props.appCategories ?? [];
     const fileActionManifest = usePage<{fileActionManifest?: FileActionManifest}>().props.fileActionManifest ?? {};
     const {apps, togglePin, removeApp} = useToolApps(showAppsRail ? app : null, appGroups.flatMap(group => group.tools));
     const [appsOpen, setAppsOpen] = useState(false);
@@ -45,7 +46,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
     const [activeAppGroup, setActiveAppGroup] = useState<string | null>(null);
     const toolPageUrl = useRef<string | null>(null);
     const closeApps = useCallback(() => {
-        if (typeof window !== 'undefined' && window.location.pathname === '/pdf' && toolPageUrl.current) {
+        if (typeof window !== 'undefined' && window.location.pathname === '/workspace' && toolPageUrl.current) {
             window.history.replaceState(window.history.state, '', toolPageUrl.current);
             toolPageUrl.current = null;
         }
@@ -61,9 +62,9 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
             return;
         }
 
-        if (typeof window !== 'undefined' && window.location.pathname !== '/pdf') {
+        if (typeof window !== 'undefined' && window.location.pathname !== '/workspace') {
             toolPageUrl.current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-            window.history.replaceState(window.history.state, '', '/pdf');
+            window.history.replaceState(window.history.state, '', '/workspace');
         }
 
         setAppsOpen(true);
@@ -106,6 +107,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
                     currentApp={app}
                     apps={apps}
                     groups={appGroups}
+                    categories={appCategories}
                     query={appsQuery}
                     activeGroup={activeAppGroup}
                     onQueryChange={setAppsQuery}

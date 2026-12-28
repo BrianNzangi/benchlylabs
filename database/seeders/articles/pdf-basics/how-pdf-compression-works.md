@@ -24,7 +24,7 @@ Most practical PDF compression is a mix. Text and vectors stay intact; images ar
 
 ## What the compression levels change
 
-Benchly Labs offers three practical levels in [Compress PDF](/pdf/compress):
+Benchly Labs offers three practical levels in [Compress PDF](/workspace/compress):
 
 ### Balanced
 
@@ -72,8 +72,8 @@ If the quality is not acceptable, try the next lower compression level or start 
 
 If compression is not enough, consider the document itself:
 
-- **Remove pages you do not need** with [Delete PDF Pages](/pdf/delete-pages).
-- **Split the document** into smaller parts with [Split PDF](/pdf/split).
+- **Remove pages you do not need** with [Delete PDF Pages](/workspace/delete-pages).
+- **Split the document** into smaller parts with [Split PDF](/workspace/split).
 - **Replace large images** with smaller versions before creating the PDF.
 - **Use a text-only version** for portals that do not need images.
 
@@ -99,10 +99,10 @@ It may remove or rewrite some metadata. If the document's title, author or creat
 
 ### Can I compress a password-protected PDF?
 
-Unlock it first with [Unlock PDF](/pdf/unlock), then compress the unlocked copy. Encrypted files are rejected before compression.
+Unlock it first with [Unlock PDF](/workspace/unlock), then compress the unlocked copy. Encrypted files are rejected before compression.
 
 ## Compress with a check, not a guess
 
-Start with Balanced, compare the size and inspect the smallest details. Move to Strong or Maximum only when the limit requires it. Use [Compress PDF](/pdf/compress) on a copy and keep the original. If the document is still too large, remove or split pages rather than compressing the same file repeatedly.
+Start with Balanced, compare the size and inspect the smallest details. Move to Strong or Maximum only when the limit requires it. Use [Compress PDF](/workspace/compress) on a copy and keep the original. If the document is still too large, remove or split pages rather than compressing the same file repeatedly.
 
 _Last reviewed: 28 November 2026._

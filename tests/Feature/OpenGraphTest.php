@@ -21,7 +21,7 @@ it('renders open graph and twitter metadata for shared links', function () {
 it('shares the open graph image from pages with seo metadata', function () {
     $image = url('/brand/benchly-labs-og.png');
 
-    foreach (['/pdf', '/contact', '/pdf/merge'] as $path) {
+    foreach (['/workspace', '/contact', '/workspace/merge'] as $path) {
         $this->get($path)
             ->assertOk()
             ->assertSee('<meta property="og:image" content="'.$image.'">', false)

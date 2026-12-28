@@ -45,27 +45,34 @@ final class PublicPageController extends Controller
         ]);
     }
 
-    public function pdf(): InertiaResponse
+    public function workspace(): InertiaResponse
     {
-        $metadata = $this->categoryMetadata(ToolCategory::Pdf);
+        $title = 'All Benchly Labs Apps | Benchly Labs';
+        $description = 'Browse every Benchly Labs PDF and document app by task, search the full workspace, or upload a file to find the right tool.';
 
-        return Inertia::render('tools/pdf/apps', [
-            'groups' => $this->toolGroups(ToolCategory::Pdf),
+        return Inertia::render('tools/workspace/apps', [
+            'groups' => $this->workspaceGroups(),
+            'categories' => $this->workspaceCategories(),
             'fileActionManifest' => $this->fileActions->manifest(),
             'ads' => $this->advertisements->payload(),
-            'seo' => $this->seo($metadata['seoTitle'], $metadata['description'], '/pdf', jsonLd: [
-                StructuredData::collectionPage($metadata['name'], $metadata['description'], url('/pdf')),
+            'seo' => $this->seo($title, $description, '/workspace', jsonLd: [
+                StructuredData::collectionPage('All Benchly Labs Apps', $description, url('/workspace')),
                 StructuredData::breadcrumbs([
                     ['name' => 'Home', 'url' => url('/')],
-                    ['name' => $metadata['name'], 'url' => url('/pdf')],
+                    ['name' => 'Workspace', 'url' => url('/workspace')],
                 ]),
             ]),
         ]);
     }
 
-    public function documents(): InertiaResponse
+    public function workspaceTool(string $slug): InertiaResponse
     {
-        return $this->categoryPage(ToolCategory::Documents);
+        $tool = $this->tools->findPublicBySlugAcrossCategories($slug);
+        abort_unless($tool, 404);
+
+        return $tool->category === ToolCategory::Documents
+            ? $this->documentTool($slug)
+            : $this->tool($slug);
     }
 
     public function documentTool(string $slug): InertiaResponse
@@ -86,6 +93,9 @@ final class PublicPageController extends Controller
         $props = [
             'tool' => $tool,
             'relatedTools' => $this->tools->related($tool),
+            'appGroups' => $this->workspaceGroups(),
+            'appCategories' => $this->workspaceCategories(),
+            'fileActionManifest' => $this->fileActions->manifest(),
             'seo' => $this->seo(
                 $tool->seoTitle ?? $tool->name.' | Benchly Labs',
                 $tool->seoDescription ?? $tool->description,
@@ -94,7 +104,7 @@ final class PublicPageController extends Controller
                     StructuredData::webApplication($tool, $canonical),
                     StructuredData::breadcrumbs([
                         ['name' => 'Home', 'url' => url('/')],
-                        ['name' => ToolCategory::Documents->label(), 'url' => url('/documents')],
+                        ['name' => 'Workspace', 'url' => url('/workspace')],
                         ['name' => $tool->name, 'url' => $canonical],
                     ]),
                 ],
@@ -142,7 +152,8 @@ final class PublicPageController extends Controller
         $props = [
             'tool' => $tool,
             'relatedTools' => $this->tools->related($tool),
-            'appGroups' => $this->toolGroups(ToolCategory::Pdf),
+            'appGroups' => $this->workspaceGroups(),
+            'appCategories' => $this->workspaceCategories(),
             'fileActionManifest' => $this->fileActions->manifest(),
             'seo' => $this->seo(
                 $tool->seoTitle ?? $tool->name.' | Benchly Labs',
@@ -152,7 +163,7 @@ final class PublicPageController extends Controller
                     StructuredData::webApplication($tool, $canonical),
                     StructuredData::breadcrumbs([
                         ['name' => 'Home', 'url' => url('/')],
-                        ['name' => 'PDF Tools', 'url' => url('/pdf')],
+                        ['name' => 'Workspace', 'url' => url('/workspace')],
                         ['name' => $tool->name, 'url' => $canonical],
                     ]),
                 ],
@@ -335,7 +346,7 @@ final class PublicPageController extends Controller
     {
         $aboutExists = Page::public()->where('slug', 'about')->exists();
 
-        $static = collect(['/', '/pdf', '/documents', '/blog'])
+        $static = collect(['/', '/workspace', '/blog'])
             ->when($aboutExists, fn ($urls) => $urls->push('/about'))
             ->push('/contact');
 
@@ -425,6 +436,42 @@ final class PublicPageController extends Controller
         ]);
     }
 
+    /** @return list<array{id: string, name: string, description: string, tools: list<array{id: string, name: string, route: string, shortDescription: string, icon: string, iconUrl: ?string, iconBackground: string, artworkUrl: ?string, artworkIsCustom: bool, artworkAlt: ?string}>}> */
+    private function workspaceCategories(): array
+    {
+        return collect(ToolCategory::cases())
+            ->map(function (ToolCategory $category): array {
+                $tools = $this->tools->byCategory($category)->map(fn (Tool $tool): array => $this->publicTool($tool))->values()->all();
+
+                return [
+                    'id' => $category->value,
+                    'name' => $category->label(),
+                    'description' => $category->description(),
+                    'tools' => $tools,
+                ];
+            })
+            ->filter(fn (array $category): bool => $category['tools'] !== [])
+            ->values()
+            ->all();
+    }
+
+    /** @return list<array{id: string, name: string, tools: list<array{id: string, name: string, route: string, shortDescription: string, icon: string, iconUrl: ?string, iconBackground: string, artworkUrl: ?string, artworkIsCustom: bool, artworkAlt: ?string}>}> */
+    private function workspaceGroups(): array
+    {
+        $groups = $this->toolGroups(ToolCategory::Pdf);
+        $documents = $this->tools->byCategory(ToolCategory::Documents);
+
+        if ($documents->isNotEmpty()) {
+            $groups[] = [
+                'id' => 'documents',
+                'name' => 'Create documents',
+                'tools' => $documents->map(fn (Tool $tool): array => $this->publicTool($tool))->values()->all(),
+            ];
+        }
+
+        return $groups;
+    }
+
     /** @return list<array{id: string, name: string, tools: list<array{id: string, name: string, route: string, shortDescription: string, icon: string, iconUrl: ?string, iconBackground: string, artworkUrl: ?string, artworkIsCustom: bool, artworkAlt: ?string}>}> */
     private function toolGroups(ToolCategory $category, bool $featuredOnly = false): array
     {
@@ -434,19 +481,25 @@ final class PublicPageController extends Controller
             ->map(fn (array $group): array => [
                 'id' => $group['id'],
                 'name' => $group['name'],
-                'tools' => $group['tools']->map(fn (Tool $tool): array => [
-                    'id' => $tool->id,
-                    'name' => $tool->name,
-                    'route' => $tool->route(),
-                    'shortDescription' => $tool->shortDescription,
-                    'icon' => $tool->icon,
-                    'iconUrl' => $tool->iconUrl,
-                    'iconBackground' => $tool->iconBackground,
-                    'artworkUrl' => $tool->artworkUrl,
-                    'artworkIsCustom' => $tool->artworkIsCustom,
-                    'artworkAlt' => $tool->artworkAlt,
-                ])->values()->all(),
+                'tools' => $group['tools']->map(fn (Tool $tool): array => $this->publicTool($tool))->values()->all(),
             ])->all();
+    }
+
+    /** @return array{id: string, name: string, route: string, shortDescription: string, icon: string, iconUrl: ?string, iconBackground: string, artworkUrl: ?string, artworkIsCustom: bool, artworkAlt: ?string} */
+    private function publicTool(Tool $tool): array
+    {
+        return [
+            'id' => $tool->id,
+            'name' => $tool->name,
+            'route' => $tool->route(),
+            'shortDescription' => $tool->shortDescription,
+            'icon' => $tool->icon,
+            'iconUrl' => $tool->iconUrl,
+            'iconBackground' => $tool->iconBackground,
+            'artworkUrl' => $tool->artworkUrl,
+            'artworkIsCustom' => $tool->artworkIsCustom,
+            'artworkAlt' => $tool->artworkAlt,
+        ];
     }
 
     /** @return array{name: string, description: string, privacy: string, supportingTitle: string, supportingDescription: string, seoTitle: string} */

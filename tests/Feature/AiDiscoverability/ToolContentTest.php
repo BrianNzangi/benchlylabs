@@ -16,9 +16,9 @@ it('serves the PDF tool guide with canonical metadata and links to the tools', f
         ->where('seo.canonical', url('/pages/choose-the-right-pdf-tool'))
         ->where('seo.title', 'Which Free PDF Tool Do I Need? | Benchly Labs')
         ->where('seo.jsonLd.2.@type', 'WebPage')
-        ->where('page.body_html', fn (string $html): bool => str_contains($html, '/pdf/merge')
-            && str_contains($html, '/pdf/compress')
-            && str_contains($html, '/pdf/ocr')));
+        ->where('page.body_html', fn (string $html): bool => str_contains($html, '/workspace/merge')
+            && str_contains($html, '/workspace/compress')
+            && str_contains($html, '/workspace/ocr')));
 });
 
 it('lists the guide under guides and keeps legal pages under policies in llms.txt', function () {
@@ -36,7 +36,7 @@ it('lists the guide under guides and keeps legal pages under policies in llms.tx
 
 it('links the guide from the public navigation, footer and PDF catalog', function () {
     $sources = [
-        resource_path('js/components/navigation/mega-menu.tsx'),
+        resource_path('js/components/navigation/mega-menu-panel.tsx'),
         resource_path('js/components/navigation/mobile-navigation.tsx'),
         resource_path('js/components/layout/footer.tsx'),
         resource_path('js/pages/tools/category.tsx'),
@@ -47,16 +47,14 @@ it('links the guide from the public navigation, footer and PDF catalog', functio
     }
 });
 
-it('renders FAQ structured data from the shared FAQ component on every tool page', function () {
-    $component = file_get_contents(resource_path('js/components/tools/tool-supporting-content.tsx'));
-
-    expect($component)->toContain("'@type': 'FAQPage'", 'dangerouslySetInnerHTML');
+it('omits legacy supporting FAQ blocks from tool pages', function () {
+    expect(file_exists(resource_path('js/components/tools/tool-supporting-content.tsx')))->toBeFalse();
 
     $pages = glob(resource_path('js/pages/tools/pdf/*.tsx'));
 
     expect($pages)->not->toBeEmpty();
 
     foreach ($pages as $file) {
-        expect(file_get_contents($file))->toMatch('/ToolFaq|MergeSupportingContent/');
+        expect(file_get_contents($file))->not->toMatch('/ToolFaq|MergeSupportingContent/');
     }
 });

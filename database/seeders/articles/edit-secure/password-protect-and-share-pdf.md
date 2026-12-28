@@ -30,7 +30,7 @@ Store the password in a password manager if you need to keep it. If you are send
 
 ## Protect the PDF
 
-1. Open [Protect PDF](/pdf/protect).
+1. Open [Protect PDF](/workspace/protect).
 2. Upload the PDF you own.
 3. Enter the password.
 4. Apply protection and download the new file.
@@ -63,7 +63,7 @@ Do not send the unprotected file as a quick fix unless the recipient is authoris
 
 ## Removing protection later
 
-If you own the file and know the password, you can remove protection with [Unlock PDF](/pdf/unlock) to create an unprotected copy. Use that copy for editing, compression or OCR, then protect it again if needed.
+If you own the file and know the password, you can remove protection with [Unlock PDF](/workspace/unlock) to create an unprotected copy. Use that copy for editing, compression or OCR, then protect it again if needed.
 
 Read [How to remove a PDF password you own](/blog/remove-pdf-password-you-own) for the full workflow and the limits.
 
@@ -100,6 +100,6 @@ No. The pages and text stay the same; the file is encrypted and requires a passw
 
 ## Protect, then hand off carefully
 
-Use [Protect PDF](/pdf/protect) for the file, choose a unique passphrase, and send the password through a separate channel. Keep the master copy and use [Unlock PDF](/pdf/unlock) only for files you own. For the underlying concepts, read [PDF security basics](/blog/pdf-security-basics).
+Use [Protect PDF](/workspace/protect) for the file, choose a unique passphrase, and send the password through a separate channel. Keep the master copy and use [Unlock PDF](/workspace/unlock) only for files you own. For the underlying concepts, read [PDF security basics](/blog/pdf-security-basics).
 
 _Last reviewed: 28 November 2026._

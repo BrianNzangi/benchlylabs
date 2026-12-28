@@ -211,7 +211,7 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
     />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
-        <FileWorkflowHandoff route="/pdf/unlock" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
+        <FileWorkflowHandoff route="/workspace/unlock" acceptedFormats={['pdf']} toolId={toolId} onClaim={(file, format) => choose([file], format)}/>
         <input ref={fileInput} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) choose([file]); }}/>
 
         <ToolWorkbench
@@ -263,7 +263,7 @@ export default function Unlock({tool, relatedTools, seo, ads, limits, flash}: Pr
                             status={{label: 'Password protected', tone: 'amber'}}
                             disabled={process.processing}
                             relatedTools={relatedTools}
-                            allAppsRoute="/pdf"
+                            allAppsRoute="/workspace"
                             footerNote="Unlocked into a new PDF"
                             onReplace={openPicker}
                             onRemove={reset}

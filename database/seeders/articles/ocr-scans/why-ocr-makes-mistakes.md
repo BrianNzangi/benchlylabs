@@ -79,7 +79,7 @@ Do not rely on a search result alone to prove that a document says something. Op
 - **Rescan at a higher resolution** if the image is the problem.
 - **Rotate and crop** if the page is skewed or has a noisy border.
 - **Choose the right language** if the model is mismatched.
-- **Correct the text in an editable copy** if you need a clean document. Convert with [PDF to Word](/pdf/to-word), fix the text and export again.
+- **Correct the text in an editable copy** if you need a clean document. Convert with [PDF to Word](/workspace/to-word), fix the text and export again.
 - **Do not OCR an already searchable PDF** in the hope of improving it. It may add a second, conflicting text layer.
 
 ## Common mistakes
@@ -114,6 +114,6 @@ OCR adds a text layer; it does not make the PDF fully editable. Convert to Word 
 
 ## Review the text that matters
 
-OCR saves time, but it is not a proofreader. Improve the scan, choose the right language, and review names, numbers, tables and signatures against the image. Use [OCR PDF](/pdf/ocr) for the text layer and [PDF to Word](/pdf/to-word) when you need to correct the content.
+OCR saves time, but it is not a proofreader. Improve the scan, choose the right language, and review names, numbers, tables and signatures against the image. Use [OCR PDF](/workspace/ocr) for the text layer and [PDF to Word](/workspace/to-word) when you need to correct the content.
 
 _Last reviewed: 28 November 2026._

@@ -12,7 +12,7 @@ it('renders the homepage with server-provided SEO and PDF-only file routing with
         ->missing('discoveryCategories')
         ->missing('featuredTools')
         ->missing('pdfTools')
-        ->has('toolGroups', 6)
+        ->has('toolGroups', 5)
         ->has('fileActionManifest.pdf.groups', 5)
         ->has('fileActionManifest.jpg.groups', 1)
         ->has('fileActionManifest.docx.groups', 1)
@@ -27,10 +27,10 @@ it('links only PDF tools from the header navigation', function () {
         ->not->toContain('href="/register"', 'href="/login"', '>Create Account<', '>Sign in<', 'href="/pricing"');
 });
 
-it('renders the PDF apps workspace and metadata', function () {
-    $this->get('/pdf')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('tools/pdf/apps')
-        ->where('seo.title', 'PDF Tools | Benchly Labs')
+it('renders the unified workspace and metadata', function () {
+    $this->get('/workspace')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('tools/workspace/apps')
+        ->where('seo.title', 'All Benchly Labs Apps | Benchly Labs')
         ->has('groups', 6));
 });
 
@@ -39,11 +39,11 @@ it('renders every enabled PDF tool and rejects unknown tools', function () {
     foreach ($registry->byCategory(ToolCategory::Pdf) as $tool) {
         $this->get($tool->route())->assertOk();
     }
-    $this->get('/pdf/not-a-tool')->assertNotFound();
+    $this->get('/workspace/not-a-tool')->assertNotFound();
 });
 
 it('exposes migrated multi-file and single-file destinations to the workflow manifest', function () {
-    $this->get('/pdf/merge')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/merge')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('fileActionManifest.pdf.sourceFormat', 'pdf'));
 
     $manifest = app(FileActionResolver::class)->manifest();
@@ -56,15 +56,15 @@ it('exposes migrated multi-file and single-file destinations to the workflow man
 });
 
 it('provides file workflow recommendations to representative document tools', function () {
-    $this->get('/pdf/compress')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/compress')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('fileActionManifest.pdf.sourceFormat', 'pdf'));
 
-    $this->get('/pdf/from-word')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/from-word')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('fileActionManifest.docx.sourceFormat', 'docx'));
 });
 
 it('provides merge PDF metadata from the registry', function () {
-    $this->get('/pdf/merge')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/merge')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/merge')
         ->where('seo.title', 'Merge PDF Online | Benchly Labs')
         ->where('seo.description', 'Merge multiple PDF files into one document quickly and securely.')
@@ -72,7 +72,7 @@ it('provides merge PDF metadata from the registry', function () {
         ->where('limits.maxFiles', 20));
 });
 
-it('redirects removed public sections to their PDF equivalents', function (string $from, string $to) {
+it('redirects legacy workspace urls and removed public sections to their workspace equivalents', function (string $from, string $to) {
     $this->get($from)->assertRedirect($to)->assertStatus(301);
 })->with([
     'pricing' => ['/pricing', '/'],
@@ -82,14 +82,18 @@ it('redirects removed public sections to their PDF equivalents', function (strin
     'signup' => ['/signup', '/'],
     'dashboard' => ['/dashboard', '/'],
     'account' => ['/account', '/'],
-    'image directory' => ['/image', '/pdf'],
-    'image tool' => ['/image/compress', '/pdf'],
-    'text directory' => ['/text', '/pdf'],
-    'text tool' => ['/text/word-counter', '/pdf'],
-    'developer directory' => ['/developer', '/pdf'],
-    'developer tool' => ['/developer/json-formatter', '/pdf'],
-    'generators directory' => ['/generators', '/pdf'],
-    'generator tool' => ['/generators/qr-code', '/pdf'],
+    'image directory' => ['/image', '/workspace'],
+    'image tool' => ['/image/compress', '/workspace'],
+    'text directory' => ['/text', '/workspace'],
+    'text tool' => ['/text/word-counter', '/workspace'],
+    'developer directory' => ['/developer', '/workspace'],
+    'developer tool' => ['/developer/json-formatter', '/workspace'],
+    'generators directory' => ['/generators', '/workspace'],
+    'generator tool' => ['/generators/qr-code', '/workspace'],
+    'legacy pdf directory' => ['/pdf', '/workspace'],
+    'legacy pdf tool' => ['/pdf/merge', '/workspace/merge'],
+    'legacy documents directory' => ['/documents', '/workspace'],
+    'legacy documents tool' => ['/documents/invoice-generator', '/workspace/invoice-generator'],
     'pages directory' => ['/pages', '/'],
     'about page alias' => ['/pages/about', '/about'],
 ]);

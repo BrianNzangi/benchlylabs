@@ -42,7 +42,7 @@ export function UploadedPdfTable({
     status,
     disabled = false,
     relatedTools = [],
-    allAppsRoute = '/pdf',
+    allAppsRoute = '/workspace',
     footerNote,
     onReplace,
     onRemove,

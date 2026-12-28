@@ -67,7 +67,7 @@ Some problems are specific to one direction:
 - **PDF to JPG:** loss of text, links and page structure.
 - **JPG to PDF:** image order, orientation and the absence of OCR.
 
-Use the right direction for the task. If you need editable text, use [PDF to Word](/pdf/to-word). If you need a fixed layout, use [Word to PDF](/pdf/from-word). If you need images, use [PDF to JPG](/pdf/to-jpg). If you need a document from images, use [JPG to PDF](/pdf/from-jpg).
+Use the right direction for the task. If you need editable text, use [PDF to Word](/workspace/to-word). If you need a fixed layout, use [Word to PDF](/workspace/from-word). If you need images, use [PDF to JPG](/workspace/to-jpg). If you need a document from images, use [JPG to PDF](/workspace/from-jpg).
 
 ## When to stop converting
 
@@ -83,7 +83,7 @@ Conversion is not always the answer. Stop and use a different approach when:
 
 ### Why does my converted PDF have missing text?
 
-The PDF may be a scan without OCR, or the conversion may have dropped text boxes. Check whether the text is selectable in the original. If not, run [OCR PDF](/pdf/ocr).
+The PDF may be a scan without OCR, or the conversion may have dropped text boxes. Check whether the text is selectable in the original. If not, run [OCR PDF](/workspace/ocr).
 
 ### Why are my images blurry after conversion?
 
@@ -103,6 +103,6 @@ If the document is short and the layout is simple, conversion is usually faster.
 
 ## Fix the cause, then convert again
 
-Most conversion problems have a specific cause in the source or the export settings. Fix the font, table, image anchor or page size, then convert again. Use [Word to PDF](/pdf/from-word) and [PDF to Word](/pdf/to-word) for the common directions, and check the output on a second device before sending.
+Most conversion problems have a specific cause in the source or the export settings. Fix the font, table, image anchor or page size, then convert again. Use [Word to PDF](/workspace/from-word) and [PDF to Word](/workspace/to-word) for the common directions, and check the output on a second device before sending.
 
 _Last reviewed: 28 November 2026._

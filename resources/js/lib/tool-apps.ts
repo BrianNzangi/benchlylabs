@@ -8,12 +8,13 @@ export const appTones = [
 ];
 
 export const appGroupIcons: Record<string, string> = {
-    organize: 'Files',
-    optimize: 'Minimize2',
     convert: 'Repeat2',
     edit: 'RotateCw',
+    optimize: 'Minimize2',
     security: 'ShieldCheck',
-    intelligence: 'ScanText',
+    extract: 'FileOutput',
+    pdf: 'Files',
+    documents: 'FileText',
 };
 
 const groupAccentColors = [

@@ -15,12 +15,12 @@ class AuditAiReadability extends Command
     /** @var list<array{path: string, markers: list<string>}> */
     private const CHECKS = [
         ['path' => '/', 'markers' => ['data-server-rendered="true"', 'All your PDF tools in one place']],
-        ['path' => '/pdf', 'markers' => ['data-server-rendered="true"', 'Choose the right PDF workflow']],
-        ['path' => '/pdf/merge', 'markers' => ['data-server-rendered="true"', 'How to merge PDFs', '"@type":"FAQPage"']],
-        ['path' => '/pdf/compress', 'markers' => ['data-server-rendered="true"', 'How to compress a PDF']],
+        ['path' => '/workspace', 'markers' => ['data-server-rendered="true"', 'What do you want to work on?']],
+        ['path' => '/workspace/merge', 'markers' => ['data-server-rendered="true"', 'How to merge PDFs', '"@type":"FAQPage"']],
+        ['path' => '/workspace/compress', 'markers' => ['data-server-rendered="true"', 'How to compress a PDF']],
         ['path' => '/robots.txt', 'markers' => ['OAI-SearchBot', 'Sitemap:']],
         ['path' => '/llms.txt', 'markers' => ['# Benchly Labs', '## PDF Tools']],
-        ['path' => '/sitemap.xml', 'markers' => ['<urlset', '/pdf/merge']],
+        ['path' => '/sitemap.xml', 'markers' => ['<urlset', '/workspace/merge']],
     ];
 
     public function handle(): int

@@ -74,7 +74,7 @@ it('saves and removes tool overrides through the tools registry', function () {
     $setting = OpenGraphSetting::query()->where('key', 'tool:merge-pdf')->firstOrFail();
     $image = Storage::disk('open_graph')->url((string) $setting->image_path);
 
-    $this->get('/pdf/merge')->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/merge')->assertInertia(fn (Assert $page) => $page
         ->where('seo.openGraph.title', 'Merge PDFs together')
         ->where('seo.openGraph.description', 'Combine PDF files into one private document.')
         ->where('seo.openGraph.image', $image)
@@ -89,7 +89,7 @@ it('saves and removes tool overrides through the tools registry', function () {
 
     expect(OpenGraphSetting::query()->where('key', 'tool:merge-pdf')->exists())->toBeFalse();
 
-    $this->get('/pdf/merge')->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/merge')->assertInertia(fn (Assert $page) => $page
         ->where('seo.openGraph.title', 'Merge PDF Online | Benchly Labs')
         ->where('seo.openGraph.image', url('/brand/benchly-labs-og.png')));
 });

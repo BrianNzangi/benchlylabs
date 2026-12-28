@@ -8,52 +8,49 @@ it('shares the main navigation with every public page', function () {
         ->has('nav', 2)
         ->where('nav.0.id', 'pdf')
         ->where('nav.0.name', 'PDF Tools')
-        ->where('nav.0.route', '/pdf')
+        ->where('nav.0.route', '/workspace')
         ->where('nav.0.description', 'Edit, convert, optimize, and secure PDF documents.')
         ->where('nav.1.id', 'documents')
         ->where('nav.1.name', 'Documents')
-        ->where('nav.1.route', '/documents')
+        ->where('nav.1.route', '/workspace')
         ->where('nav.1.description', 'Create invoices, receipts and quotations as print-ready PDFs.')
         ->has('nav.1.groups', 1)
-        ->where('nav.1.groups.0.name', 'Create')
+        ->where('nav.1.groups.0.name', 'Create documents')
         ->has('nav.1.groups.0.tools', 3)
         ->where('nav.1.groups.0.tools.0.name', 'Invoice Generator')
         ->where('nav.1.groups.0.tools.0.icon', 'FileText'));
 });
 
-it('groups the PDF navigation into six functional tool groups', function () {
-    $this->get('/pdf')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->has('nav.0.groups', 6)
-        ->where('nav.0.groups.0.id', 'organize')
-        ->where('nav.0.groups.0.name', 'Organize')
+it('groups the PDF navigation into five task groups', function () {
+    $this->get('/workspace')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('nav.0.groups', 5)
+        ->where('nav.0.groups.0.id', 'convert')
+        ->where('nav.0.groups.0.name', 'Convert')
         ->has('nav.0.groups.0.tools', 4)
-        ->where('nav.0.groups.1.id', 'optimize')
-        ->where('nav.0.groups.1.name', 'Optimize')
-        ->has('nav.0.groups.1.tools', 1)
-        ->where('nav.0.groups.2.id', 'convert')
-        ->where('nav.0.groups.2.name', 'Convert')
-        ->has('nav.0.groups.2.tools', 4)
-        ->where('nav.0.groups.3.id', 'edit')
-        ->where('nav.0.groups.3.name', 'Edit')
-        ->has('nav.0.groups.3.tools', 4)
-        ->where('nav.0.groups.4.id', 'security')
-        ->where('nav.0.groups.4.name', 'Security')
-        ->has('nav.0.groups.4.tools', 2)
-        ->where('nav.0.groups.5.id', 'intelligence')
-        ->where('nav.0.groups.5.name', 'Intelligence')
-        ->has('nav.0.groups.5.tools', 1));
+        ->where('nav.0.groups.1.id', 'edit')
+        ->where('nav.0.groups.1.name', 'Edit')
+        ->has('nav.0.groups.1.tools', 7)
+        ->where('nav.0.groups.2.id', 'optimize')
+        ->where('nav.0.groups.2.name', 'Compress and optimize')
+        ->has('nav.0.groups.2.tools', 1)
+        ->where('nav.0.groups.3.id', 'security')
+        ->where('nav.0.groups.3.name', 'Protect')
+        ->has('nav.0.groups.3.tools', 2)
+        ->where('nav.0.groups.4.id', 'extract')
+        ->where('nav.0.groups.4.name', 'Extract')
+        ->has('nav.0.groups.4.tools', 2));
 });
 
 it('exposes the tool details needed by the megamenu', function () {
     $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->has('nav.0.groups.0.tools.0', fn (Assert $tool) => $tool
-            ->where('id', 'merge-pdf')
-            ->where('name', 'Merge PDF')
-            ->where('route', '/pdf/merge')
-            ->where('icon', 'Files')
+            ->where('id', 'pdf-to-jpg')
+            ->where('name', 'PDF to JPG')
+            ->where('route', '/workspace/to-jpg')
+            ->where('icon', 'Images')
             ->where('iconUrl', null)
             ->where('iconBackground', '#3B82F6')
-            ->where('shortDescription', 'Combine PDFs into one document.')));
+            ->where('shortDescription', 'Turn PDF pages into JPG images.')));
 });
 
 it('builds the megamenu from shared navigation with accessible triggers', function () {

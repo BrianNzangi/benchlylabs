@@ -240,6 +240,7 @@ final class ToolOperationManager
     }
 
     /** @param array{status:string,pages_needing_ocr:int,text_pages:int,total_characters:int} $analysis */
+    /** @param array{status:string,pages_needing_ocr:int,text_pages:int,total_characters:int,needs_ocr_pages?:list<int>} $analysis */
     public function markOcrInspected(ToolOperation $operation, string $displayName, int $fileSize, int $pageCount, array $analysis): array
     {
         $state = $this->markInspected($operation, $displayName, $fileSize, $pageCount);

@@ -32,7 +32,7 @@ function wordToPdfBinary(): string
 }
 
 it('renders the operational Word to PDF page', function () {
-    $this->get('/pdf/from-word')->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get('/workspace/from-word')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/from-word')
         ->where('limits.maxFiles', 5)
         ->where('limits.maxFileSizeBytes', 20 * 1024 * 1024)
@@ -43,8 +43,8 @@ it('renders the operational Word to PDF page', function () {
 it('inspects a real DOCX without inventing a page count', function () {
     Storage::fake('tools');
 
-    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => [docxUpload()]])
-        ->assertRedirect('/pdf/from-word')->assertSessionHasNoErrors();
+    $this->from('/workspace/from-word')->post('/pdf/from-word/inspect', ['files' => [docxUpload()]])
+        ->assertRedirect('/workspace/from-word')->assertSessionHasNoErrors();
 
     expect(session('wordToPdfInspection'))
         ->toHaveKeys(['operation', 'capability', 'files', 'filename', 'fileSize', 'characterCount', 'mediaCount', 'expiresAt'])
@@ -55,19 +55,19 @@ it('inspects a real DOCX without inventing a page count', function () {
 it('inspects multiple DOCX files together and enforces the file count limit', function () {
     Storage::fake('tools');
 
-    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => [docxUpload(), docxUpload('second.docx')]])
-        ->assertRedirect('/pdf/from-word')->assertSessionHasNoErrors();
+    $this->from('/workspace/from-word')->post('/pdf/from-word/inspect', ['files' => [docxUpload(), docxUpload('second.docx')]])
+        ->assertRedirect('/workspace/from-word')->assertSessionHasNoErrors();
     expect(session('wordToPdfInspection.files'))->toHaveCount(2);
 
-    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => array_fill(0, 6, docxUpload())])
+    $this->from('/workspace/from-word')->post('/pdf/from-word/inspect', ['files' => array_fill(0, 6, docxUpload())])
         ->assertSessionHasErrors('files');
 });
 
 it('rejects unsupported Word formats and fake DOCX files', function (string $name) {
     $file = UploadedFile::fake()->createWithContent($name, 'not an Open XML package');
 
-    $this->from('/pdf/from-word')->post('/pdf/from-word/inspect', ['files' => [$file]])
-        ->assertRedirect('/pdf/from-word')->assertSessionHasErrors('files.0');
+    $this->from('/workspace/from-word')->post('/pdf/from-word/inspect', ['files' => [$file]])
+        ->assertRedirect('/workspace/from-word')->assertSessionHasErrors('files.0');
 })->with(['legacy.doc', 'macro.docm', 'fake.docx']);
 
 it('requires an unexpired processing capability', function () {
