@@ -22,7 +22,7 @@ final readonly class AddPdfWatermark
         private PdfTextAnalyzer $textAnalyzer,
     ) {}
 
-    public function handle(string $operationId, string $capability, string $scope, ?string $selection, string $text, string $position, int $rotation, int $fontSize, float $opacity): AddPdfWatermarkResult
+    public function handle(string $operationId, string $capability, string $scope, ?string $selection, string $text, string $position, int $rotation, int $fontSize, float $opacity, ?string $outputName = null): AddPdfWatermarkResult
     {
         $operation = $this->operations->authorizeProcessing($operationId, $capability, false);
         $metadata = $this->operations->metadata($operation);
@@ -58,14 +58,15 @@ final readonly class AddPdfWatermark
                 }
             }
 
-            $finalRelative = $operation->outputPath('watermarked.pdf');
+            $downloadName = $this->operations->safeDownloadName($outputName ?? 'watermarked');
+            $finalRelative = $operation->outputPath($downloadName);
             $disk->move($candidateRelative, $finalRelative);
             $token = $this->operations->completeOutputs($operation, ['result-1' => [
-                'path' => 'watermarked.pdf', 'name' => 'watermarked.pdf', 'type' => 'application/pdf',
+                'path' => $downloadName, 'name' => $downloadName, 'type' => 'application/pdf',
                 'size' => $size, 'pageCount' => $pageCount,
             ]]);
 
-            return new AddPdfWatermarkResult(true, route('tools.download.output', [$operation->id, $token, 'result-1']), 'watermarked.pdf', $size, $pageCount, count($pages), $position, $rotation, $fontSize, $opacity, $conversion->durationMilliseconds, (string) $metadata['expires_at']);
+            return new AddPdfWatermarkResult(true, route('tools.download.output', [$operation->id, $token, 'result-1']), $downloadName, $size, $pageCount, count($pages), $position, $rotation, $fontSize, $opacity, $conversion->durationMilliseconds, (string) $metadata['expires_at']);
         } catch (Throwable $exception) {
             $this->operations->fail($operation);
             Log::error('PDF watermarking failed.', ['tool' => 'pdf_watermark', 'operation_id' => $operation->id, 'page_count' => $pageCount, 'watermarked_page_count' => count($pages), 'position' => $position, 'rotation' => $rotation, 'font_size' => $fontSize, 'opacity' => $opacity, 'failure_category' => $exception::class]);

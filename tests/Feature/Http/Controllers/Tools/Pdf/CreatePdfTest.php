@@ -122,7 +122,8 @@ it('replaces toolbar scrolling with a more menu and persisted frequency preferen
         ->and($workbench)
         ->toContain('toolbarScroll', 'ToolToolbar scroll={toolbarScroll}')
         ->and($page)
-        ->toContain('toolbarScroll={false}');
+        ->toContain('sidebar={sidebar}', 'workspaceHeader={result ? undefined : workspaceHeader}', 'app={tool}', 'formId="create-pdf-form"', 'onSubmit={submit}')
+        ->not->toContain('toolbar={result');
 });
 
 it('generates a PDF and exposes a private download with a sanitized filename', function () {

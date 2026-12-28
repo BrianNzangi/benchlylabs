@@ -18,7 +18,7 @@ class WatermarkPdfController extends Controller
     {
         $data = $request->validated();
         try {
-            $result = $add->handle($data['operation'], $data['capability'], $data['scope'], $data['selection'] ?? null, trim($data['text']), $data['position'], $data['rotation'], $data['font_size'], (float) $data['opacity']);
+            $result = $add->handle($data['operation'], $data['capability'], $data['scope'], $data['selection'] ?? null, trim($data['text']), $data['position'], $data['rotation'], $data['font_size'], (float) $data['opacity'], $request->outputName());
         } catch (PdfProcessingException $exception) {
             throw ValidationException::withMessages(['watermark' => $exception->getMessage()]);
         }

@@ -190,19 +190,27 @@ it('uses shadcn select primitives for every tool dropdown', function () {
 it('migrates page numbers and watermark with live previews and full control sets', function () use ($read) {
     $numbers = $read('page-numbers');
     $watermark = $read('watermark');
+    $watermarkToolbar = file_get_contents(resource_path('js/components/tools/pdf/watermark-toolbar.tsx'));
+    $watermarkPages = file_get_contents(resource_path('js/components/tools/pdf/watermark-pages-view.tsx'));
 
     expect($numbers)
         ->toContain('ToolSidebar', 'ToolSidebarSection', 'Position', 'ToolSelectField')
         ->toContain('PageNumbersToolbar', 'PageNumbersPagesView', 'Output file name', 'page-numbers-output-name', 'output_name')
         ->toContain('top-left', 'bottom-right', 'number-of-total')
         ->toContain('starting_number', 'font_size', 'labels', 'position.area', 'Undo', 'Redo', 'keepEditing', 'tool_started', 'tool_failed')
+        ->toContain('selectionHintDismissed', 'Dismiss page selection hint', 'Select pages in the workspace to number only those pages, or leave none selected to number all pages.')
         ->not->toContain('ToolSegmentedControl', 'toolbar=', 'ToolFilePreview', 'previewText')
         ->and($watermark)
-        ->toContain('ToolSidebar', 'ToolFilePreview', 'page={pageNumber}', 'Skipped', 'grid-cols-2', 'ToolSelectField', 'ToolSidebarSection')
-        ->toContain('Watermark text', 'Pages', 'Position', 'Style', 'will receive the watermark')
-        ->toContain('opacity', 'rotation', 'font_size', 'maxTextLength')
-        ->toContain('printable English letters')
-        ->not->toContain('Approximate preview', 'ToolSettingsSection', 'toolbar=');
+        ->toContain('ToolSidebar', 'ToolSelectField', 'ToolSidebarSection', 'WatermarkToolbar', 'WatermarkPagesView')
+        ->toContain('Output file name', 'watermark-output-name', 'output_name', 'Watermark text', 'Pages', 'Position', 'Style', 'will receive the watermark')
+        ->toContain('opacity', 'rotation', 'font_size', 'maxTextLength', 'printable English letters')
+        ->toContain('selectionHintDismissed', 'Dismiss watermark selection hint', 'Click pages in the workspace to watermark only those pages, or leave none selected to watermark all pages.')
+        ->toContain('keepEditing', 'tool_started', 'tool_failed')
+        ->not->toContain('Approximate preview', 'ToolSettingsSection', 'toolbar=', 'ToolFilePreview', 'grid-cols-2')
+        ->and($watermarkToolbar)
+        ->toContain('role="toolbar"', 'aria-label="Watermark tools"', 'Select all pages', 'Deselect all pages', 'Undo', 'Redo', 'Zoom out', 'Zoom in')
+        ->and($watermarkPages)
+        ->toContain('WatermarkedPageCard', 'PDF pages', 'renderPdfPage', 'Skipped', 'Select', 'Deselect');
 });
 
 it('uploads single-file tools as soon as a file is chosen', function () use ($read) {

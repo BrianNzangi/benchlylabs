@@ -1,11 +1,14 @@
 import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
-import {useForm} from '@inertiajs/react';
+import {router, useForm} from '@inertiajs/react';
 import {Download, PencilLine, RotateCcw, X} from '@/components/icons';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
+import {ToolSidebar, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
+import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
 import {CreatePdfCanvas} from '@/components/tools/pdf/create-pdf-canvas';
 import {CreatePdfInspector} from '@/components/tools/pdf/create-pdf-inspector';
 import {CreatePdfPageRail} from '@/components/tools/pdf/create-pdf-page-rail';
@@ -254,6 +257,8 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
 
     const submitLabel = stage === 'processing' ? 'Creating PDF…' : stage === 'uploading' ? 'Uploading…' : 'Download PDF';
     const dialogResult: ToolProgressResult | null = result ? {
+        title: 'Your PDF is ready',
+        summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatFileSize(result.fileSize)}`,
         filename: result.filename,
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Elements', value: String(result.elementCount)}, {label: 'Images', value: String(result.imageCount)}],
@@ -262,7 +267,72 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
         expiresAt: result.expiresAt,
     } : null;
     const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'create-pdf'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
+    const cancelProcessing = () => { router.cancelAll(); setStage('idle'); setErrors([]); };
     const actionButton = <button type="submit" form="create-pdf-form" disabled={form.processing} aria-label={submitLabel} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-brand-secondary px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"><Download aria-hidden="true" size={15}/><span className="hidden sm:inline">{submitLabel}</span></button>;
+    const sidebar = result && dialogResult ? <ToolResultSidebar
+        tool={tool}
+        toolId="create-pdf"
+        result={dialogResult}
+        relatedTools={relatedTools}
+        ttlMinutes={limits.ttlMinutes}
+        onDownload={download}
+        onKeepEditing={() => setResult(null)}
+        onNewTask={reset}
+        onDeleteFiles={reset}
+    /> : <ToolSidebar
+        title={tool.name}
+        description="Create a new PDF from a blank canvas with text, shapes, images, highlights and multiple pages."
+        empty={false}
+        icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
+        settingsDisabled={form.processing || Boolean(result)}
+        actions={<>
+            <ToolSidebarPrimaryButton type="submit" disabled={form.processing || Boolean(result)}>{form.processing ? submitLabel : 'Download PDF'}</ToolSidebarPrimaryButton>
+            <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={form.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+        </>}
+    >
+        <ToolSidebarSection title="Document name">
+            <label htmlFor="document-name" className="sr-only">Document name</label>
+            <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
+                <PencilLine aria-hidden="true" size={15} className="ml-3 shrink-0 text-slate-400"/>
+                <input
+                    id="document-name"
+                    value={editor.document.name}
+                    maxLength={limits.maxNameLength}
+                    onChange={event => editor.setName(event.target.value)}
+                    className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm outline-none"
+                />
+                <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>
+            </div>
+            <p className="mt-1.5 text-sm leading-6 text-slate-600">Used as the filename when you download the PDF.</p>
+        </ToolSidebarSection>
+        <ToolSidebarSection title="Document">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                <div><dt className="text-slate-500">Pages</dt><dd className="font-semibold">{editor.document.pages.length}</dd></div>
+                <div><dt className="text-slate-500">Elements</dt><dd className="font-semibold">{elementCount}</dd></div>
+                <div><dt className="text-slate-500">Page size</dt><dd className="font-semibold capitalize">{editor.document.pageSize}</dd></div>
+                <div><dt className="text-slate-500">Orientation</dt><dd className="font-semibold capitalize">{editor.document.orientation}</dd></div>
+            </dl>
+            <p className="mt-3 text-xs leading-5 text-slate-500">Generated PDFs use Helvetica-compatible fonts and printable Latin-1 text. Images are uploaded only on download{editor.images.length > 0 ? ` · ${formatFileSize(editor.images.reduce((total, image) => total + image.file.size, 0))}` : ''}.</p>
+        </ToolSidebarSection>
+    </ToolSidebar>;
+    const workspaceHeader = result ? undefined : <ToolWorkspaceHeader
+        title={tool.name}
+        icon={tool.icon}
+        iconUrl={tool.iconUrl}
+        iconBackground={tool.iconBackground}
+        hasTask
+        summary={`${editor.document.pages.length} ${editor.document.pages.length === 1 ? 'page' : 'pages'} · ${elementCount} ${elementCount === 1 ? 'element' : 'elements'}`}
+        busy={form.processing}
+        busyLabel={submitLabel}
+        detail={editor.document.name}
+        progress={form.progress?.percentage ?? null}
+        onNewTask={reset}
+        newTaskDisabled={form.processing}
+        primaryAction={actionButton}
+        onCancel={cancelProcessing}
+    />;
 
     return <AppLayout showHeader={false} showFooter={false}><SeoHead seo={seo}/>
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void addImages(files); }}/>
@@ -272,13 +342,13 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
             description="Create a new PDF from a blank canvas with text, shapes, images, highlights and multiple pages."
             ads={ads}
             feedbackToolId="create-pdf"
-            actions={result ? undefined : <div className="flex items-center gap-2">
-                <button type="button" onClick={reset} aria-label="Reset document" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:text-brand-secondary sm:px-4"><RotateCcw aria-hidden="true" size={15}/><span className="hidden sm:inline">Reset</span></button>
-                {actionButton}
-            </div>}
-            toolbar={result ? undefined : <CreatePdfToolbar canUndo={editor.canUndo} canRedo={editor.canRedo} hasSelection={Boolean(selectedElement)} zoom={editor.zoom} elementCount={elementCount} snapEnabled={snapEnabled} onAddElement={addElement} onAddImage={() => imageInput.current?.click()} onUndo={editor.undo} onRedo={editor.redo} onZoomIn={editor.zoomIn} onZoomOut={editor.zoomOut} onFit={editor.fitZoom} onDelete={() => { if (selection) editor.removeElement(selection.pageIndex, selection.elementId); }} onApplyLayout={layout => editor.applyLayout(layout, activePage)} onToggleSnap={() => setSnapEnabled(value => !value)}/>}
+            app={tool}
+            sidebar={sidebar}
+            workspaceHeader={result ? undefined : workspaceHeader}
+            hideAd={false}
+            formId="create-pdf-form"
+            onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
-            toolbarScroll={false}
         >
             {result ? <ToolProgressPanel
                 toolId="create-pdf"
@@ -293,24 +363,21 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                 errors={[]}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={reset}
+                onKeepEditing={() => setResult(null)}
                 onDownload={download}
                 actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId="create-pdf" layout="stacked" startAgainLabel="Create another PDF" onStartAgain={reset}/>}
                 readyTitle="Your PDF is ready"
-            /> : <form id="create-pdf-form" onSubmit={submit} data-tool-upload tabIndex={-1} className="outline-none">
-                        <div className="rounded-xl border bg-white px-4 py-3">
-                            <div className="flex items-center gap-2">
-                                <PencilLine aria-hidden="true" size={16} className="shrink-0 text-brand-secondary"/>
-                                <label htmlFor="document-name" className="sr-only">Document name</label>
-                                <input id="document-name" value={editor.document.name} maxLength={limits.maxNameLength} onChange={event => editor.setName(event.target.value)} className="min-w-0 flex-1 border-0 border-b border-transparent bg-transparent px-0 py-1 text-lg font-bold text-brand-strong outline-none focus:border-brand-secondary"/>
-                                <span className="hidden shrink-0 text-xs font-medium text-slate-500 sm:inline">{editor.document.pages.length} {editor.document.pages.length === 1 ? 'page' : 'pages'} · {elementCount} {elementCount === 1 ? 'element' : 'elements'}</span>
-                            </div>
-                            {editor.draftRestored && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                                <span className="flex-1">Draft restored from this device. Images are not restored; re-add them if needed.</span>
-                                <button type="button" onClick={editor.discardDraft} className="rounded-md p-1 hover:bg-amber-100" aria-label="Dismiss draft notice"><X size={14}/></button>
-                            </div>}
+            /> : <div data-tool-upload tabIndex={-1} className="outline-none">
+                        {editor.draftRestored && <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                            <span className="flex-1">Draft restored from this device. Images are not restored; re-add them if needed.</span>
+                            <button type="button" onClick={editor.discardDraft} className="rounded-md p-1 hover:bg-amber-100" aria-label="Dismiss draft notice"><X size={14}/></button>
+                        </div>}
+
+                        <div className="mb-4 rounded-xl border bg-white p-1.5 shadow-sm">
+                            <CreatePdfToolbar canUndo={editor.canUndo} canRedo={editor.canRedo} hasSelection={Boolean(selectedElement)} zoom={editor.zoom} elementCount={elementCount} snapEnabled={snapEnabled} onAddElement={addElement} onAddImage={() => imageInput.current?.click()} onUndo={editor.undo} onRedo={editor.redo} onZoomIn={editor.zoomIn} onZoomOut={editor.zoomOut} onFit={editor.fitZoom} onDelete={() => { if (selection) editor.removeElement(selection.pageIndex, selection.elementId); }} onApplyLayout={layout => editor.applyLayout(layout, activePage)} onToggleSnap={() => setSnapEnabled(value => !value)}/>
                         </div>
 
-                        <div className="mt-4 grid gap-4 lg:grid-cols-[104px_minmax(0,1fr)] xl:grid-cols-[104px_minmax(0,1fr)_288px]">
+                        <div className="grid gap-4 lg:grid-cols-[104px_minmax(0,1fr)] xl:grid-cols-[104px_minmax(0,1fr)_288px]">
                             <CreatePdfPageRail document={editor.document} pageWidth={pageWidth} pageHeight={pageHeight} images={editor.images} activePage={activePage} maxPages={limits.maxPages} onSelectPage={choosePage} onAddPage={addPage} onDuplicatePage={duplicatePage} onDeletePage={deletePage} onMovePage={movePage}/>
 
                             <div ref={canvasHost} className="min-w-0 overflow-auto rounded-xl border bg-slate-100 p-3 sm:p-4">
@@ -327,9 +394,8 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
 
                         <div className="mt-6 flex flex-col items-center gap-3">
                             <button type="submit" form="create-pdf-form" disabled={form.processing} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden"><Download aria-hidden="true" size={17}/>{submitLabel}</button>
-                            <p className="text-center text-xs text-slate-400">Generated PDFs use Helvetica-compatible fonts and printable Latin-1 text. Images are uploaded only on download{editor.images.length > 0 ? ` · ${formatFileSize(editor.images.reduce((total, image) => total + image.file.size, 0))}` : ''}.</p>
                         </div>
-                    </form>}
+                    </div>}
         </ToolWorkbench>
         <FloatingInterstitial placement="tool-interstitial" config={ads} visible={interstitialVisible}/>
     </AppLayout>;

@@ -146,3 +146,18 @@ The watermarks remain upright relative to the viewed page, centered or edge-alig
 - A private server-rendered PDF thumbnail subsystem was not present in the Page Numbers baseline, so this ticket did not introduce an additional preview rendering endpoint.
 - Watermarks are intentionally placed above existing content. At high opacity, users can obscure important source content; the preview and controlled opacity choices make this visible.
 - Signed PDFs can be processed as structurally valid PDFs, but modifying them invalidates their cryptographic signature. Signature preservation is not supported.
+
+## Merge-style page workspace and top toolbar refactor (2026-12-27)
+
+- Replaced the single stage preview grid with a Merge-style page workspace (`WatermarkPagesView`): lazy-rendered PDF.js page cards with checkboxes, selected rings, live watermark text/position/rotation/size/opacity overlays, and `Skipped` badges for unselected pages.
+- Added the floating `WatermarkToolbar` topbar matching Merge/Rotate/Page Numbers: scope pill (`All N pages watermarked` / `N selected · watermarked only`), Select all, Deselect all, Undo, Redo, Zoom out, Zoom in.
+- Selection now happens via page cards; no selection watermarks all pages, selected pages switch to selected scope. Added the dismissible workspace hint below the toolbar explaining this behavior.
+- Sidebar keeps Watermark text, Position (dropdown with hidden duplicate label), Style (Rotation/Size/Opacity), and Pages count summary; added `Output file name` (`.pdf`, default `watermarked`).
+- Backend `ProcessWatermarkPdfRequest` / `WatermarkPdfController` / `AddPdfWatermark` accept optional `output_name` with safe slug naming; default remains `watermarked.pdf`.
+- Workflow polish: Merge/Rotate-aligned header, fresh-capability re-inspection for Keep editing/cancel, reset input clearing, upload/processing busy states, and `tool_started`/`tool_failed` analytics.
+
+Verification on 2026-12-27:
+
+- `pnpm run build`, `pnpm exec tsc --noEmit`, and Laravel Pint passed.
+- Focused Pest run passed: 57 tests, 1,545 assertions, including custom output filename `draft-copy.pdf`.
+- Headless Chrome verified upload → page cards with CONFIDENTIAL overlays + topbar + dismissible hint, page selection (`Skipped` on page 2), and result `watermarked.pdf` (`2 pages · 1 watermarked`).

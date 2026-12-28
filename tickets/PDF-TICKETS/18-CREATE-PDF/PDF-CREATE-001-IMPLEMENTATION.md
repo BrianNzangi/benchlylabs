@@ -486,3 +486,20 @@ console/page errors: none
 - Promotion slots are responsive and capped; a pinned tool may remain in More on narrower screens until space is available.
 - Pin management is available inside More rather than directly on primary toolbar buttons.
 - Toolbar counts are best effort if localStorage is unavailable.
+
+## Workspace/sidebar refactor (2026-12-27)
+
+- Moved Create PDF into the shared workbench workspace layout:
+  - Added the Apps rail + `ToolSidebar` with primary `Download PDF`, secondary `New task`, a `Document name` section (`.pdf` suffix), and a `Document` summary (pages, elements, page size, orientation, export note).
+  - Added a shared `ToolWorkspaceHeader` showing document stats, busy/download actions, cancel, and New task.
+  - Moved `CreatePdfToolbar` out of the global top header into a rounded workspace toolbar card directly above the editor grid.
+  - Removed the old top-header Reset/Download `actions` and `toolbar` props from this page; the page now uses `app`, `sidebar`, `workspaceHeader`, `formId="create-pdf-form"`, and `onSubmit={submit}` on `ToolWorkbench`.
+  - Removed the nested page-owned `<form>` because `ToolWorkbench` now owns the form wrapper; the hidden image input remains outside it.
+  - Added result-sidebar handling (`ToolResultSidebar`) with Keep editing / New task / Delete my files, while keeping inline `ToolProgressPanel` and workflow actions.
+  - Moved the draft-restored notice above the workspace toolbar.
+
+Verification on 2026-12-27:
+
+- `pnpm run build` and `pnpm exec tsc --noEmit` passed.
+- Create/controller test suite passed; only the pre-existing stale `ToolRolloutFoundationTest` "Open with" assertion failed (unrelated shared result-file-actions text change from another task).
+- Headless Chrome verified `/pdf/create`: apps rail, sidebar (Download PDF / New task / Document name / Document summary), workspace header, toolbar inside `main`, page rail, canvas, and inspector all render in the new workspace layout.

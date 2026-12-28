@@ -24,7 +24,15 @@ final class ProcessWatermarkPdfRequest extends FormRequest
             'rotation' => ['required', 'integer', Rule::in([-45, 0, 45])],
             'font_size' => ['required', 'integer', Rule::in([24, 36, 48, 60, 72])],
             'opacity' => ['required', 'numeric', Rule::in([0.15, 0.25, 0.4, 0.6, 0.8])],
+            'output_name' => ['nullable', 'string', 'max:100'],
         ];
+    }
+
+    public function outputName(): ?string
+    {
+        $name = trim((string) $this->string('output_name'));
+
+        return $name !== '' ? $name : null;
     }
 
     public function messages(): array

@@ -1,6 +1,6 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {FilePlus2, RotateCcw} from '@/components/icons';
+import {FilePlus2, Info, RotateCcw, X} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
@@ -8,7 +8,7 @@ import {PageNumbersPagesView} from '@/components/tools/pdf/page-numbers-pages-vi
 import {maxPageNumbersZoom, PageNumbersToolbar} from '@/components/tools/pdf/page-numbers-toolbar';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolField, ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolField, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
 import {ToolSidebar, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
@@ -77,6 +77,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
     const [undoStack, setUndoStack] = useState<SelectionSnapshot[]>([]);
     const [redoStack, setRedoStack] = useState<SelectionSnapshot[]>([]);
     const [zoomLevel, setZoomLevel] = useState(0);
+    const [selectionHintDismissed, setSelectionHintDismissed] = useState(false);
     const fileInput = useRef<HTMLInputElement>(null);
     const pageCount = inspection?.pageCount ?? 0;
     const selectedPages = useMemo(() => inspection && process.data.scope === 'selected' ? parsePageRange(process.data.selection, pageCount) : [], [inspection, pageCount, process.data.scope, process.data.selection]);
@@ -110,6 +111,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
         const value = flash?.pageNumbersInspection;
         if (value) {
             setInspection(value);
+            setSelectionHintDismissed(false);
             process.setData(data => ({...data, operation: value.operation, capability: value.capability, scope: data.scope ?? 'all', selection: data.selection ?? '', output_name: data.output_name || 'numbered'}));
         }
     }, [flash?.pageNumbersInspection]);
@@ -141,6 +143,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
         }
         upload.setData('file', file);
         setSourceFormat(format);
+        setSelectionHintDismissed(false);
         inspect(file);
     };
     const inspect = (file: File) => {
@@ -197,6 +200,7 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
         setSourceFormat(null);
         setProgressOpen(false);
         setStage('idle');
+        setSelectionHintDismissed(false);
         resetEditor();
         if (fileInput.current) {
             fileInput.current.value = '';
@@ -345,14 +349,28 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                 </div>
                 <p className="mt-1.5 text-sm leading-6 text-slate-600">Name the numbered PDF that downloads.</p>
             </ToolSidebarSection>
-            <ToolSidebarSection title="Pages" description="Select pages in the workspace to number only those pages, or leave none selected to number all pages.">
+            <ToolSidebarSection title="Pages">
                 <ToolSummaryLine>{numberedCount} {numberedCount === 1 ? 'page' : 'pages'} will be numbered, starting at {process.data.starting_number}.</ToolSummaryLine>
             </ToolSidebarSection>
-            <ToolSidebarSection title="Position" description="Avoid placing numbers over important content.">
-                <ToolOptionCards label="Position" name="number-position" value={process.data.position} onChange={value => process.setData('position', value as Position)} options={positions.map(item => ({value: item.value, label: item.short, ariaLabel: item.label}))} columns={3} disabled={process.processing} hideLabel/>
+            <ToolSidebarSection title="Position">
+                <ToolSelectField
+                    label="Position"
+                    id="number-position"
+                    value={process.data.position}
+                    onValueChange={value => process.setData('position', value as Position)}
+                    options={positions.map(item => ({value: item.value, label: item.label}))}
+                    hideLabel
+                />
             </ToolSidebarSection>
             <ToolSidebarSection title="Number format">
-                <ToolOptionCards label="Number format" name="number-format" value={process.data.format} onChange={value => process.setData('format', value as NumberFormat)} options={formats} columns={2} disabled={process.processing} hideLabel/>
+                <ToolSelectField
+                    label="Number format"
+                    id="number-format"
+                    value={process.data.format}
+                    onValueChange={value => process.setData('format', value as NumberFormat)}
+                    options={formats}
+                    hideLabel
+                />
                 <div className="mt-3 grid grid-cols-2 gap-3">
                     <ToolField label="Start at" htmlFor="starting-number">
                         <input id="starting-number" type="number" min="1" max="999999" value={process.data.starting_number} onChange={event => process.setData('starting_number', Number(event.target.value))} className="w-full rounded-lg border px-3 py-2"/>
@@ -440,6 +458,19 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                             onZoomIn={() => setZoomLevel(level => Math.min(maxPageNumbersZoom, level + 1))}
                             disabled={busy}
                         />
+                        {! selectionHintDismissed && <div role="status" className="mx-auto mb-4 flex max-w-3xl items-start gap-2.5 rounded-xl border border-brand-secondary/30 bg-brand-soft px-3.5 py-2.5 text-xs leading-5 text-brand-ink sm:text-sm">
+                            <Info aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-brand-secondary"/>
+                            <p className="min-w-0 flex-1">Select pages in the workspace to number only those pages, or leave none selected to number all pages.</p>
+                            <button
+                                type="button"
+                                onClick={() => setSelectionHintDismissed(true)}
+                                aria-label="Dismiss page selection hint"
+                                title="Dismiss"
+                                className="grid size-7 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                            >
+                                <X aria-hidden="true" size={15} strokeWidth={2}/>
+                            </button>
+                        </div>}
                         <PageNumbersPagesView
                             file={upload.data.file}
                             pageCount={inspection.pageCount}

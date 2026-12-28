@@ -116,3 +116,11 @@ Verification on 2026-12-27:
 - Laravel Pint passed.
 - Focused Pest run passed: 50 tests, 1,490 assertions, including custom output filename `my-numbered-report.pdf`.
 - Headless Chrome verified file upload → page card grid + topbar overlays, page selection (`Skipped` on unselected page), custom output name `report pages`, and result `report-pages.pdf` (`2 pages · 1 numbered`).
+
+### Sidebar dropdown refinement (2026-12-27)
+
+- Replaced the Position tile grid (`TL/TC/TR/BL/BC/BR`) with a shadcn `ToolSelectField` dropdown using full labels: Top left, Top center, Top right, Bottom left, Bottom center, Bottom right.
+- Removed the `Avoid placing numbers over important content.` helper copy.
+- Replaced the Number format tile grid with a `ToolSelectField` dropdown (`1`, `Page 1`, `1 of N`, `Page 1 of N`).
+- Build, `tsc --noEmit`, and 23 focused tests (573 assertions) passed.
+- Removed duplicate visible field labels under `POSITION` and `NUMBER FORMAT` using `hideLabel`; each section now shows one heading and one dropdown value.

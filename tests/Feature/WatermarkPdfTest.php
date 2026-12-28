@@ -97,6 +97,15 @@ it('watermarks only non-contiguous selected pages and downloads watermarked.pdf 
         ->assertHeader('x-content-type-options', 'nosniff');
 });
 
+it('uses a custom output file name for watermarked PDFs', function () {
+    [$manager, $operation, $capability] = watermarkOperation();
+
+    $result = app(AddPdfWatermark::class)->handle($operation->id, $capability, 'all', null, 'DRAFT', 'center', 0, 48, 0.4, 'Draft Copy');
+
+    expect($result->filename)->toBe('draft-copy.pdf')
+        ->and($result->watermarkedPageCount)->toBe(4);
+});
+
 it('requires a valid operation capability', function () {
     Storage::fake('tools');
     [$manager, $operation] = watermarkOperation();

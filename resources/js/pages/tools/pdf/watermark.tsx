@@ -1,15 +1,16 @@
 import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
-import {FilePlus2, RotateCcw} from '@/components/icons';
+import {FilePlus2, Info, RotateCcw, X} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
-import {ToolFilePreview} from '@/components/tools/tool-file-preview';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
+import {WatermarkPagesView} from '@/components/tools/pdf/watermark-pages-view';
+import {maxWatermarkZoom, WatermarkToolbar} from '@/components/tools/pdf/watermark-toolbar';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
-import {ToolOptionCards, ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
+import {ToolSelectField, ToolSummaryLine} from '@/components/tools/tool-settings';
 import {ToolSingleFileStage} from '@/components/tools/tool-single-file-stage';
-import {ToolSidebar, ToolSidebarFileSummary, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
+import {ToolSidebar, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
 import {ToolWorkbench} from '@/components/tools/tool-workbench';
 import {ToolWorkspaceHeader} from '@/components/tools/tool-workspace-header';
@@ -19,7 +20,6 @@ import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
-import {cn} from '@/lib/utils';
 import {parsePageRange} from '@/lib/page-range';
 import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, Seo, Tool, WatermarkInspection, WatermarkLimits, WatermarkResult} from '@/types';
@@ -28,6 +28,8 @@ type Scope = 'all' | 'selected';
 type Position = 'center' | 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 type Rotation = -45 | 0 | 45;
 type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: WatermarkLimits; fileActionManifest: FileActionManifest; flash?: {watermarkInspection?: WatermarkInspection | null; watermarkResult?: WatermarkResult | null}};
+type WatermarkProcess = {operation: string; capability: string; scope: Scope; selection: string; text: string; position: Position; rotation: Rotation; font_size: number; opacity: number; output_name: string};
+type SelectionSnapshot = {scope: Scope; selection: string};
 const toolId = 'pdf-watermark';
 
 const positions: Array<{value: Position; label: string; area: string}> = [
@@ -35,23 +37,47 @@ const positions: Array<{value: Position; label: string; area: string}> = [
     {value: 'center', label: 'Center', area: 'items-center justify-center'},
     {value: 'bottom-left', label: 'Bottom left', area: 'items-end justify-start'}, {value: 'bottom-center', label: 'Bottom center', area: 'items-end justify-center'}, {value: 'bottom-right', label: 'Bottom right', area: 'items-end justify-end'},
 ];
+const serializePages = (pages: number[]): string => {
+    if (pages.length === 0) {
+        return '';
+    }
+    const sorted = [...pages].sort((first, second) => first - second);
+    const chunks: string[] = [];
+    let start = sorted[0];
+    let previous = start;
+    for (let index = 1; index < sorted.length; index += 1) {
+        const page = sorted[index];
+        if (page === previous + 1) {
+            previous = page;
+            continue;
+        }
+        chunks.push(start === previous ? String(start) : `${start}-${previous}`);
+        start = previous = page;
+    }
+    chunks.push(start === previous ? String(start) : `${start}-${previous}`);
+
+    return chunks.join(', ');
+};
 
 export default function Watermark({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
-    const process = useForm<{operation: string; capability: string; scope: Scope; selection: string; text: string; position: Position; rotation: Rotation; font_size: number; opacity: number}>({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25});
+    const process = useForm<WatermarkProcess>({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25, output_name: 'watermarked'});
     const [inspection, setInspection] = useState<WatermarkInspection | null>(flash?.watermarkInspection ?? null);
     const [result, setResult] = useState<WatermarkResult | null>(flash?.watermarkResult ?? null);
     const [errors, setErrors] = useState<string[]>([]);
     const [sourceFormat, setSourceFormat] = useState<string | null>(null);
     const [progressOpen, setProgressOpen] = useState(false);
     const [stage, setStage] = useState<'idle' | 'uploading' | 'processing'>('idle');
+    const [undoStack, setUndoStack] = useState<SelectionSnapshot[]>([]);
+    const [redoStack, setRedoStack] = useState<SelectionSnapshot[]>([]);
+    const [zoomLevel, setZoomLevel] = useState(0);
+    const [selectionHintDismissed, setSelectionHintDismissed] = useState(false);
     const fileInput = useRef<HTMLInputElement>(null);
-    const selectedPages = useMemo(() => inspection && process.data.scope === 'selected' ? parsePageRange(process.data.selection, inspection.pageCount) : [], [inspection, process.data.scope, process.data.selection]);
-    const watermarkedCount = inspection ? (process.data.scope === 'all' ? inspection.pageCount : selectedPages.length) : 0;
+    const pageCount = inspection?.pageCount ?? 0;
+    const selectedPages = useMemo(() => inspection && process.data.scope === 'selected' ? parsePageRange(process.data.selection, pageCount) : [], [inspection, pageCount, process.data.scope, process.data.selection]);
+    const watermarkedPages = useMemo(() => process.data.scope === 'all' ? Array.from({length: pageCount}, (_, index) => index + 1) : selectedPages, [pageCount, process.data.scope, selectedPages]);
+    const watermarkedCount = inspection ? watermarkedPages.length : 0;
     const previewPosition = positions.find(item => item.value === process.data.position)?.area ?? 'items-center justify-center';
-    const pageNumbers = useMemo(() => Array.from({length: inspection?.pageCount ?? 0}, (_, index) => index + 1), [inspection?.pageCount]);
-    const selectedPageSet = useMemo(() => new Set(selectedPages), [selectedPages]);
-    const previewFontSize = Math.max(10, process.data.font_size * 0.25);
 
     useSingleFileToolPersistence({
         storageKey: 'tool:watermark',
@@ -60,10 +86,22 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
     });
 
     useEffect(() => track('tool_viewed', {tool: 'pdf-watermark'}), []);
-    useEffect(() => { if (flash?.watermarkInspection) { setInspection(flash.watermarkInspection); process.setData(data => ({...data, operation: flash.watermarkInspection!.operation, capability: flash.watermarkInspection!.capability})); } }, [flash?.watermarkInspection]);
+    useEffect(() => {
+        const value = flash?.watermarkInspection;
+        if (value) {
+            setInspection(value);
+            setSelectionHintDismissed(false);
+            process.setData(data => ({...data, operation: value.operation, capability: value.capability, scope: data.scope ?? 'all', selection: data.selection ?? '', output_name: data.output_name || 'watermarked'}));
+        }
+    }, [flash?.watermarkInspection]);
     useEffect(() => { const value = flash?.watermarkResult; if (value) { setResult(value); setProgressOpen(true); } }, [flash?.watermarkResult]);
 
-    const collectErrors = (values: Record<string, string>) => setErrors(Object.values(values).filter((value): value is string => typeof value === 'string'));
+    const collectErrors = (values: Record<string, string>) => setErrors(Array.from(new Set(Object.values(values).filter((value): value is string => typeof value === 'string'))));
+    const resetEditor = () => {
+        setUndoStack([]);
+        setRedoStack([]);
+        setZoomLevel(0);
+    };
     const choose = (files: File[], format = 'pdf') => {
         const file = files[0];
         setErrors([]);
@@ -72,34 +110,173 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
         upload.setData('file', null);
         process.reset();
         setSourceFormat(null);
-        if (!file) return;
-        if (file.size > limits.maxFileSizeBytes) return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
-        if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return setErrors(['Please choose a PDF file.']);
+        setSelectionHintDismissed(false);
+        resetEditor();
+        if (! file) {
+            return;
+        }
+        if (file.size > limits.maxFileSizeBytes) {
+            return setErrors([`The PDF must be ${formatFileSize(limits.maxFileSizeBytes)} or smaller.`]);
+        }
+        if (file.type !== 'application/pdf' && ! file.name.toLowerCase().endsWith('.pdf')) {
+            return setErrors(['Please choose a PDF file.']);
+        }
         upload.setData('file', file);
         setSourceFormat(format);
         inspect(file);
     };
-    const inspect = (file: File) => { setErrors([]); track('tool_started', {tool: 'pdf-watermark'}); upload.transform(data => ({...data, file})); upload.post('/pdf/watermark/inspect', {forceFormData: true, preserveScroll: true, onSuccess: scrollToToolbar, onError: collectErrors}); };
+    const inspect = (file: File) => {
+        setErrors([]);
+        track('tool_started', {tool: 'pdf-watermark'});
+        upload.transform(data => ({...data, file}));
+        upload.post('/pdf/watermark/inspect', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: scrollToToolbar,
+            onError: value => {
+                collectErrors(value);
+                track('tool_failed', {tool: 'pdf-watermark'});
+            },
+        });
+    };
     const submit = (event: FormEvent) => {
         event.preventDefault();
         setErrors([]);
         const text = process.data.text.trim();
-        if (!text) return setErrors(['Enter watermark text.']);
-        if (text.length > limits.maxTextLength) return setErrors(['Watermark text is too long.']);
-        if (!/^[\x20-\x7E]+$/.test(text)) return setErrors(['Use printable English letters, numbers, spaces, and punctuation only.']);
-        if (process.data.scope === 'selected' && !selectedPages.length) return setErrors(['Enter page numbers or ranges such as 1, 3-5, 8.']);
+        if (! text) {
+            return setErrors(['Enter watermark text.']);
+        }
+        if (text.length > limits.maxTextLength) {
+            return setErrors(['Watermark text is too long.']);
+        }
+        if (! /^[\x20-\x7E]+$/.test(text)) {
+            return setErrors(['Use printable English letters, numbers, spaces, and punctuation only.']);
+        }
+        if (process.data.scope === 'selected' && ! selectedPages.length) {
+            return setErrors(['Enter page numbers or ranges such as 1, 3-5, 8.']);
+        }
         process.transform(data => ({...data, text: data.text.trim()}));
         setProgressOpen(true);
         setStage('processing');
-        process.post('/pdf/watermark/process', {preserveScroll: true, onSuccess: page => { const value = (page.props.flash as {watermarkResult?: WatermarkResult}).watermarkResult; if (value) { setResult(value); track('tool_completed', {tool: 'pdf-watermark', page_count: String(value.pageCount), watermarked_page_count: String(value.watermarkedPageCount), position: value.position, rotation: String(value.rotation), font_size: String(value.fontSize), opacity: String(value.opacity), duration: String(value.durationMilliseconds)}); } }, onError: values => { collectErrors(values); track('tool_failed', {tool: 'pdf-watermark'}); }, onFinish: () => setStage('idle')});
+        process.post('/pdf/watermark/process', {
+            preserveScroll: true,
+            onSuccess: page => {
+                const value = (page.props.flash as {watermarkResult?: WatermarkResult}).watermarkResult;
+                if (value) {
+                    setResult(value);
+                    track('tool_completed', {tool: 'pdf-watermark', page_count: String(value.pageCount), watermarked_page_count: String(value.watermarkedPageCount), position: value.position, rotation: String(value.rotation), font_size: String(value.fontSize), opacity: String(value.opacity), duration: String(value.durationMilliseconds)});
+                }
+            },
+            onError: values => {
+                collectErrors(values);
+                track('tool_failed', {tool: 'pdf-watermark'});
+            },
+            onFinish: () => setStage('idle'),
+        });
     };
-    const reset = () => { upload.reset(); process.reset(); upload.clearErrors(); process.clearErrors(); setInspection(null); setResult(null); setErrors([]); setSourceFormat(null); setProgressOpen(false); setStage('idle'); };
-    const closeDialog = () => { if (process.processing) { router.cancelAll(); setProgressOpen(false); setStage('idle'); return; } if (result) { reset(); return; } setProgressOpen(false); };
-    const download = (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); track('download_started', {tool: 'pdf-watermark'}); if (result) { const link = document.createElement('a'); link.href = result.downloadUrl; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.remove(); } };
+    const reset = () => {
+        upload.reset();
+        process.reset();
+        upload.clearErrors();
+        process.clearErrors();
+        upload.setData('file', null);
+        process.setData({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25, output_name: 'watermarked'});
+        setInspection(null);
+        setResult(null);
+        setErrors([]);
+        setSourceFormat(null);
+        setProgressOpen(false);
+        setStage('idle');
+        setSelectionHintDismissed(false);
+        resetEditor();
+        if (fileInput.current) {
+            fileInput.current.value = '';
+        }
+    };
+    const closeDialog = () => {
+        if (process.processing) {
+            router.cancelAll();
+            setProgressOpen(false);
+            setStage('idle');
+            setErrors([]);
+            setResult(null);
+            if (upload.data.file) {
+                inspect(upload.data.file);
+            } else {
+                reset();
+            }
+
+            return;
+        }
+        if (result) {
+            reset();
+
+            return;
+        }
+        setProgressOpen(false);
+        setErrors([]);
+    };
+    const keepEditing = () => {
+        setProgressOpen(false);
+        setResult(null);
+        setErrors([]);
+        if (! upload.data.file) {
+            reset();
+
+            return;
+        }
+        inspect(upload.data.file);
+    };
+    const download = (event: MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault();
+        track('download_started', {tool: 'pdf-watermark'});
+        if (result) {
+            const link = document.createElement('a');
+            link.href = result.downloadUrl;
+            link.rel = 'noopener';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+    };
     const openPicker = () => fileInput.current?.click();
 
-    const canSubmit = Boolean(inspection) && !process.processing && watermarkedCount > 0 && process.data.text.trim().length > 0;
-    const submitLabel = process.processing ? 'Adding watermark…' : 'Add Watermark';
+    const currentSnapshot = (): SelectionSnapshot => ({scope: process.data.scope, selection: process.data.selection});
+    const commitSelection = (nextScope: Scope, nextSelection: string) => {
+        setUndoStack(stack => [...stack.slice(-49), currentSnapshot()]);
+        setRedoStack([]);
+        process.setData(data => ({...data, scope: nextScope, selection: nextSelection}));
+    };
+    const togglePage = (page: number) => {
+        const current = process.data.scope === 'selected' ? selectedPages : [];
+        const next = current.includes(page) ? current.filter(item => item !== page) : [...current, page];
+        commitSelection(next.length > 0 ? 'selected' : 'all', next.length > 0 ? serializePages(next) : '');
+    };
+    const selectAll = () => commitSelection('selected', serializePages(Array.from({length: pageCount}, (_, index) => index + 1)));
+    const clearSelection = () => commitSelection('all', '');
+    const undo = () => {
+        if (undoStack.length === 0) {
+            return;
+        }
+        const previous = undoStack[undoStack.length - 1];
+        setUndoStack(stack => stack.slice(0, -1));
+        setRedoStack(stack => [...stack, currentSnapshot()]);
+        process.setData(data => ({...data, ...previous}));
+    };
+    const redo = () => {
+        if (redoStack.length === 0) {
+            return;
+        }
+        const next = redoStack[redoStack.length - 1];
+        setRedoStack(stack => stack.slice(0, -1));
+        setUndoStack(stack => [...stack, currentSnapshot()]);
+        process.setData(data => ({...data, ...next}));
+    };
+
+    const hasUpload = Boolean(upload.data.file || inspection);
+    const busy = upload.processing || process.processing;
+    const canSubmit = Boolean(inspection) && ! busy && watermarkedCount > 0 && process.data.text.trim().length > 0;
+    const submitLabel = upload.processing ? 'Uploading…' : process.processing ? 'Adding watermark…' : 'Add Watermark';
     const submitButton = <button type="submit" form="watermark-form" disabled={!canSubmit} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand-secondary px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-not-allowed disabled:opacity-40 sm:px-5">{submitLabel}</button>;
     const dialogResult: ToolProgressResult | null = result ? {
         summary: `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${result.watermarkedPageCount} watermarked`,
@@ -107,11 +284,11 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
         size: result.fileSize,
         metrics: [{label: 'Pages', value: String(result.pageCount)}, {label: 'Watermarked', value: String(result.watermarkedPageCount)}, {label: 'Opacity', value: `${Math.round(result.opacity * 100)}%`}],
         downloadUrl: result.downloadUrl,
-        downloadLabel: 'Download PDF',
+        downloadLabel: `Download ${result.filename}`,
         expiresAt: result.expiresAt,
     } : null;
     const progressSummary = inspection ? `${inspection.pageCount} pages · ${watermarkedCount} watermarked` : 'Preparing your PDF';
-    const interstitialVisible = Boolean(inspection) && !result && stage === 'idle' && !process.processing;
+    const interstitialVisible = Boolean(inspection) && ! result && stage === 'idle' && ! busy;
     const sidebar = result && dialogResult ? <ToolResultSidebar
         tool={tool}
         toolId={toolId}
@@ -119,46 +296,54 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
         relatedTools={relatedTools}
         ttlMinutes={limits.ttlMinutes}
         onDownload={download}
-        onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+        onKeepEditing={keepEditing}
         onNewTask={reset}
         onDeleteFiles={reset}
     /> : <ToolSidebar
         title={tool.name}
         description="Add a controlled text watermark without rasterizing your PDF."
-        empty={!inspection && !upload.data.file}
+        empty={! hasUpload}
         icon={tool.icon}
         iconUrl={tool.iconUrl}
         iconBackground={tool.iconBackground}
-        settingsDisabled={process.processing || Boolean(result)}
+        settingsDisabled={busy || Boolean(result)}
         actions={<>
-            {!inspection ? <>
+            {! hasUpload ? <>
                 <ToolSidebarPrimaryButton type="button" onClick={openPicker} disabled={upload.processing}>Choose PDF</ToolSidebarPrimaryButton>
-                
             </> : <>
-                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result)}>{submitLabel}</ToolSidebarPrimaryButton>
+                <ToolSidebarPrimaryButton type="submit" disabled={!canSubmit || Boolean(result) || upload.processing}>{submitLabel}</ToolSidebarPrimaryButton>
                 <div className="grid grid-cols-2 gap-2">
-                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={process.processing || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
-                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={process.processing}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={openPicker} disabled={busy || Boolean(result)}><FilePlus2 aria-hidden="true" size={15}/>Replace</ToolSidebarSecondaryButton>
+                    <ToolSidebarSecondaryButton type="button" onClick={reset} disabled={busy}><RotateCcw aria-hidden="true" size={15}/>New task</ToolSidebarSecondaryButton>
                 </div>
-                <ToolSidebarFileSummary filename={inspection.filename}>{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {formatFileSize(inspection.fileSize)}</ToolSidebarFileSummary>
             </>}
         </>}
     >
         {inspection && <>
+            <ToolSidebarSection title="Output file name">
+                <label htmlFor="watermark-output-name" className="sr-only">Output file name</label>
+                <div className="flex items-center overflow-hidden rounded-lg border bg-white focus-within:border-brand-secondary focus-within:ring-2 focus-within:ring-brand-secondary/20">
+                    <input
+                        id="watermark-output-name"
+                        value={process.data.output_name ?? 'watermarked'}
+                        onChange={event => process.setData('output_name', event.target.value)}
+                        maxLength={100}
+                        placeholder="watermarked"
+                        className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-slate-400"
+                    />
+                    <span className="border-l px-3 py-2 text-sm text-slate-500">.pdf</span>
+                </div>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">Name the watermarked PDF that downloads.</p>
+            </ToolSidebarSection>
             <ToolSidebarSection title="Watermark text" description={`Printable English letters, numbers and punctuation · ${process.data.text.length}/${limits.maxTextLength}`}>
                 <label htmlFor="watermark-text" className="sr-only">Watermark text</label>
                 <input id="watermark-text" maxLength={limits.maxTextLength} value={process.data.text} onChange={event => process.setData('text', event.target.value)} className="w-full rounded-lg border px-3 py-2"/>
             </ToolSidebarSection>
-            <ToolSidebarSection title="Pages" description="Apply the watermark to every page or selected pages.">
-                <ToolOptionCards label="Page scope" name="watermark-scope" value={process.data.scope} onChange={value => process.setData('scope', value as Scope)} options={[{value: 'all', label: 'All pages'}, {value: 'selected', label: 'Selected pages'}]} columns={2} disabled={process.processing} hideLabel/>
-                {process.data.scope === 'selected' && <div className="mt-3">
-                    <label htmlFor="watermark-selection" className="text-sm font-medium">Pages to watermark</label>
-                    <input id="watermark-selection" value={process.data.selection} onChange={event => process.setData('selection', event.target.value)} placeholder="1,3-5,8" className="mt-1.5 w-full rounded-lg border px-3 py-2"/>
-                    <p className="mt-1 text-sm leading-6 text-slate-600">Pages 1–{inspection.pageCount}; ranges and comma-separated pages are supported. {selectedPages.length} selected.</p>
-                </div>}
+            <ToolSidebarSection title="Pages">
+                <ToolSummaryLine>{watermarkedCount} {watermarkedCount === 1 ? 'page' : 'pages'} will receive the watermark.</ToolSummaryLine>
             </ToolSidebarSection>
             <ToolSidebarSection title="Position">
-                <ToolSelectField label="Position" id="watermark-position" value={process.data.position} onValueChange={value => process.setData('position', value as Position)} options={positions.map(item => ({value: item.value, label: item.label}))}/>
+                <ToolSelectField label="Position" id="watermark-position" value={process.data.position} onValueChange={value => process.setData('position', value as Position)} options={positions.map(item => ({value: item.value, label: item.label}))} hideLabel/>
             </ToolSidebarSection>
             <ToolSidebarSection title="Style">
                 <div className="grid gap-3">
@@ -167,7 +352,6 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                     <ToolSelectField label="Opacity" id="opacity" value={String(process.data.opacity)} onValueChange={value => process.setData('opacity', Number(value))} options={limits.opacityValues.map(value => ({value: String(value), label: `${Math.round(value * 100)}%`}))}/>
                 </div>
             </ToolSidebarSection>
-            <ToolSummaryLine>{watermarkedCount} {watermarkedCount === 1 ? 'page' : 'pages'} will receive the watermark.</ToolSummaryLine>
         </>}
     </ToolSidebar>;
     const workspaceHeader = <ToolWorkspaceHeader
@@ -175,14 +359,16 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
         icon={tool.icon}
         iconUrl={tool.iconUrl}
         iconBackground={tool.iconBackground}
-        hasTask={Boolean(inspection)}
-        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}` : undefined}
-        busy={process.processing}
+        emptyTitle="Add a PDF to start"
+        emptySummary="Takes PDF · add one file"
+        hasTask={hasUpload}
+        summary={inspection ? `${inspection.pageCount} ${inspection.pageCount === 1 ? 'page' : 'pages'}${watermarkedCount > 0 ? ` · ${watermarkedCount} watermarked` : ''}` : undefined}
+        busy={busy}
         busyLabel={submitLabel}
         detail={inspection?.filename}
         progress={upload.progress?.percentage ?? null}
         onNewTask={reset}
-        newTaskDisabled={process.processing}
+        newTaskDisabled={busy}
         primaryAction={!inspection || result ? undefined : submitButton}
         onCancel={closeDialog}
     />;
@@ -199,7 +385,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             workspaceHeader={result ? undefined : workspaceHeader}
             app={tool}
             sidebar={sidebar}
-            hideAd={!inspection && !upload.data.file}
+            hideAd={! hasUpload}
             formId="watermark-form"
             onSubmit={submit}
             privacyTtlMinutes={limits.ttlMinutes}
@@ -217,7 +403,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                 errors={errors}
                 ttlMinutes={limits.ttlMinutes}
                 onClose={closeDialog}
-                onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
+                onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
                 actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Watermark another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
@@ -226,38 +412,59 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
             />
             ) : <>
             <PdfPreviewProvider>
-                {!inspection ? <div className="w-full">
+                {! inspection ? <div className="w-full">
                         <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={upload.processing} onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset} progress={upload.progress?.percentage ?? null} notes={`PDF only · up to ${formatNoteFileSize(limits.maxFileSizeBytes)} · deleted after ${limits.ttlMinutes} min`} >
                         </ToolSingleFileStage>
                         {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </div> : <>
-                        <ToolSingleFileStage file={upload.data.file} format={sourceFormat} accept="application/pdf,.pdf" disabled={process.processing} inspection={inspection} showPreview={false} showActions={false} className="max-w-none" onChoose={files => choose(files)} onReplace={file => choose([file])} onRemove={reset}>
-                            <div className="flex flex-wrap items-end justify-between gap-2">
-                                <div>
-                                    <p className="font-semibold text-brand-heading">Preview</p>
-                                    <p className="mt-1 text-sm text-slate-500">{inspection.pageCount} {inspection.pageCount === 1 ? 'page' : 'pages'} · {watermarkedCount} watermarked</p>
-                                </div>
-                                <p className="text-xs text-slate-500">Approximate placement; final output is calculated per page.</p>
-                            </div>
-                            <div className="mt-4 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                                {pageNumbers.map(pageNumber => {
-                                    const watermarked = process.data.scope === 'all' || selectedPageSet.has(pageNumber);
-
-                                    return <figure key={pageNumber} className={cn('relative overflow-hidden rounded-lg border bg-white', watermarked ? 'border-brand-secondary/40' : 'opacity-60')}>
-                                        <ToolFilePreview file={upload.data.file} format={sourceFormat} page={pageNumber} className="rounded-none border-0" alt={`Page ${pageNumber} of ${inspection.filename}`}/>
-                                        <span className="absolute left-2 top-2 rounded-md bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">Page {pageNumber}</span>
-                                        {watermarked
-                                            ? <div className={cn('pointer-events-none absolute inset-0 flex p-3', previewPosition)}>
-                                                <span className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-bold text-slate-800" style={{opacity: process.data.opacity, fontSize: `${previewFontSize}px`, transform: `rotate(${process.data.rotation}deg)`}}>{process.data.text || 'CONFIDENTIAL'}</span>
-                                            </div>
-                                            : <span className="absolute right-2 top-2 rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Skipped</span>}
-                                    </figure>;
-                                })}
-                            </div>
-                            <button type="submit" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
-                        </ToolSingleFileStage>
-                        {errors.length > 0 && <div role="alert" className="mx-auto mt-4 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
-                    </>}
+                    </div> : <div className="w-full" data-watermark-editor>
+                        <WatermarkToolbar
+                            selectedCount={selectedPages.length}
+                            totalPages={pageCount}
+                            allSelected={pageCount > 0 && selectedPages.length === pageCount}
+                            onSelectAll={selectAll}
+                            onClearSelection={clearSelection}
+                            canUndo={undoStack.length > 0}
+                            canRedo={redoStack.length > 0}
+                            onUndo={undo}
+                            onRedo={redo}
+                            zoomLevel={zoomLevel}
+                            onZoomOut={() => setZoomLevel(level => Math.max(0, level - 1))}
+                            onZoomIn={() => setZoomLevel(level => Math.min(maxWatermarkZoom, level + 1))}
+                            disabled={busy}
+                        />
+                        {! selectionHintDismissed && <div role="status" className="mx-auto mb-4 flex max-w-3xl items-start gap-2.5 rounded-xl border border-brand-secondary/30 bg-brand-soft px-3.5 py-2.5 text-xs leading-5 text-brand-ink sm:text-sm">
+                            <Info aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-brand-secondary"/>
+                            <p className="min-w-0 flex-1">Click pages in the workspace to watermark only those pages, or leave none selected to watermark all pages.</p>
+                            <button
+                                type="button"
+                                onClick={() => setSelectionHintDismissed(true)}
+                                aria-label="Dismiss watermark selection hint"
+                                title="Dismiss"
+                                className="grid size-7 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                            >
+                                <X aria-hidden="true" size={15} strokeWidth={2}/>
+                            </button>
+                        </div>}
+                        <WatermarkPagesView
+                            file={upload.data.file}
+                            pageCount={pageCount}
+                            selectedPages={selectedPages}
+                            watermarkedPages={watermarkedPages}
+                            showSkipped={process.data.scope === 'selected'}
+                            text={process.data.text}
+                            positionArea={previewPosition}
+                            rotation={process.data.rotation}
+                            fontSize={process.data.font_size}
+                            opacity={process.data.opacity}
+                            zoomLevel={zoomLevel}
+                            disabled={busy}
+                            onSelect={togglePage}
+                        />
+                        <div className="mt-6 flex flex-col items-center gap-3">
+                            <button type="submit" form="watermark-form" disabled={!canSubmit} className="flex min-h-11 w-full items-center justify-center rounded-full bg-brand-secondary px-5 font-semibold text-white transition-colors hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-40 sm:hidden">{submitLabel}</button>
+                        </div>
+                        {errors.length > 0 && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"><ul className="list-disc space-y-1 pl-5">{errors.map(error => <li key={error}>{error}</li>)}</ul></div>}
+                    </div>}
             </PdfPreviewProvider>
             </>}
         </ToolWorkbench>
