@@ -23,7 +23,7 @@ export function CreatePdfPageRail({document, pageWidth, pageHeight, images, acti
 
     return <div className="flex gap-3 overflow-x-auto pb-2 xl:flex-col xl:overflow-visible xl:pb-0">
         {document.pages.map((page, index) => <div key={page.id} className="w-[104px] shrink-0">
-            <button type="button" onClick={() => onSelectPage(index)} aria-current={activePage === index ? 'page' : undefined} className={`group relative block w-full overflow-hidden rounded-md border-2 bg-white transition-colors ${activePage === index ? 'border-brand-secondary' : 'border-slate-200 hover:border-brand-secondary/60'}`} style={{aspectRatio: `${pageWidth} / ${pageHeight}`}} aria-label={`Page ${index + 1}`}>
+            <button type="button" onClick={() => onSelectPage(index)} aria-current={activePage === index ? 'page' : undefined} className={`paper-surface group relative block w-full overflow-hidden rounded-md border-2 bg-white transition-colors ${activePage === index ? 'border-brand-secondary' : 'border-slate-200 hover:border-brand-secondary/60'}`} style={{aspectRatio: `${pageWidth} / ${pageHeight}`}} aria-label={`Page ${index + 1}`}>
                 <div className="pointer-events-none absolute left-1 top-1" style={{width: pageWidth, height: pageHeight, transform: `scale(${scale})`, transformOrigin: 'top left'}}>
                     <CreatePdfHeaderFooter document={document} pageIndex={index} images={images} readOnly/>
                     <div className="pdf-flow-surface select-none" aria-hidden="true" dangerouslySetInnerHTML={{__html: page.body ?? ''}}/>
@@ -42,7 +42,7 @@ export function CreatePdfPageRail({document, pageWidth, pageHeight, images, acti
             </div>
         </div>)}
 
-        <button type="button" onClick={onAddPage} disabled={!canAdd} className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-md border-2 border-dashed border-slate-300 bg-white/60 text-slate-500 transition-colors hover:border-brand-secondary hover:text-brand-secondary disabled:cursor-not-allowed disabled:opacity-40" aria-label="Add page">
+        <button type="button" onClick={onAddPage} disabled={!canAdd} className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-md border-2 border-dashed border-slate-300 bg-(--surface)/60 text-slate-500 transition-colors hover:border-brand-secondary hover:text-brand-secondary disabled:cursor-not-allowed disabled:opacity-40" aria-label="Add page">
             <span className="text-center text-xs font-semibold"><Plus className="mx-auto" size={20}/>Add page</span>
         </button>
     </div>;

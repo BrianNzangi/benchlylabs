@@ -123,7 +123,7 @@ it('keeps the three generators on the shared editor without browser persistence'
         ->not->toContain('localStorage', 'sessionStorage', 'analytics', 'document.cookie');
 
     expect(file_get_contents($root.'/components/documents/document-canvas.tsx'))
-        ->toContain('data-testid="document-canvas"', 'Add Your Logo', 'previewTotalsRows', 'Bill To', 'Line Item', 'Remove item')
+        ->toContain('data-testid="document-canvas"', 'paper-surface', 'Add Your Logo', 'previewTotalsRows', 'Bill To', 'Line Item', 'Remove item')
         ->toContain('document-discount-value', 'document-tax-value', 'document-shipping', 'TotalsModeInput', 'Repeat2', 'Switch discount to fixed amount', 'Switch tax to fixed amount')
         ->not->toContain('<select', 'localStorage', 'sessionStorage');
 

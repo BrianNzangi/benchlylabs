@@ -54,10 +54,10 @@ export function MergeFileCard({file, index, total, disabled, selected, cardWidth
             >
                 <MergeFilePreview file={file} width={Math.max(260, Math.round(cardWidth * 1.9))}/>
             </button>
-            <button type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={`Remove ${file.name}`} className="absolute right-2 top-2 grid size-6 place-items-center rounded-md bg-white/95 text-slate-500 shadow-sm transition-colors hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40">
+            <button type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={`Remove ${file.name}`} className="absolute right-2 top-2 grid size-6 place-items-center rounded-md bg-(--surface)/95 text-slate-500 shadow-sm transition-colors hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40">
                 <X aria-hidden="true" size={13}/>
             </button>
-            <button type="button" onClick={() => setPreviewOpen(true)} aria-label={`Preview ${file.name}`} title={`Preview ${file.name}`} className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full border bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
+            <button type="button" onClick={() => setPreviewOpen(true)} aria-label={`Preview ${file.name}`} title={`Preview ${file.name}`} className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full border bg-(--surface)/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
                 <ZoomIn aria-hidden="true" size={15}/>
             </button>
         </div>

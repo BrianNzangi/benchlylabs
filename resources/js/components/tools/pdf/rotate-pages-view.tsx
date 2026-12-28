@@ -71,7 +71,7 @@ function RotatePageCard({pdf, pageNumber, rotation, selected, disabled, onSelect
                 aria-label={`${selected ? 'Deselect' : 'Select'} page ${pageNumber}`}
                 className="block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-60"
             >
-                <span className={cn('relative grid place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50', landscape ? 'aspect-[4/3]' : 'aspect-[3/4]')}>
+                <span className={cn('paper-surface relative grid place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50', landscape ? 'aspect-[4/3]' : 'aspect-[3/4]')}>
                     {source
                         ? <img src={source} alt={`Page ${pageNumber}`} loading="lazy" className={cn('h-full w-full object-contain transition-opacity', loading && 'opacity-60')}/>
                         : failed
@@ -79,7 +79,7 @@ function RotatePageCard({pdf, pageNumber, rotation, selected, disabled, onSelect
                             : <LoaderCircleIcon aria-hidden="true" size={20} className="animate-spin text-brand-secondary"/>}
                     <span aria-hidden="true" className={cn(
                         'absolute left-2 top-2 grid size-5 place-items-center rounded-md border-2 transition-colors',
-                        selected ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 bg-white/95 text-transparent',
+                        selected ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 bg-(--surface)/95 text-transparent',
                     )}>
                         <Check size={13} strokeWidth={3}/>
                     </span>

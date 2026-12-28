@@ -458,7 +458,7 @@ export default function WordToPdf({tool, relatedTools, seo, ads, limits, flash}:
                                 onClick={() => setNoticeDismissed(true)}
                                 aria-label="Dismiss package inspection notice"
                                 title="Dismiss"
-                                className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                                className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-(--surface)/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
                             >
                                 <X aria-hidden="true" size={16} strokeWidth={2}/>
                             </button>

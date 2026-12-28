@@ -85,7 +85,7 @@ export function SplitPageCard({file, pageNumber, position, partNumber, selected,
                 aria-label={`${selected ? 'Deselect' : 'Select'} page ${pageNumber}`}
                 className="block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
             >
-                <span className="relative grid aspect-[3/4] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
+                <span className="paper-surface relative grid aspect-[3/4] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
                     {source
                         ? <img src={source} alt={file ? `Page ${pageNumber} of ${file.name}` : `Page ${pageNumber}`} className="h-full w-full object-contain"/>
                         : failed
@@ -93,7 +93,7 @@ export function SplitPageCard({file, pageNumber, position, partNumber, selected,
                             : <LoaderCircleIcon aria-hidden="true" size={20} className="animate-spin text-brand-secondary"/>}
                     <span aria-hidden="true" className={cn(
                         'absolute left-2 top-2 grid size-5 place-items-center rounded-md border-2 transition-colors',
-                        selected ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 bg-white/95 text-transparent',
+                        selected ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 bg-(--surface)/95 text-transparent',
                     )}>
                         <Check size={13} strokeWidth={3}/>
                     </span>
@@ -105,7 +105,7 @@ export function SplitPageCard({file, pageNumber, position, partNumber, selected,
                 onClick={onRemove}
                 aria-label={`Delete page ${pageNumber}`}
                 title={canDelete ? `Delete page ${pageNumber}` : 'Keep at least one page'}
-                className="absolute right-2 top-2 grid size-7 place-items-center rounded-full border bg-white/95 text-slate-500 shadow-sm transition-colors hover:border-red-200 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40"
+                className="absolute right-2 top-2 grid size-7 place-items-center rounded-full border bg-(--surface)/95 text-slate-500 shadow-sm transition-colors hover:border-red-200 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40"
             >
                 <Trash2 aria-hidden="true" size={14} strokeWidth={2}/>
             </button>
@@ -114,7 +114,7 @@ export function SplitPageCard({file, pageNumber, position, partNumber, selected,
                 onClick={() => setPreviewOpen(true)}
                 aria-label={`Preview page ${pageNumber}`}
                 title={`Preview page ${pageNumber}`}
-                className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full border bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-full border bg-(--surface)/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
             >
                 <ZoomIn aria-hidden="true" size={15} strokeWidth={2}/>
             </button>}

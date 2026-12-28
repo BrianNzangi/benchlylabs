@@ -61,7 +61,7 @@ function InlineZoneInput({
         }}
         onChange={event => onChange(event.target.value)}
         style={{fontFamily: 'Helvetica, Arial, sans-serif', fontSize: 9, lineHeight: 1.25, color: '#6b7280', textAlign: align}}
-        className="pointer-events-auto h-7 w-full min-w-0 rounded border border-transparent bg-transparent px-1 outline-none placeholder:text-slate-300 hover:border-dashed hover:border-slate-300 focus:border-brand-secondary focus:bg-white/90"
+        className="pointer-events-auto h-7 w-full min-w-0 rounded border border-transparent bg-transparent px-1 outline-none placeholder:text-slate-300 hover:border-dashed hover:border-slate-300 focus:border-brand-secondary focus:bg-(--surface)/90"
     />;
 }
 
@@ -106,7 +106,7 @@ export function CreatePdfHeaderFooter({document, pageIndex, images, readOnly = f
                                 title={`Change ${band} image`}
                                 disabled={readOnly}
                                 onClick={() => onImageClick?.(scope, band)}
-                                className={cn('flex h-7 items-center justify-start overflow-hidden rounded px-0.5', !readOnly && 'pointer-events-auto hover:bg-white/80')}
+                                className={cn('flex h-7 items-center justify-start overflow-hidden rounded px-0.5', !readOnly && 'pointer-events-auto hover:bg-(--surface)/80')}
                             >
                                 <img src={image.url} alt="" className="max-h-6 w-auto max-w-full object-contain" draggable={false}/>
                             </button>;

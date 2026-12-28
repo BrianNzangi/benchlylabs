@@ -23,7 +23,11 @@ it('defines the official brand tokens centrally', function () {
         ->toContain('--brand-heading: var(--dark-foreground)')
         ->toContain('--brand-strong: var(--dark-foreground)')
         ->toContain('--dark-background: #0F172A')
-        ->toContain('--dark-surface: #1E293B');
+        ->toContain('--dark-surface: #1E293B')
+        ->toContain('--workspace-bg: #F5F5F5')
+        ->toContain('--workspace-bg: #0F1015')
+        ->toContain('background-color: var(--workspace-bg)')
+        ->toContain('.paper-surface');
 });
 
 it('uses the official logo assets and supports a persisted theme toggle', function () {

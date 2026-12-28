@@ -70,12 +70,12 @@ function JpgImageCard({item, index, total, disabled, onMove, onRemove}: {item: J
         className={cn('group flex w-36 shrink-0 flex-col', dragging && 'opacity-60')}
     >
         <div className={cn('relative overflow-hidden rounded-lg border bg-white p-1.5 shadow-sm transition', dragging && 'ring-2 ring-brand-secondary')}>
-            <div className="grid aspect-[3/4] place-items-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+            <div className="paper-surface grid aspect-[3/4] place-items-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
                 {item.previewUrl
                     ? <img src={item.previewUrl} alt={`Preview of ${item.name}`} loading="lazy" onLoad={event => setMeasured({width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight})} className="h-full w-full object-contain"/>
                     : <span className="grid place-items-center gap-1 text-center text-slate-400"><ImagePlus aria-hidden="true" size={20}/><span className="text-[10px] font-semibold uppercase tracking-wide">{item.detail ?? 'Image'}</span></span>}
             </div>
-            {onRemove && <button type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={`Remove ${item.name}`} className="absolute right-2 top-2 grid size-6 place-items-center rounded-md bg-white/95 text-slate-500 shadow-sm transition-colors hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40">
+            {onRemove && <button type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={`Remove ${item.name}`} className="absolute right-2 top-2 grid size-6 place-items-center rounded-md bg-(--surface)/95 text-slate-500 shadow-sm transition-colors hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-40">
                 <X aria-hidden="true" size={13}/>
             </button>}
         </div>

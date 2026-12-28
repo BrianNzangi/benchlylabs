@@ -176,6 +176,13 @@ Verification on 2026-12-28:
   - Existing PDF tool `/workspace/merge` still renders in the shared workspace shell.
 - Visual screenshots reviewed for the workspace task sidebar and invoice editor shell.
 
+### Dark mode workspace and paper surfaces - 2026-12-28
+
+- Fixed the tool workspace background in dark mode by introducing a `--workspace-bg` token (`#F5F5F5` light / `#0F1015` dark) used by `.bg-workspace`, including sticky gap strips on the workspace header and result bar.
+- Added a `.paper-surface` token scope that restores the light palette for document canvases, PDF editor pages, page thumbnails, and document previews. Paper surfaces stay white with accurate dark-on-white text in both themes.
+- Adapted translucent white controls and hover states to use `bg-(--surface)/...` / `hover:bg-(--surface)/...`, and kept number badges, tooltips and skipped-page labels dark in dark mode.
+- Updated brand, Create PDF and document generator regression assertions; verified dark workspace, Create PDF and invoice canvas screenshots with zero console errors.
+
 ## Notes and limitations
 
 - Internal processing POST routes retain their existing `/pdf/...` and `/documents/render` paths to avoid breaking established request contracts; these are not public pages.

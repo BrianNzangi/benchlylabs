@@ -211,7 +211,7 @@ export function CreatePdfCanvas({document, pageIndex, pageWidth, pageHeight, sca
             <div className="absolute left-0 top-0 size-5 border-b border-r border-slate-200 bg-slate-100" aria-hidden="true"/>
 
             <div
-                className="relative shrink-0 overflow-hidden bg-white"
+                className="paper-surface relative shrink-0 overflow-hidden bg-white"
                 style={{width: pageWidth * scale, height: pageHeight * scale}}
                 aria-label="Document page canvas"
                 onPointerDown={event => {

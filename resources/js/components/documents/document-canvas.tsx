@@ -142,7 +142,7 @@ export function DocumentCanvas({
         <div
             data-testid="document-canvas"
             aria-label={`${title} canvas`}
-            className="mx-auto w-full rounded-sm bg-white p-5 shadow-xl ring-1 ring-slate-200 [&_button]:[font-family:inherit] [&_input]:[font-family:inherit] [&_select]:[font-family:inherit] [&_textarea]:[font-family:inherit] sm:p-8 lg:p-10"
+            className="paper-surface mx-auto w-full rounded-sm bg-white p-5 shadow-xl ring-1 ring-slate-200 [&_button]:[font-family:inherit] [&_input]:[font-family:inherit] [&_select]:[font-family:inherit] [&_textarea]:[font-family:inherit] sm:p-8 lg:p-10"
             style={bodyStyle}
         >
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">

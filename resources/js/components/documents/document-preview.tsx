@@ -35,7 +35,7 @@ export function DocumentPreview({document, totals, template, logoUrl}: DocumentP
 
     return <div className="overflow-x-auto rounded-xl border bg-slate-100 p-3 sm:p-4" data-testid="document-preview" aria-label="Document preview">
         <div
-            className="mx-auto bg-white shadow-sm [zoom:0.46] sm:[zoom:0.62] lg:[zoom:0.7] xl:[zoom:0.8]"
+            className="paper-surface mx-auto bg-white shadow-sm [zoom:0.46] sm:[zoom:0.62] lg:[zoom:0.7] xl:[zoom:0.8]"
             style={{
                 width: `${paper.width}pt`,
                 minHeight: `${paper.height}pt`,

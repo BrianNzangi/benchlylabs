@@ -439,7 +439,7 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, flash}:
                                 onClick={() => setSelectionHintDismissed(true)}
                                 aria-label="Dismiss watermark selection hint"
                                 title="Dismiss"
-                                className="grid size-7 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-white/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                                className="grid size-7 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-(--surface)/70 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
                             >
                                 <X aria-hidden="true" size={15} strokeWidth={2}/>
                             </button>

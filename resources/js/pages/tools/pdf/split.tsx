@@ -667,7 +667,7 @@ export default function Split({tool, relatedTools, seo, ads, limits, flash}: Pro
                             onZoomIn={() => setZoomLevel(level => Math.min(maxSplitZoom, level + 1))}
                             disabled={busy}
                         />
-                        {parts.length === 0 ? <div className="mx-auto max-w-xl rounded-xl border border-dashed border-slate-300 bg-white/70 p-10 text-center text-sm text-slate-500">
+                        {parts.length === 0 ? <div className="mx-auto max-w-xl rounded-xl border border-dashed border-slate-300 bg-(--surface)/70 p-10 text-center text-sm text-slate-500">
                             {activeMode === 'extract' ? 'Enter pages to extract in the sidebar to preview them here.' : 'Enter at least one valid range in the sidebar to preview parts here.'}
                         </div> : <SplitPageEditor
                             file={upload.data.file}

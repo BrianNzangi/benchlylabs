@@ -70,6 +70,7 @@
     --surface-muted: #F8FAFC;
     --card: #FFFFFF;
     --border: #E2E8F0;
+    --workspace-bg: #F5F5F5;
 
     --foreground: #334155;
     --muted: #64748B;
@@ -99,6 +100,7 @@
     --surface-muted: #1E293B;
     --card: #1E293B;
     --border: #334155;
+    --workspace-bg: #0F1015;
 
     --foreground: #F8FAFC;
     --muted: #CBD5E1;
@@ -165,7 +167,64 @@ html {
 }
 
 .bg-workspace {
-    background-color: #F5F5F5;
+    background-color: var(--workspace-bg);
+}
+
+/*
+ * Document pages and editable canvases represent paper, so they keep the light
+ * palette in both themes. This keeps previews faithful to the exported PDF and
+ * keeps dark-on-white text readable when the surrounding app is dark.
+ */
+.paper-surface {
+    color-scheme: light;
+    background-color: #FFFFFF;
+    --background: #F8FAFC;
+    --surface: #FFFFFF;
+    --surface-muted: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --foreground: #334155;
+    --muted: #64748B;
+    --muted-foreground: #64748B;
+    --brand-heading: #0F1015;
+    --brand-strong: #0F1015;
+    --brand-ink: #1D4ED8;
+    --brand-soft: #EFF6FF;
+    --brand-secondary: #3B82F6;
+    --primary: #3B82F6;
+    --primary-foreground: #FFFFFF;
+    --color-slate-50: #F8FAFC;
+    --color-slate-100: #F1F5F9;
+    --color-slate-200: #E2E8F0;
+    --color-slate-300: #CBD5E1;
+    --color-slate-400: #94A3B8;
+    --color-slate-500: #64748B;
+    --color-slate-600: #475569;
+    --color-slate-700: #334155;
+    --color-slate-800: #1E293B;
+    --color-slate-900: #0F172A;
+    --color-slate-950: #020617;
+    --color-emerald-50: #ECFDF5;
+    --color-emerald-200: #A7F3D0;
+    --color-emerald-600: #059669;
+    --color-emerald-700: #047857;
+    --color-emerald-800: #065F46;
+    --color-emerald-900: #064E3B;
+    --color-emerald-950: #022C22;
+    --color-amber-50: #FFFBEB;
+    --color-amber-200: #FDE68A;
+    --color-amber-300: #FCD34D;
+    --color-amber-600: #D97706;
+    --color-amber-700: #B45309;
+    --color-amber-950: #451A03;
+    --color-rose-50: #FFF1F2;
+    --color-rose-200: #FECDD3;
+    --color-rose-300: #FDA4AF;
+    --color-red-50: #FEF2F2;
+    --color-red-200: #FECACA;
+    --color-red-600: #DC2626;
+    --color-red-700: #B91C1C;
+    --color-red-800: #991B1B;
 }
 
 body {
@@ -339,6 +398,19 @@ input {
 
 [data-theme="dark"] .hover\:bg-white:hover {
     background-color: #334155;
+}
+
+/* Number badges, tooltips and skipped-page labels stay dark even though slate text tokens invert. */
+[data-theme="dark"] .bg-slate-900 {
+    background-color: #0F1015;
+}
+
+[data-theme="dark"] .bg-slate-900\/85 {
+    background-color: rgb(15 16 21 / 0.85);
+}
+
+[data-theme="dark"] .bg-slate-700\/85 {
+    background-color: rgb(51 65 85 / 0.85);
 }
 
 @media (prefers-reduced-motion:reduce) {

@@ -119,7 +119,7 @@ it('provides rich text flow editing, rulers, snap guides and predefined page lay
         ->not->toContain('xl:grid-cols-[104px_minmax(0,1fr)_288px]')
         ->not->toContain('Used as the filename', 'Generated PDFs use Helvetica', 'Title, date and editable body text', 'Applies to Page')
         ->and($canvas)
-        ->toContain('CreatePdfFlowEditor', 'CreatePdfRuler', 'snapAxis', 'data-guide', 'snapEnabled', 'CreatePdfHeaderFooter')
+        ->toContain('CreatePdfFlowEditor', 'CreatePdfRuler', 'snapAxis', 'data-guide', 'snapEnabled', 'CreatePdfHeaderFooter', 'paper-surface')
         ->and($flowEditor)
         ->toContain('contentEditable', 'execCommand', 'applyBlockStyle', 'applyFontSize', 'toggleBold', 'toggleItalic', 'applyAlign', 'applyColor', 'onBeforeInput', 'onPaste', 'data-block')
         ->toContain('resolveOverflow', 'pullFromNextPage', 'splitOverflowingBlock', 'scheduleReflow')

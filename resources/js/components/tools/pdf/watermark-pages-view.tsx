@@ -77,7 +77,7 @@ function WatermarkedPageCard({pdf, pageNumber, selected, watermarked, showSkippe
                 aria-label={`${selected ? 'Deselect' : 'Select'} page ${pageNumber}`}
                 className="block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:pointer-events-none disabled:opacity-60"
             >
-                <span className={cn('relative grid aspect-[3/4] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50', !watermarked && 'opacity-70')}>
+                <span className={cn('paper-surface relative grid aspect-[3/4] place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50', !watermarked && 'opacity-70')}>
                     {source
                         ? <img src={source} alt={`Page ${pageNumber}`} loading="lazy" className="h-full w-full object-contain"/>
                         : failed
@@ -88,7 +88,7 @@ function WatermarkedPageCard({pdf, pageNumber, selected, watermarked, showSkippe
                     </span>}
                     <span aria-hidden="true" className={cn(
                         'absolute left-2 top-2 grid size-5 place-items-center rounded-md border-2 transition-colors',
-                        selected ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 bg-white/95 text-transparent',
+                        selected ? 'border-brand-secondary bg-brand-secondary text-white' : 'border-slate-300 bg-(--surface)/95 text-transparent',
                     )}>
                         <Check size={13} strokeWidth={3}/>
                     </span>
