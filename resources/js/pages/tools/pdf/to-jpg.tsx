@@ -2,7 +2,6 @@ import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from '
 import {router, useForm} from '@inertiajs/react';
 import {FilePlus2, Info, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
@@ -20,10 +19,9 @@ import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, PdfToJpgLimits, PdfToJpgResult, Seo, SplitInspection, Tool} from '@/types';
 
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: PdfToJpgLimits; fileActionManifest: FileActionManifest; flash?: {pdfToJpgInspection?: SplitInspection | null; pdfToJpgResult?: PdfToJpgResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: PdfToJpgLimits; flash?: {pdfToJpgInspection?: SplitInspection | null; pdfToJpgResult?: PdfToJpgResult | null}};
 type PageMode = 'all' | 'selected';
 type Quality = 'standard' | 'high';
 const toolId = 'pdf-to-jpg';
@@ -65,7 +63,7 @@ function PdfToJpgLimitsInfo({limits}: {limits: PdfToJpgLimits}) {
     </span>;
 }
 
-export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function PdfToJpg({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
     const process = useForm<{operation: string; capability: string; page_mode: PageMode; selected_pages: string; quality: Quality}>({operation: '', capability: '', page_mode: 'all', selected_pages: '', quality: 'standard'});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.pdfToJpgInspection ?? null);
@@ -289,7 +287,6 @@ export default function PdfToJpg({tool, relatedTools, seo, ads, limits, fileActi
                 onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Convert another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle={`Your ${result?.outputType === 'jpg' ? 'JPG is' : 'JPG images are'} ready`}
                 errorTitle={inspection ? 'The pages were not converted' : 'The PDF could not be inspected'}
             />

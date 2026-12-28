@@ -2,7 +2,6 @@ import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from '
 import {router, useForm} from '@inertiajs/react';
 import {FilePlus2, Info, RotateCcw, X} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {WatermarkPagesView} from '@/components/tools/pdf/watermark-pages-view';
@@ -21,13 +20,12 @@ import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, Seo, Tool, WatermarkInspection, WatermarkLimits, WatermarkResult} from '@/types';
 
 type Scope = 'all' | 'selected';
 type Position = 'center' | 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 type Rotation = -45 | 0 | 45;
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: WatermarkLimits; fileActionManifest: FileActionManifest; flash?: {watermarkInspection?: WatermarkInspection | null; watermarkResult?: WatermarkResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: WatermarkLimits; flash?: {watermarkInspection?: WatermarkInspection | null; watermarkResult?: WatermarkResult | null}};
 type WatermarkProcess = {operation: string; capability: string; scope: Scope; selection: string; text: string; position: Position; rotation: Rotation; font_size: number; opacity: number; output_name: string};
 type SelectionSnapshot = {scope: Scope; selection: string};
 const toolId = 'pdf-watermark';
@@ -59,7 +57,7 @@ const serializePages = (pages: number[]): string => {
     return chunks.join(', ');
 };
 
-export default function Watermark({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function Watermark({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
     const process = useForm<WatermarkProcess>({operation: '', capability: '', scope: 'all', selection: '', text: 'CONFIDENTIAL', position: 'center', rotation: -45, font_size: 48, opacity: 0.25, output_name: 'watermarked'});
     const [inspection, setInspection] = useState<WatermarkInspection | null>(flash?.watermarkInspection ?? null);
@@ -406,7 +404,6 @@ export default function Watermark({tool, relatedTools, seo, ads, limits, fileAct
                 onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Watermark another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your watermarked PDF is ready"
                 errorTitle="The watermark was not added"
             />

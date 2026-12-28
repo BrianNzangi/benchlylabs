@@ -2,7 +2,6 @@ import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
 import {Eye, EyeOff, FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
@@ -19,13 +18,12 @@ import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, ProtectResult, Seo, SplitInspection, Tool} from '@/types';
 
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: {maxFileSizeBytes: number; ttlMinutes: number}; fileActionManifest: FileActionManifest; flash?: {protectInspection?: SplitInspection | null; protectResult?: ProtectResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: {maxFileSizeBytes: number; ttlMinutes: number}; flash?: {protectInspection?: SplitInspection | null; protectResult?: ProtectResult | null}};
 const toolId = 'protect-pdf';
 
-export default function Protect({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function Protect({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
     const process = useForm<{operation: string; capability: string; password: string; password_confirmation: string}>({operation: '', capability: '', password: '', password_confirmation: ''});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.protectInspection ?? null);
@@ -253,7 +251,6 @@ export default function Protect({tool, relatedTools, seo, ads, limits, fileActio
                 onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Protect another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your protected PDF is ready"
                 errorTitle={inspection ? 'The PDF was not protected' : 'The PDF could not be inspected'}
             />

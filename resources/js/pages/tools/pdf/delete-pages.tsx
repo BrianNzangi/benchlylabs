@@ -2,7 +2,6 @@ import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from '
 import {router, useForm} from '@inertiajs/react';
 import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
@@ -19,13 +18,12 @@ import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, DeletePagesResult, Seo, SplitInspection, Tool} from '@/types';
 
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: {maxFileSizeBytes: number; ttlMinutes: number}; fileActionManifest: FileActionManifest; flash?: {deletePagesInspection?: SplitInspection | null; deletePagesResult?: DeletePagesResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: {maxFileSizeBytes: number; ttlMinutes: number}; flash?: {deletePagesInspection?: SplitInspection | null; deletePagesResult?: DeletePagesResult | null}};
 const toolId = 'delete-pdf-pages';
 
-export default function DeletePages({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function DeletePages({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
     const process = useForm<{operation: string; capability: string; selection: string}>({operation: '', capability: '', selection: ''});
     const [inspection, setInspection] = useState<SplitInspection | null>(flash?.deletePagesInspection ?? null);
@@ -175,7 +173,6 @@ export default function DeletePages({tool, relatedTools, seo, ads, limits, fileA
                 onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Delete pages from another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your new PDF is ready"
                 errorTitle="The pages were not removed"
             />

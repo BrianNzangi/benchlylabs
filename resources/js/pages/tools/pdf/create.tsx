@@ -3,7 +3,6 @@ import {router, useForm} from '@inertiajs/react';
 import {Download, PencilLine, RotateCcw, X} from '@/components/icons';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
 import {ToolSidebar, ToolSidebarPrimaryButton, ToolSidebarSecondaryButton, ToolSidebarSection} from '@/components/tools/tool-sidebar';
 import {ToolResultSidebar} from '@/components/tools/tool-result-sidebar';
@@ -27,12 +26,11 @@ import {createHeaderFooter, type HeaderFooterZone, type PdfHeaderFooter} from '@
 import {formatFileSize} from '@/lib/format-file-size';
 import {cn} from '@/lib/utils';
 import {toServerDocument, validateDocument, type PdfElementType, type PdfLayoutId} from '@/lib/pdf-editor-model';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, CreatePdfLimits, CreatePdfResult, Seo, Tool} from '@/types';
 
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: CreatePdfLimits; fileActionManifest: FileActionManifest; flash?: {createPdfResult?: CreatePdfResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: CreatePdfLimits; flash?: {createPdfResult?: CreatePdfResult | null}};
 
-export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function CreatePdf({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const editor = usePdfDocumentEditor(limits);
     const form = useForm<{document: string; images: File[]}>({document: '', images: []});
     const [activePage, setActivePage] = useState(0);
@@ -548,7 +546,6 @@ export default function CreatePdf({tool, relatedTools, seo, ads, limits, fileAct
                 onClose={reset}
                 onKeepEditing={() => setResult(null)}
                 onDownload={download}
-                actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId="create-pdf" layout="stacked" startAgainLabel="Create another PDF" onStartAgain={reset}/>}
                 readyTitle="Your PDF is ready"
             /> : <div data-tool-upload tabIndex={-1} className="outline-none">
                         {editor.draftRestored && <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">

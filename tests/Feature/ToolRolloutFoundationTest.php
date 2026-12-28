@@ -74,6 +74,7 @@ it('builds a single-file stage from the drop zone, provider preview and inspecti
         ->toContain('onChoose', 'onReplace', 'onRemove', 'progress', 'rotation', 'overlay', 'showPreview')
         ->toContain('Replace', 'Remove', 'aria-busy', 'size-14', 'PdfDocumentPreview', 'ZoomIn', 'Preview ${filename}')
         ->toContain('ready', 'Format', 'Size', 'Pages', 'details.map', 'md:grid-cols-[minmax(180px,240px)_minmax(0,1fr)]', 'overflow-hidden rounded-xl border bg-white shadow-sm')
+        ->not->toContain('File selected')
         ->and($preview)
         ->toContain('useOptionalPdfPreview', 'openPdfDocument', 'renderPdfPage', 'IntersectionObserver', 'FileText', 'rotate(')
         ->toContain('page = 1', 'page, 320')
@@ -124,9 +125,9 @@ it('uses the shared inline panel for merge and create', function () {
     $create = file_get_contents(resource_path('js/pages/tools/pdf/create.tsx'));
 
     expect($merge)
-        ->toContain('ToolProgressPanel', 'FileWorkflowActions', 'MergeFileGrid', 'MergePagesView', 'ToolWorkbench')
-        ->not->toContain('MergeProgressDialog', 'FileResult')
+        ->toContain('ToolProgressPanel', 'MergeFileGrid', 'MergePagesView', 'ToolWorkbench')
+        ->not->toContain('MergeProgressDialog', 'FileResult', 'FileWorkflowActions', 'Change action')
         ->and($create)
-        ->toContain('ToolProgressPanel', 'FileWorkflowActions', 'CreatePdfToolbar', 'CreatePdfCanvas', 'ToolWorkbench')
-        ->not->toContain('FileResult');
+        ->toContain('ToolProgressPanel', 'CreatePdfToolbar', 'CreatePdfCanvas', 'ToolWorkbench')
+        ->not->toContain('FileResult', 'FileWorkflowActions', 'Change action');
 });

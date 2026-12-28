@@ -2,7 +2,6 @@ import {FormEvent, useEffect, useMemo, useRef, useState, type MouseEvent} from '
 import {router, useForm} from '@inertiajs/react';
 import {FilePlus2, Info, RotateCcw, X} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PageNumbersPagesView} from '@/components/tools/pdf/page-numbers-pages-view';
 import {maxPageNumbersZoom, PageNumbersToolbar} from '@/components/tools/pdf/page-numbers-toolbar';
@@ -21,13 +20,12 @@ import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {parsePageRange} from '@/lib/page-range';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, PageNumbersInspection, PageNumbersLimits, PageNumbersResult, Seo, Tool} from '@/types';
 
 type Scope = 'all' | 'selected';
 type Position = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 type NumberFormat = 'number' | 'page-number' | 'number-of-total' | 'page-number-of-total';
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: PageNumbersLimits; fileActionManifest: FileActionManifest; flash?: {pageNumbersInspection?: PageNumbersInspection | null; pageNumbersResult?: PageNumbersResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: PageNumbersLimits; flash?: {pageNumbersInspection?: PageNumbersInspection | null; pageNumbersResult?: PageNumbersResult | null}};
 type PageNumbersProcess = {operation: string; capability: string; scope: Scope; selection: string; starting_number: number; format: NumberFormat; position: Position; font_size: number; output_name: string};
 type SelectionSnapshot = {scope: Scope; selection: string};
 const toolId = 'pdf-page-numbers';
@@ -65,7 +63,7 @@ const serializePages = (pages: number[]): string => {
     return chunks.join(', ');
 };
 
-export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function PageNumbers({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
     const process = useForm<PageNumbersProcess>({operation: '', capability: '', scope: 'all', selection: '', starting_number: 1, format: 'number', position: 'bottom-center', font_size: 10, output_name: 'numbered'});
     const [inspection, setInspection] = useState<PageNumbersInspection | null>(flash?.pageNumbersInspection ?? null);
@@ -432,7 +430,6 @@ export default function PageNumbers({tool, relatedTools, seo, ads, limits, fileA
                 onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Number another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your numbered PDF is ready"
                 errorTitle="Page numbers were not added"
             />

@@ -2,7 +2,6 @@ import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
 import {FilePlus2, RotateCcw, ScanText} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {ToolProgressPanel, type ToolProgressResult} from '@/components/tools/tool-progress-panel';
@@ -19,10 +18,9 @@ import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
 import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, OcrPdfInspection, OcrPdfLimits, OcrPdfResult, Seo, Tool} from '@/types';
 
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: OcrPdfLimits; fileActionManifest: FileActionManifest; flash?: {ocrPdfInspection?: OcrPdfInspection | null; ocrPdfResult?: OcrPdfResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: OcrPdfLimits; flash?: {ocrPdfInspection?: OcrPdfInspection | null; ocrPdfResult?: OcrPdfResult | null}};
 const toolId = 'ocr-pdf';
 
 const statusCopy: Record<OcrPdfInspection['textStatus'], string> = {
@@ -31,7 +29,7 @@ const statusCopy: Record<OcrPdfInspection['textStatus'], string> = {
     searchable: 'This PDF already has selectable text. OCR can still improve scanned areas.',
 };
 
-export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function OcrPdf({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
     const process = useForm({operation: '', capability: '', language: 'eng'});
     const [inspection, setInspection] = useState<OcrPdfInspection | null>(flash?.ocrPdfInspection ?? null);
@@ -254,7 +252,6 @@ export default function OcrPdf({tool, relatedTools, seo, ads, limits, fileAction
                 onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="OCR another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your searchable PDF is ready"
                 errorTitle={inspection ? 'OCR could not be completed' : 'The PDF could not be inspected'}
             />

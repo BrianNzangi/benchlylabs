@@ -2,7 +2,6 @@ import {FormEvent, useEffect, useRef, useState, type MouseEvent} from 'react';
 import {router, useForm} from '@inertiajs/react';
 import {FilePlus2, RotateCcw} from '@/components/icons';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {PdfPreviewProvider} from '@/components/tools/pdf/pdf-preview-provider';
 import {RotatePagesView} from '@/components/tools/pdf/rotate-pages-view';
@@ -19,11 +18,10 @@ import {track} from '@/lib/analytics';
 import {useSingleFileToolPersistence} from '@/lib/tool-persistence';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {scrollToToolbar} from '@/lib/scroll-to-toolbar';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, RotateInspection, RotateLimits, RotateResult, Seo, Tool} from '@/types';
 
 type RotationType = 'clockwise' | 'counterclockwise' | 'half-turn';
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: RotateLimits; fileActionManifest: FileActionManifest; flash?: {rotateInspection?: RotateInspection | null; rotateResult?: RotateResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: RotateLimits; flash?: {rotateInspection?: RotateInspection | null; rotateResult?: RotateResult | null}};
 type RotateProcess = {operation: string; capability: string; page_rotations: Record<string, number>; output_name: string};
 
 const toolId = 'rotate-pdf';
@@ -31,7 +29,7 @@ const normalizeDegrees = (degrees: number) => ((Math.round(degrees) % 360) + 360
 const rotationType = (degrees: number): RotationType => normalizeDegrees(degrees) === 180 ? 'half-turn' : normalizeDegrees(degrees) === 270 ? 'counterclockwise' : 'clockwise';
 const rotationLabel = (rotation: string) => ({clockwise: '90° right', counterclockwise: '90° left', 'half-turn': '180°', mixed: 'Mixed angles'}[rotation] ?? rotation);
 
-export default function Rotate({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function Rotate({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const upload = useForm<{file: File | null}>({file: null});
     const process = useForm<RotateProcess>({operation: '', capability: '', page_rotations: {}, output_name: 'rotated'});
     const [inspection, setInspection] = useState<RotateInspection | null>(flash?.rotateInspection ?? null);
@@ -366,7 +364,6 @@ export default function Rotate({tool, relatedTools, seo, ads, limits, fileAction
                 onKeepEditing={keepEditing}
                 relatedTools={relatedTools}
                 onDownload={download}
-                actions={<FileWorkflowActions file={upload.data.file} sourceFormat={sourceFormat} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Rotate another PDF" onStartAgain={() => { reset(); openPicker(); }}/>}
                 readyTitle="Your rotated PDF is ready"
                 errorTitle="The PDF was not rotated"
             />

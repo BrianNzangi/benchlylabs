@@ -22,10 +22,9 @@ it('wires the memory-only handoff and inline success controls into single-file t
 
     foreach ($singleFile as $slug) {
         $source = $read('pdf/'.$slug.'.tsx');
-        expect($source)->toContain('FileWorkflowActions', 'ToolProgressPanel')
+        expect($source)->toContain('ToolProgressPanel')
             ->and($source)->toMatch('/FileWorkflowHandoff|claimFileHandoff/')
-            ->and($source)->toContain('actions={')
-            ->and($source)->not->toContain('FileResult', 'FileMultiResult');
+            ->and($source)->not->toContain('FileWorkflowActions', 'FileResult', 'FileMultiResult', 'Change action', 'startAgainLabel');
     }
 
     expect($read('pdf/split.tsx'))
@@ -39,14 +38,22 @@ it('wires the memory-only handoff and inline success controls into single-file t
         ->not->toContain('FileWorkflowActions', 'Convert another DOCX', 'Change action');
 });
 
+it('keeps workflow action footers out of every PDF tool page', function () use ($pdfTools, $read) {
+    foreach ($pdfTools as $slug) {
+        expect($read('pdf/'.$slug.'.tsx'))
+            ->not->toContain('FileWorkflowActions', 'startAgainLabel', 'Change action')
+            ->not->toMatch('/actions=\{<FileWorkflowActions/');
+    }
+});
+
 it('keeps multi-file destinations on deliberate Start Again only', function () use ($read) {
     $merge = $read('pdf/merge.tsx');
-    expect($merge)->toContain('FileWorkflowActions', 'file={null}', 'FileWorkflowHandoff', 'ToolProgressPanel')
+    expect($merge)->toContain('FileWorkflowHandoff', 'ToolProgressPanel')
         ->and($merge)->toContain('addFiles')
-        ->and($merge)->not->toContain('FileResult')
+        ->and($merge)->not->toContain('FileWorkflowActions', 'FileResult', 'Change action', 'startAgainLabel')
         ->and($read('pdf/from-jpg.tsx'))
         ->toContain('ToolProgressPanel', 'addFiles')
-        ->not->toContain('FileResult');
+        ->not->toContain('FileWorkflowActions', 'FileResult', 'Change action');
 });
 
 it('never sends protection passwords into analytics', function () use ($read) {

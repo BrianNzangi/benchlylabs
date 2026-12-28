@@ -49,7 +49,7 @@ type Props = {
     onDownload?: (event: MouseEvent<HTMLAnchorElement>) => void;
     onKeepEditing?: () => void;
     relatedTools?: Tool[];
-    /** Extra actions rendered under the success surface, such as FileWorkflowActions. */
+    /** Extra actions rendered under the success surface. */
     actions?: ReactNode;
     /** Hide the progress surface for success-only panels. */
     showSteps?: boolean;

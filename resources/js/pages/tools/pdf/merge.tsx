@@ -4,7 +4,6 @@ import {Plus, RotateCcw, RotateCw} from '@/components/icons';
 import {Progress, ProgressLabel, ProgressValue} from '@/components/ui/progress';
 import {FloatingInterstitial} from '@/components/ads/floating-interstitial';
 import {FileDropZone} from '@/components/tools/file-drop-zone';
-import {FileWorkflowActions} from '@/components/tools/file-workflow-actions';
 import {FileWorkflowHandoff} from '@/components/tools/file-workflow-handoff';
 import {MergeFileGrid} from '@/components/tools/pdf/merge-file-grid';
 import {MergePagesView} from '@/components/tools/pdf/merge-pages-view';
@@ -20,10 +19,9 @@ import {AppLayout} from '@/layouts/app-layout';
 import {formatFileSize, formatNoteFileSize} from '@/lib/format-file-size';
 import {useToolPersistence} from '@/lib/tool-persistence';
 import {track} from '@/lib/analytics';
-import type {FileActionManifest} from '@/lib/file-router';
 import type {AdConfig, MergeLimits, MergeResult, Seo, Tool} from '@/types';
 
-type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: MergeLimits; fileActionManifest: FileActionManifest; flash?: {mergeResult?: MergeResult | null}};
+type Props = {tool: Tool; relatedTools: Tool[]; seo: Seo; ads: AdConfig; limits: MergeLimits; flash?: {mergeResult?: MergeResult | null}};
 
 const sortOptions = [
     {value: 'name-asc', label: 'Name (A–Z)'},
@@ -39,7 +37,7 @@ const toolId = 'merge-pdf';
 const zoomWidths = [148, 188, 236, 296, 368, 456] as const;
 const maxZoom = zoomWidths.length - 1;
 
-export default function Merge({tool, relatedTools, seo, ads, limits, fileActionManifest, flash}: Props) {
+export default function Merge({tool, relatedTools, seo, ads, limits, flash}: Props) {
     const form = useForm<MergeProcess>({files: [], output_name: 'merged'});
     const [clientError, setClientError] = useState('');
     const [serverErrors, setServerErrors] = useState<string[]>([]);
@@ -357,7 +355,6 @@ export default function Merge({tool, relatedTools, seo, ads, limits, fileActionM
                 onKeepEditing={() => { setProgressOpen(false); setResult(null); }}
                 relatedTools={relatedTools}
                 onDownload={downloadMerged}
-                actions={<FileWorkflowActions file={null} sourceFormat={null} manifest={fileActionManifest} currentToolId={toolId} layout="stacked" startAgainLabel="Merge more PDFs" onStartAgain={reset}/>}
                 readyTitle="Your merged PDF is ready"
                 errorTitle="The PDFs were not merged"
             />

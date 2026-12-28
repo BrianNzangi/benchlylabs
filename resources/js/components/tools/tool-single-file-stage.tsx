@@ -60,18 +60,22 @@ export function ToolSingleFileStage({
     const [previewOpen, setPreviewOpen] = useState(false);
     const isPdf = Boolean(file && (format === 'pdf' || file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')));
 
-    if (!file && !inspection) {
+    if (!inspection) {
         return <div data-tool-upload tabIndex={-1} className={cn('w-full outline-none', className)}>
             <FileDropZone variant="hero" onFiles={onChoose} accept={accept} multiple={multiple} disabled={disabled} notes={notes?.split(' · ')} notesExtra={notesExtra} aria-label="Upload your file"/>
+            {progress != null && <Progress value={progress} className="mt-4 w-full">
+                <ProgressLabel>Upload progress</ProgressLabel>
+                <ProgressValue/>
+            </Progress>}
             {children}
         </div>;
     }
 
-    const filename = inspection?.filename ?? file?.name ?? 'Selected file';
-    const pages = inspection?.pageCount;
-    const size = inspection?.fileSize ?? file?.size ?? 0;
-    const formatLabel = format?.toUpperCase() ?? 'File';
-    const heading = pages != null ? `${pages} ${pages === 1 ? 'page' : 'pages'} ready` : 'File selected';
+    const filename = inspection.filename ?? file?.name ?? 'Selected file';
+    const pages = inspection.pageCount;
+    const size = inspection.fileSize ?? file?.size ?? 0;
+    const formatLabel = format?.toUpperCase() ?? 'PDF';
+    const heading = pages != null ? `${pages} ${pages === 1 ? 'page' : 'pages'} ready` : 'File ready';
     const details = [
         {label: 'Format', value: formatLabel},
         {label: 'Size', value: formatFileSize(size)},

@@ -34,8 +34,7 @@ it('shows the shared merge progress and success panel', function () {
     expect($page)
         ->toContain('ToolProgressPanel', 'Uploading PDFs', 'Merging and verifying', 'Ready to download')
         ->toContain('Download merged PDF', 'progressOpen', 'setProgressOpen(true)', 'onDownload', 'data-merge-upload')
-        ->toContain('FileWorkflowActions', 'Merge more PDFs')
-        ->not->toContain('MergeProgressDialog', 'data-merge-result', 'FileResult');
+        ->not->toContain('MergeProgressDialog', 'data-merge-result', 'FileResult', 'FileWorkflowActions', 'Merge more PDFs', 'Change action');
 });
 
 it('returns to the upload screen after a successful merge reset and keeps files on error', function () {
