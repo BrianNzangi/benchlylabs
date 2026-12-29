@@ -31,6 +31,7 @@ it('renders the unified workspace page instead of a category directory at the wo
 
     expect($source)
         ->toContain('ToolAppsRail', 'ToolAppsSidebar', 'ToolAppsWorkspace', 'useToolApps(null, groups.flatMap(group => group.tools))', 'data-tool-apps-page', 'fileActionManifest', 'manifest={fileActionManifest}')
+        ->toContain('SidebarLeft', 'sidebarOpen', 'toggleSidebar', 'drawer', 'onRequestClose={closeSidebar}', 'aria-controls="tool-apps-sidebar"', "matchMedia('(min-width: 1024px)')", 'fixed inset-0 top-12')
         ->not->toContain('ToolCatalog', 'Breadcrumbs', 'category-inline', 'Browse PDF tools')
         ->and($controller)
         ->toContain("Inertia::render('tools/workspace/apps'")

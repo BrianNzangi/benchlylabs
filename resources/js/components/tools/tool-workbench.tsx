@@ -2,6 +2,7 @@ import {Link, usePage} from '@inertiajs/react';
 import {useCallback, useEffect, useRef, useState, type FormEventHandler, type PropsWithChildren, type ReactNode} from 'react';
 import {AdSlot} from '@/components/ads/ad-slot';
 import {SiteContainer} from '@/components/layout/site-container';
+import {SidebarLeft, X} from '@/components/icons';
 import {ThemeToggle} from '@/components/theme-toggle';
 import {ToolAppsRail} from '@/components/tools/tool-apps-rail';
 import {ToolAppsSidebar} from '@/components/tools/tool-apps-sidebar';
@@ -42,6 +43,8 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
     const fileActionManifest = usePage<{fileActionManifest?: FileActionManifest}>().props.fileActionManifest ?? {};
     const {apps, togglePin, removeApp} = useToolApps(showAppsRail ? app : null, appGroups.flatMap(group => group.tools));
     const [appsOpen, setAppsOpen] = useState(false);
+    const [appsSidebarOpen, setAppsSidebarOpen] = useState(false);
+    const [toolSidebarOpen, setToolSidebarOpen] = useState(false);
     const [appsQuery, setAppsQuery] = useState('');
     const [activeAppGroup, setActiveAppGroup] = useState<string | null>(null);
     const toolPageUrl = useRef<string | null>(null);
@@ -52,6 +55,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
         }
 
         setAppsOpen(false);
+        setAppsSidebarOpen(false);
         setAppsQuery('');
         setActiveAppGroup(null);
     }, []);
@@ -67,8 +71,57 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
             window.history.replaceState(window.history.state, '', '/workspace');
         }
 
+        setAppsSidebarOpen(true);
         setAppsOpen(true);
     }, [appsOpen, closeApps]);
+    const toggleAppsSidebar = useCallback(() => {
+        if (appsOpen && typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+            setAppsSidebarOpen(open => !open);
+
+            return;
+        }
+
+        toggleApps();
+    }, [appsOpen, toggleApps]);
+    const sidebarVisible = appsOpen && showAppsRail ? appsSidebarOpen : toolSidebarOpen;
+    const togglePrimarySidebar = useCallback(() => {
+        if (appsOpen && showAppsRail) {
+            toggleAppsSidebar();
+
+            return;
+        }
+
+        if (!sidebar && showAppsRail) {
+            toggleApps();
+
+            return;
+        }
+
+        setToolSidebarOpen(open => !open);
+    }, [appsOpen, showAppsRail, sidebar, toggleApps, toggleAppsSidebar]);
+
+    useEffect(() => {
+        if (window.matchMedia('(min-width: 1024px)').matches) {
+            setToolSidebarOpen(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!appsSidebarOpen && !toolSidebarOpen) {
+            return;
+        }
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && window.matchMedia('(max-width: 1023px)').matches) {
+                setAppsSidebarOpen(false);
+                setToolSidebarOpen(false);
+            }
+        };
+
+        document.addEventListener('keydown', onKeyDown);
+
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [appsSidebarOpen, toolSidebarOpen]);
 
     useEffect(() => {
         if (appsOpen && typeof window !== 'undefined') {
@@ -90,6 +143,17 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
                     <div className="flex items-center gap-1 justify-self-end">
                         {actions}
                         <ThemeToggle className="text-white hover:bg-white/10 hover:text-white"/>
+                        {(showAppsRail || sidebar) && <button
+                            type="button"
+                            onClick={togglePrimarySidebar}
+                            aria-label={sidebarVisible ? 'Hide sidebar' : 'Show sidebar'}
+                            title={sidebarVisible ? 'Hide sidebar' : 'Show sidebar'}
+                            aria-expanded={sidebarVisible}
+                            aria-controls={appsOpen && showAppsRail ? 'tool-apps-sidebar' : 'tool-sidebar'}
+                            className="grid size-10 place-items-center rounded-md text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                            <SidebarLeft aria-hidden="true" size={19}/>
+                        </button>}
                     </div>
                 </div>
             </div>
@@ -101,9 +165,12 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
         </header>
 
         <main>
-            {sidebar ? <form id={formId} onSubmit={onSubmit} className={cn('lg:grid', showAppsRail ? 'lg:grid-cols-[80px_300px_minmax(0,1fr)] xl:grid-cols-[80px_320px_minmax(0,1fr)]' : 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]')}>
+            {sidebar ? <form id={formId} onSubmit={onSubmit} className={cn('lg:grid', showAppsRail ? (appsOpen || toolSidebarOpen ? 'lg:grid-cols-[80px_300px_minmax(0,1fr)] xl:grid-cols-[80px_320px_minmax(0,1fr)]' : 'lg:grid-cols-[80px_minmax(0,1fr)]') : (toolSidebarOpen ? 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1fr)]'))}>
                 {showAppsRail && <ToolAppsRail currentApp={app} apps={apps} appsOpen={appsOpen} onToggleApps={toggleApps} onCloseApps={closeApps} onTogglePin={togglePin} onRemove={removeApp}/>}
+                {appsOpen && showAppsRail && appsSidebarOpen && <div aria-hidden="true" onClick={() => setAppsSidebarOpen(false)} className="fixed inset-0 top-12 z-40 bg-slate-950/45 lg:hidden"/>}
                 {appsOpen && showAppsRail ? <ToolAppsSidebar
+                    drawer
+                    className={cn(!appsSidebarOpen && 'max-lg:hidden')}
                     currentApp={app}
                     apps={apps}
                     groups={appGroups}
@@ -115,7 +182,21 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
                     onTogglePin={togglePin}
                     onRemove={removeApp}
                     onClose={closeApps}
-                /> : sidebar}
+                    onRequestClose={() => setAppsSidebarOpen(false)}
+                /> : toolSidebarOpen && <>
+                    <div aria-hidden="true" onClick={() => setToolSidebarOpen(false)} className="fixed inset-0 top-12 z-40 bg-slate-950/45 lg:hidden"/>
+                    <div className="fixed bottom-0 left-0 top-12 z-50 w-[min(340px,88vw)] shadow-2xl [&>aside]:h-full [&>aside]:border-b-0 [&>aside]:border-r [&>aside>div:first-child]:pr-12 lg:static lg:bottom-auto lg:left-auto lg:top-auto lg:z-auto lg:w-auto lg:shadow-none lg:[&>aside]:h-[calc(100vh-3rem)] lg:[&>aside>div:first-child]:pr-4">
+                        {sidebar}
+                        <button
+                            type="button"
+                            onClick={() => setToolSidebarOpen(false)}
+                            aria-label="Close tool sidebar"
+                            className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-brand-soft hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary lg:hidden"
+                        >
+                            <X aria-hidden="true" size={16}/>
+                        </button>
+                    </div>
+                </>}
                 <div className="min-w-0 bg-workspace">
                     <div className={cn('mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:px-8 xl:px-10', appsOpen && showAppsRail && 'hidden')}>
                         {workspaceHeader}

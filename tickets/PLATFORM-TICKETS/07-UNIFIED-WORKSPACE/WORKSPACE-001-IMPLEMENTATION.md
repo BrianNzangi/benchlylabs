@@ -183,6 +183,22 @@ Verification on 2026-12-28:
 - Adapted translucent white controls and hover states to use `bg-(--surface)/...` / `hover:bg-(--surface)/...`, and kept number badges, tooltips and skipped-page labels dark in dark mode.
 - Updated brand, Create PDF and document generator regression assertions; verified dark workspace, Create PDF and invoice canvas screenshots with zero console errors.
 
+### Apps sidebar toggle and mobile drawer - 2026-12-29
+
+- Moved the "Your apps" navigation into a sidebar controlled by a new sidebar icon button placed to the right of the theme switcher in the workspace and tool page headers.
+- Desktop workspace: sidebar is open by default, collapses/expands with the header icon or Apps rail button, and updates the grid columns accordingly.
+- Smaller devices: the apps sidebar is hidden by default and opens as a fixed overlay drawer with a backdrop, close button, and Escape-key dismissal.
+- Tool pages: the header sidebar icon opens the unified apps workspace and shows the apps sidebar as a drawer on smaller screens; closing the drawer keeps the apps workspace open, and links still navigate normally.
+- Added `SidebarLeft` icon support from the existing Hugeicons package and updated workspace/sidebar regression assertions.
+
+### Tool controls sidebar drawer - 2026-12-29
+
+- Extended the header sidebar toggle to the tool controls sidebar (`ToolSidebar` / `ToolResultSidebar`):
+  - Desktop: tool settings sidebar is visible by default, collapses/expands from the header icon, and the workspace grid expands to fill the space.
+  - Smaller devices: tool controls are hidden by default and open as a fixed left drawer with backdrop, close button, and Escape-key dismissal instead of stacking above the workspace.
+  - The rail Apps button still opens the unified apps workspace, where the apps sidebar remains a drawer on smaller devices.
+- Added `id="tool-sidebar"` to both tool sidebar variants for header aria-controls wiring and updated workbench tests.
+
 ## Notes and limitations
 
 - Internal processing POST routes retain their existing `/pdf/...` and `/documents/render` paths to avoid breaking established request contracts; these are not public pages.

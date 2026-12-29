@@ -45,7 +45,7 @@ export function ToolResultSidebar({
     const downloadUrl = result.downloadUrl ?? result.downloadAllUrl ?? null;
     const downloadLabel = result.downloadAllUrl ? (result.downloadAllLabel ?? 'Download all') : (result.downloadLabel ?? 'Download PDF');
 
-    return <aside aria-label="Download options" className="flex min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r">
+    return <aside id="tool-sidebar" aria-label="Download options" className="flex min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r">
         <div className="relative w-full min-w-0 shrink-0 p-4 after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-slate-200">
             <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><CheckCircle2 aria-hidden="true" size={20}/></span>

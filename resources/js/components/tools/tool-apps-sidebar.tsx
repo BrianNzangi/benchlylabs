@@ -105,9 +105,12 @@ type Props = {
     onTogglePin: (id: string) => void;
     onRemove: (id: string) => void;
     onClose: () => void;
+    onRequestClose?: () => void;
+    drawer?: boolean;
+    className?: string;
 };
 
-export function ToolAppsSidebar({currentApp, apps, groups, categories = [], query, activeGroup, onQueryChange, onSelectGroup, onTogglePin, onRemove, onClose}: Props) {
+export function ToolAppsSidebar({currentApp, apps, groups, categories = [], query, activeGroup, onQueryChange, onSelectGroup, onTogglePin, onRemove, onClose, onRequestClose, drawer = false, className}: Props) {
     const normalizedQuery = query.trim().toLowerCase();
     const visibleApps = apps.filter(app => !normalizedQuery || app.name.toLowerCase().includes(normalizedQuery));
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
@@ -116,9 +119,30 @@ export function ToolAppsSidebar({currentApp, apps, groups, categories = [], quer
         {id: 'documents', name: 'Documents', description: 'Create invoices, receipts and quotations as print-ready PDFs.', tools: groups.find(group => group.id === 'documents')?.tools ?? []},
     ].filter(category => category.tools.length > 0);
 
-    return <aside aria-label="Your apps" data-tool-apps-sidebar className="flex w-full min-w-0 flex-col border-b bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r">
+    return <aside
+        id="tool-apps-sidebar"
+        aria-label="Your apps"
+        data-tool-apps-sidebar
+        className={cn(
+            'flex min-w-0 flex-col bg-white lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:border-b-0 lg:border-r',
+            drawer
+                ? 'fixed bottom-0 left-0 top-12 z-50 w-[min(340px,88vw)] border-r shadow-2xl lg:left-auto lg:bottom-auto lg:z-auto lg:w-full lg:shadow-none'
+                : 'w-full border-b',
+            className,
+        )}
+    >
         <div className="w-full min-w-0 shrink-0 px-4 pb-3 pt-4">
-            <h2 className="text-base font-bold text-brand-heading">Your apps</h2>
+            <div className="flex items-start justify-between gap-3">
+                <h2 className="text-base font-bold text-brand-heading">Your apps</h2>
+                {drawer && <button
+                    type="button"
+                    onClick={onRequestClose ?? onClose}
+                    aria-label="Close apps sidebar"
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-brand-soft hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary lg:hidden"
+                >
+                    <X aria-hidden="true" size={16}/>
+                </button>}
+            </div>
             <div className="relative mt-3">
                 <label htmlFor="tool-apps-sidebar-search" className="sr-only">Search apps</label>
                 <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
