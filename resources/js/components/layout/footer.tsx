@@ -20,7 +20,7 @@ export function Footer() {
     const groups = (props.nav ?? []).flatMap(category => category.groups).filter(group => group.name !== null);
 
     return <footer className="border-t bg-brand-primary text-(--footer-foreground)">
-        <SiteContainer className="py-12 sm:py-14">
+        <SiteContainer className="pt-12 sm:pt-14">
             <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                 {groups.map(group => <nav key={group.id} aria-label={group.name ?? undefined}>
                     <h2 className="text-base font-bold text-white">{group.name}</h2>
@@ -33,13 +33,6 @@ export function Footer() {
                 {directory.map(link => <Link key={link.href} href={link.href} className="transition hover:text-brand-secondary-light focus-visible:text-brand-secondary-light">{link.label}</Link>)}
                 {consentRequired && <button type="button" onClick={openSettings} className="text-left transition hover:text-brand-secondary-light focus-visible:text-brand-secondary-light">Cookie settings</button>}
             </nav>
-            <div className="flex flex-col gap-5 pt-6 text-sm text-(--footer-muted) sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-4">
-                    <Link href="/" className="inline-flex items-center"><img src="/brand/benchly-labs-logo-light.png" alt="Benchly Labs" className="h-8 w-auto"/></Link>
-                    <a href="https://twelve.tools" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="148" height="40"/></a>
-                </div>
-                <p className="sm:ml-auto sm:text-right">© {new Date().getFullYear()} Benchly Labs. Simple tools, thoughtfully built. <span className="whitespace-nowrap">Made with <span role="img" aria-label="love">❤️</span></span></p>
-            </div>
         </SiteContainer>
     </footer>;
 }

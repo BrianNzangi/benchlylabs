@@ -54,5 +54,26 @@
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
     @inertiaHead
 </head>
-<body class="antialiased">@inertia</body>
+<body class="antialiased">@inertia
+@php
+    $pageComponent = $page['component'] ?? '';
+    $showStaticSiteFooter = ! str_starts_with($pageComponent, 'tools/pdf/')
+        && ! str_starts_with($pageComponent, 'tools/documents/')
+        && ! str_starts_with($pageComponent, 'tools/workspace/')
+        && ! str_starts_with($pageComponent, 'admin/');
+@endphp
+@if ($showStaticSiteFooter)
+<footer class="bg-brand-primary text-(--footer-muted)">
+    <div class="mx-auto w-full max-w-7xl px-4 pb-12 pt-6 sm:px-6 sm:pb-14 lg:px-8">
+        <div class="flex flex-col gap-5 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="/" class="inline-flex items-center"><img src="/brand/benchly-labs-logo-light.png" alt="Benchly Labs" class="h-8 w-auto"/></a>
+                <a href="https://twelve.tools" target="_blank" rel="noopener noreferrer" class="inline-flex shrink-0 items-center"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="148" height="40"/></a>
+            </div>
+            <p class="sm:ml-auto sm:text-right">© {{ date('Y') }} Benchly Labs. Simple tools, thoughtfully built. <span class="whitespace-nowrap">Made with <span role="img" aria-label="love">❤️</span></span></p>
+        </div>
+    </div>
+</footer>
+@endif
+</body>
 </html>

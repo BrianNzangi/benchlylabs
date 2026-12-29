@@ -38,9 +38,21 @@ it('uses the official logo assets and supports a persisted theme toggle', functi
 
     expect($header)
         ->toContain('/brand/benchly-labs-logo.png', '/brand/benchly-labs-logo-light.png', 'ThemeToggle')
-        ->and($footer)->toContain('/brand/benchly-labs-logo-light.png', 'bg-brand-primary', 'https://twelve.tools', 'https://twelve.tools/badge0-white.svg', 'Featured on Twelve Tools')
+        ->and($footer)->toContain('bg-brand-primary')
         ->and($admin)->toContain('/brand/benchly-labs-logo.png', '/brand/benchly-labs-logo-light.png', 'ThemeToggle')
-        ->and($blade)->toContain('/brand/benchly-labs-favicon.ico', 'benchly-theme')
+        ->and($blade)->toContain('/brand/benchly-labs-favicon.ico', 'benchly-theme', '/brand/benchly-labs-logo-light.png', 'https://twelve.tools', 'https://twelve.tools/badge0-white.svg', 'Featured on Twelve Tools', 'showStaticSiteFooter')
         ->and(file_get_contents(resource_path('js/components/theme-toggle.tsx')))
         ->toContain('localStorage.setItem(storageKey', 'dataset.theme');
+});
+
+it('renders the Twelve Tools badge in the initial HTML response', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('href="https://twelve.tools"', false)
+        ->assertSee('https://twelve.tools/badge0-white.svg', false)
+        ->assertSee('Featured on Twelve Tools', false);
+
+    $this->get('/workspace/compress')
+        ->assertOk()
+        ->assertDontSee('https://twelve.tools/badge0-white.svg', false);
 });
