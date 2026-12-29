@@ -17,7 +17,7 @@ it('serves the about page with canonical metadata and about structured data', fu
     $this->get('/about')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('content/page')
         ->where('page.slug', 'about')
-        ->where('seo.title', 'About Benchly Labs | Free PDF Tools')
+        ->where('seo.title', 'About Benchly Labs | Free PDF & Document Tools')
         ->where('seo.canonical', url('/about'))
         ->where('seo.robots', 'index, follow')
         ->where('seo.jsonLd.0.@type', 'Organization')

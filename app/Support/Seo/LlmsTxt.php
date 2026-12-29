@@ -17,7 +17,7 @@ final class LlmsTxt
     {
         $sections = [
             '# Benchly Labs',
-            '> Benchly Labs is a free online toolkit for everyday document work. Merge, split, compress, convert, rotate, number, watermark, protect, unlock, OCR and create PDF files, and generate invoices, receipts and quotations. No account is required.',
+            '> Benchly Labs is a free online workspace for PDF and document tasks. Edit, convert, merge, compress and secure PDFs, or create invoices, receipts and quotations. No account is required.',
             'Benchly Labs is an independent project. It is built for people who need to finish a document task quickly without installing software or signing up. Pick a tool, add your file, download the result.',
             $this->toolSection(),
             $this->guideSection(),
@@ -67,7 +67,7 @@ final class LlmsTxt
     private function companySection(): string
     {
         $links = [
-            '- [Home]('.url('/').'): The full PDF toolkit and file router.',
+            '- [Home]('.url('/').'): The full PDF and document toolkit and file router.',
             '- [All Benchly Labs apps]('.url('/workspace').'): Every PDF and document tool grouped by task.',
             '- [Blog]('.url('/blog').'): Guides and explanations for common PDF tasks.',
             '- [Contact]('.url('/contact').'): Ask a question or report a problem.',

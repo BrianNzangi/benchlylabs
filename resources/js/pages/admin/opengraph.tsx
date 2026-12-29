@@ -120,12 +120,12 @@ export default function OpenGraphPage({admin, homepage, fallback_image, disk}: P
                             <AdminButton type="submit" disabled={homepageForm.processing}>{homepageForm.processing ? 'Saving…' : 'Save homepage settings'}</AdminButton>
                             <AdminButton asChild variant="ghost"><Link href="/admin/tools">Manage tool overrides</Link></AdminButton>
                         </div>
-                        <p className="text-[11px] text-[var(--admin-text-muted)]">Images are stored on the <code className="rounded bg-[var(--admin-panel-muted)] px-1 py-0.5 text-[var(--admin-text-secondary)]">{disk}</code> disk. Use 1200 × 630 JPG, PNG or WebP under 4 MB.</p>
+                        <p className="text-[11px] text-[var(--admin-text-muted)]">Images are stored on the <code className="rounded bg-(--admin-panel-muted) px-1 py-0.5 text-[var(--admin-text-secondary)]">{disk}</code> disk. Use 1200 × 630 JPG, PNG or WebP under 4 MB.</p>
                     </form>
 
                     <div>
                         <p className="text-[11px] font-medium text-[var(--admin-text-muted)]">Preview</p>
-                        <div className="mt-2 overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)]">
+                        <div className="mt-2 overflow-hidden rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted)">
                             <img src={preview} alt="Homepage Open Graph preview" className="aspect-[1200/630] w-full object-cover"/>
                         </div>
                     </div>

@@ -7,8 +7,8 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 it('renders the homepage with server-provided SEO and PDF-only file routing without a tool catalog', function () {
     $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('home')->where('seo.title', 'Free PDF Tools | Benchly Labs')
-        ->where('seo.description', 'Merge, split, compress, convert, edit and secure PDF files online. Drop a PDF, JPG or Word file to see every tool that can handle it.')
+        ->component('home')->where('seo.title', 'Benchly Labs | Free PDF & Document Tools Online')
+        ->where('seo.description', 'Edit, convert, compress and merge PDFs, or create invoices, receipts and quotations — free browser-based document tools with no signup or install.')
         ->missing('discoveryCategories')
         ->missing('featuredTools')
         ->missing('pdfTools')
@@ -30,7 +30,7 @@ it('links only PDF tools from the header navigation', function () {
 it('renders the unified workspace and metadata', function () {
     $this->get('/workspace')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/workspace/apps')
-        ->where('seo.title', 'All Benchly Labs Apps | Benchly Labs')
+        ->where('seo.title', 'All Free PDF & Document Tools | Benchly Labs')
         ->has('groups', 6));
 });
 
@@ -66,8 +66,8 @@ it('provides file workflow recommendations to representative document tools', fu
 it('provides merge PDF metadata from the registry', function () {
     $this->get('/workspace/merge')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/merge')
-        ->where('seo.title', 'Merge PDF Online | Benchly Labs')
-        ->where('seo.description', 'Merge multiple PDF files into one document quickly and securely.')
+        ->where('seo.title', 'Free Merge PDF Online | Combine PDFs | Benchly Labs')
+        ->where('seo.description', 'Combine multiple PDF files into one document online. Reorder pages, preview the result and download your merged PDF securely.')
         ->where('limits.minFiles', 2)
         ->where('limits.maxFiles', 20));
 });

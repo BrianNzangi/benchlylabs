@@ -24,7 +24,7 @@ final class PublicContentController extends Controller
     {
         $featured = Article::with('category')->public()->where('featured', true)->latest('published_at')->limit(3)->get();
         $canonical = url('/blog');
-        $description = 'Practical guides for merging, splitting, compressing, converting and editing PDF files.';
+        $description = 'Practical guides for PDF and document tasks: merging, splitting, compressing, converting, editing, invoices, receipts and quotations.';
 
         $categories = ContentCategory::query()
             ->withCount(['articles as public_articles_count' => fn ($query) => $query->public()])
@@ -45,11 +45,11 @@ final class PublicContentController extends Controller
             'featured' => $this->articleCards($featured),
             'categories' => $categories,
             'seo' => $this->seo(
-                title: 'PDF Guides and Tutorials | Benchly Labs',
+                title: 'PDF & Document Guides | Benchly Labs',
                 description: $description,
                 canonical: $canonical,
                 jsonLd: [
-                    StructuredData::collectionPage('PDF Guides and Tutorials', $description, $canonical),
+                    StructuredData::collectionPage('PDF & Document Guides', $description, $canonical),
                     StructuredData::breadcrumbs([
                         ['name' => 'Home', 'url' => url('/')],
                         ['name' => 'Blog', 'url' => url('/blog')],

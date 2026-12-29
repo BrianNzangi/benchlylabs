@@ -26,7 +26,7 @@ function ocrOperation(string $fixture, int $pages, string $status): array
     return [$manager, $operation, $state['capability']];
 }
 it('renders the operational OCR page', function () {
-    $this->get('/workspace/ocr')->assertOk()->assertInertia(fn (Assert $page) => $page->component('tools/pdf/ocr')->where('limits.maxPages', 25)->where('seo.title', 'OCR PDF Online | Benchly Labs'));
+    $this->get('/workspace/ocr')->assertOk()->assertInertia(fn (Assert $page) => $page->component('tools/pdf/ocr')->where('limits.maxPages', 25)->where('seo.title', 'Free OCR PDF Online | Make Scans Searchable | Benchly Labs'));
 });
 it('classifies image-only and searchable PDFs during inspection', function (string $fixture, string $status, array $pagesNeedingOcr) {
     Storage::fake('tools');

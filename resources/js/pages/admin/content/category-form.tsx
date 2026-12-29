@@ -68,7 +68,7 @@ export default function CategoryForm({admin, category, mode}: {
 
             <aside className="space-y-3 xl:sticky xl:top-[4.25rem] xl:self-start">
                 <SectionCard title="Preview" bodyClassName="p-4">
-                    <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3">
+                    <div className="rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted) p-3">
                         <span data-tone="blue" className="admin-icon-tile"><FolderTree aria-hidden="true" size={15}/></span>
                         <p className="mt-2.5 break-words text-[13px] font-semibold text-[var(--admin-text)]">{form.data.name || 'Category name'}</p>
                         <p className="mt-0.5 break-words text-[11px] leading-4 text-[var(--admin-text-muted)]">{form.data.description || 'Add a short description to help visitors understand this topic.'}</p>

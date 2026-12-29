@@ -36,10 +36,10 @@ final class PublicPageController extends Controller
             'toolGroups' => $this->toolGroups(ToolCategory::Pdf, featuredOnly: true),
             'ads' => $this->advertisements->payload(),
             'seo' => $this->seo(
-                'Free PDF Tools | Benchly Labs',
-                'Merge, split, compress, convert, edit and secure PDF files online. Drop a PDF, JPG or Word file to see every tool that can handle it.',
+                'Benchly Labs | Free PDF & Document Tools Online',
+                'Edit, convert, compress and merge PDFs, or create invoices, receipts and quotations — free browser-based document tools with no signup or install.',
                 '/',
-                jsonLd: [StructuredData::webPage('Free PDF Tools', 'Free browser-based PDF tools for everyday document work.', url('/'))],
+                jsonLd: [StructuredData::webPage('Free PDF & Document Tools', 'Free browser-based PDF and document tools for everyday work.', url('/'))],
                 openGraphKey: OpenGraphSettings::HOMEPAGE_KEY,
             ),
         ]);
@@ -47,8 +47,8 @@ final class PublicPageController extends Controller
 
     public function workspace(): InertiaResponse
     {
-        $title = 'All Benchly Labs Apps | Benchly Labs';
-        $description = 'Browse every Benchly Labs PDF and document app by task, search the full workspace, or upload a file to find the right tool.';
+        $title = 'All Free PDF & Document Tools | Benchly Labs';
+        $description = 'Browse every Benchly Labs PDF tool and document generator by task. Search the workspace or upload a file to see the actions that fit.';
 
         return Inertia::render('tools/workspace/apps', [
             'groups' => $this->workspaceGroups(),
@@ -56,7 +56,7 @@ final class PublicPageController extends Controller
             'fileActionManifest' => $this->fileActions->manifest(),
             'ads' => $this->advertisements->payload(),
             'seo' => $this->seo($title, $description, '/workspace', jsonLd: [
-                StructuredData::collectionPage('All Benchly Labs Apps', $description, url('/workspace')),
+                StructuredData::collectionPage('All Free PDF & Document Tools', $description, url('/workspace')),
                 StructuredData::breadcrumbs([
                     ['name' => 'Home', 'url' => url('/')],
                     ['name' => 'Workspace', 'url' => url('/workspace')],
@@ -430,8 +430,8 @@ final class PublicPageController extends Controller
             ],
             'groups' => $this->toolGroups($category),
             'ads' => $this->advertisements->payload(),
-            'seo' => $this->seo($metadata['seoTitle'], $metadata['description'], '/'.$category->value, jsonLd: [
-                StructuredData::collectionPage($metadata['name'], $metadata['description'], url('/'.$category->value)),
+            'seo' => $this->seo($metadata['seoTitle'], $metadata['seoDescription'], '/'.$category->value, jsonLd: [
+                StructuredData::collectionPage($metadata['name'], $metadata['seoDescription'], url('/'.$category->value)),
                 StructuredData::breadcrumbs([
                     ['name' => 'Home', 'url' => url('/')],
                     ['name' => $metadata['name'], 'url' => url('/'.$category->value)],
@@ -506,25 +506,27 @@ final class PublicPageController extends Controller
         ];
     }
 
-    /** @return array{name: string, description: string, privacy: string, supportingTitle: string, supportingDescription: string, seoTitle: string} */
+    /** @return array{name: string, description: string, seoDescription: string, privacy: string, supportingTitle: string, supportingDescription: string, seoTitle: string} */
     private function categoryMetadata(ToolCategory $category): array
     {
         return match ($category) {
             ToolCategory::Pdf => [
                 'name' => 'PDF Tools',
                 'description' => $category->description(),
+                'seoDescription' => 'Merge, split, compress, convert, rotate, OCR, protect and create PDFs online. Free browser-based PDF tools with clear limits and automatic file expiry.',
                 'privacy' => 'PDF tools may securely upload files for temporary processing. Each tool explains its handling before you begin.',
                 'supportingTitle' => 'Choose the right PDF workflow',
                 'supportingDescription' => 'Organize pages, convert between PDF and common document formats, reduce file size, make scans searchable, or manage password protection.',
-                'seoTitle' => 'PDF Tools | Benchly Labs',
+                'seoTitle' => 'Free PDF Tools Online | Edit, Convert, Secure | Benchly Labs',
             ],
             ToolCategory::Documents => [
                 'name' => 'Documents',
                 'description' => $category->description(),
+                'seoDescription' => 'Create branded invoices, receipts and quotations with line items, tax, discounts and totals, then download print-ready PDFs. Free, with no signup.',
                 'privacy' => 'Document generators keep your content in the browser. It is sent only when you export a PDF, held in private temporary storage, and expiry-cleaned.',
                 'supportingTitle' => 'Create, preview and export business documents',
                 'supportingDescription' => 'Build an invoice, receipt or quotation with line items, tax, discounts and your branding, then download or print it in A4 or US Letter.',
-                'seoTitle' => 'Document Generators | Invoices, Receipts and Quotations | Benchly Labs',
+                'seoTitle' => 'Free Invoice, Receipt & Quotation Generators | Benchly Labs',
             ],
         };
     }

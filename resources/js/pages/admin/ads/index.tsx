@@ -102,7 +102,7 @@ export default function AdsIndex({admin, ads, filters, placements, summary}: Pro
                 </SummaryStrip>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 py-2.5 sm:px-4">
+            <div className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-(--admin-panel-muted) px-3 py-2.5 sm:px-4">
                 <SelectField ariaLabel="Placement" value={filters.placement || 'all'} onValueChange={value => applyFilter('placement', value)} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[10.5rem] shrink-0" options={[{value: 'all', label: 'All placements'}, ...placements.map(placement => ({value: placement.id, label: placement.label}))]}/>
                 <SelectField ariaLabel="Provider" value={filters.provider || 'all'} onValueChange={value => applyFilter('provider', value)} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[8rem] shrink-0" options={[{value: 'all', label: 'All providers'}, {value: 'awin', label: 'AWIN'}, {value: 'custom', label: 'Custom'}]}/>
                 <SelectField ariaLabel="Status" value={filters.status || 'all'} onValueChange={value => applyFilter('status', value)} triggerClassName="h-9 min-h-0 py-1.5 text-[13px]" className="w-[8.5rem] shrink-0" options={[{value: 'all', label: 'All statuses'}, {value: 'active', label: 'Active'}, {value: 'scheduled', label: 'Scheduled'}, {value: 'inactive', label: 'Inactive'}, {value: 'expired', label: 'Expired'}]}/>

@@ -85,7 +85,7 @@ export default function AdminOverview({admin, overview}: {admin: AdminIdentity; 
                             const height = total > 0 ? Math.max(5, (total / maxTrend) * 100) : 0;
 
                             return <div key={day.date} className="flex min-w-0 flex-col items-center justify-end gap-1.5">
-                                <div className="flex h-32 w-full items-end justify-center rounded-md bg-[var(--admin-panel-muted)]">
+                                <div className="flex h-32 w-full items-end justify-center rounded-md bg-(--admin-panel-muted)">
                                     <div className="flex w-full max-w-10 flex-col-reverse overflow-hidden rounded-t-md" style={{height: `${height}%`}}>
                                         {day.succeeded > 0 && <span style={{flexGrow: day.succeeded, backgroundColor: 'var(--admin-chart-success)'}}/>}
                                         {day.failed > 0 && <span style={{flexGrow: day.failed, backgroundColor: 'var(--admin-chart-danger)'}}/>}
@@ -179,7 +179,7 @@ function ContentRow({label, summary, href}: {label: string; summary: ContentSumm
         {key: 'archived', value: summary.archived, color: 'var(--admin-chart-danger)'},
     ];
 
-    return <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3">
+    return <div className="rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted) p-3">
         <div className="flex items-center justify-between gap-3">
             <p className="text-[13px] font-semibold text-[var(--admin-text)]">{label}</p>
             <Link href={href} className="text-[11px] font-medium text-[var(--admin-text-secondary)] transition hover:text-[var(--admin-accent)]">{number.format(summary.total)} total</Link>

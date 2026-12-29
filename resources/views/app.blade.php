@@ -13,10 +13,10 @@
         $seo = isset($page['props']['seo']) ? $page['props']['seo'] : [];
         $openGraph = $seo['openGraph'] ?? [];
         $seoTitle = $seo['title'] ?? config('app.name');
-        $seoDescription = $seo['description'] ?? 'Merge, split, compress, convert and secure PDF files privately in your browser.';
+        $seoDescription = $seo['description'] ?? 'Free PDF and document tools for everyday work. Edit, convert, compress and merge PDFs, or create invoices, receipts and quotations online.';
         $seoUrl = $openGraph['url'] ?? url()->current();
         $seoImage = $openGraph['image'] ?? url('/brand/benchly-labs-og.png');
-        $seoImageAlt = $openGraph['imageAlt'] ?? 'Benchly Labs - PDF tools that stay in your browser';
+        $seoImageAlt = $openGraph['imageAlt'] ?? 'Benchly Labs - Free PDF and document tools for everyday work';
     @endphp
     <title>{{ $seoTitle }}</title>
     <meta name="description" content="{{ $seoDescription }}">

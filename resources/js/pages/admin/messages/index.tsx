@@ -103,7 +103,7 @@ export default function MessagesIndex({admin, messages, filters, counts, detail 
                 </SummaryStrip>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 py-2.5 sm:px-4">
+            <div className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-(--admin-panel-muted) px-3 py-2.5 sm:px-4">
                 <form onSubmit={search} className="flex min-w-0 flex-1 basis-64 items-center gap-2 sm:max-w-md">
                     <label htmlFor="message-search" className="sr-only">Search messages</label>
                     <span className="relative min-w-0 flex-1">

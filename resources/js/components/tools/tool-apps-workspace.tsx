@@ -212,7 +212,7 @@ export function ToolAppsWorkspace({groups, manifest, ads, currentAppId, query, a
                             <div className="flex min-h-[250px] items-center justify-center rounded-xl border bg-white p-3">
                                 {sourceFormat === 'jpg' && imagePreview
                                     ? <img src={imagePreview} alt="" className="max-h-[240px] w-auto rounded-lg object-contain"/>
-                                    : <ToolFilePreview file={selectedFile} format={sourceFormat} className="w-full max-w-[180px]"/>}
+                                    : <ToolFilePreview file={selectedFile} format={sourceFormat} className="w-full max-w-45"/>}
                             </div>
                             <p className="mt-4 truncate text-base font-bold text-brand-heading" title={selectedFile.name}>{selectedFile.name}</p>
                             <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{meta}</p>
@@ -252,7 +252,7 @@ export function ToolAppsWorkspace({groups, manifest, ads, currentAppId, query, a
                                         onClick={() => chooseAction(action)}
                                         className="group flex flex-col rounded-xl p-2 text-left transition-colors hover:bg-brand-soft/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
                                     >
-                                        <span className="relative block h-24 w-full overflow-hidden rounded-xl bg-[var(--admin-panel-muted)]">
+                                        <span className="relative block h-24 w-full overflow-hidden rounded-xl bg-(--admin-panel-muted)">
                                             {action.artworkUrl && <img src={action.artworkUrl} alt="" width={110} height={86} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"/>}
                                             <ToolIconTile icon={action.icon} iconUrl={action.iconUrl} background={action.iconBackground} size={18} className="absolute bottom-2 left-2 size-9"/>
                                         </span>
@@ -343,7 +343,7 @@ export function ToolAppsWorkspace({groups, manifest, ads, currentAppId, query, a
                             }}
                             className="group flex w-27.5 shrink-0 snap-start flex-col items-center gap-2 py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
                         >
-                            <span className="relative block h-21.5 w-27.5 overflow-hidden rounded-xl bg-[var(--admin-panel-muted)]">
+                            <span className="relative block h-21.5 w-27.5 overflow-hidden rounded-xl bg-(--admin-panel-muted)">
                                 {tool.artworkUrl && <img src={tool.artworkUrl} alt={tool.artworkAlt ?? ''} width={110} height={86} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"/>}
                                 <ToolIconTile icon={tool.icon} iconUrl={tool.iconUrl} background={tool.iconBackground} size={18} className="absolute bottom-2 left-2 size-9"/>
                             </span>

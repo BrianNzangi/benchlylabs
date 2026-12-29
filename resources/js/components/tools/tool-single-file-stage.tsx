@@ -93,7 +93,7 @@ export function ToolSingleFileStage({
                 {overlay && <span className="inline-flex max-w-full items-center rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink">{overlay}</span>}
             </div>
             <div className="grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(180px,240px)_minmax(0,1fr)] md:items-start">
-                <div className="paper-surface relative w-full max-w-[240px] overflow-hidden rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
+                <div className="paper-surface relative w-full max-w-60 overflow-hidden rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
                     <ToolFilePreview file={file} format={format} rotation={rotation} className="w-full rounded-md border-0"/>
                     {isPdf && file && <button type="button" onClick={() => setPreviewOpen(true)} aria-label={`Preview ${filename}`} title={`Preview ${filename}`} className="absolute bottom-3 right-3 grid size-9 place-items-center rounded-full border bg-(--surface)/95 text-slate-600 shadow-sm transition-colors hover:border-brand-secondary hover:text-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">
                         <ZoomIn aria-hidden="true" size={16}/>

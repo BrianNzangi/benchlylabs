@@ -123,7 +123,7 @@ export default function AdSettingsPage({admin, settings, placements, sources}: P
                         </Field>
                         <p className="text-[11px] text-[var(--admin-text-muted)]">ads.txt is served at <a href="/ads.txt" className="font-medium text-[var(--admin-accent)] underline underline-offset-2">/ads.txt</a> when ads and AdSense are enabled.</p>
                     </div>
-                </> : <p className="rounded-lg border border-dashed border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-4 text-xs leading-5 text-[var(--admin-text-muted)]">Managed ads only. Switch the provider to “Google AdSense” or “Both” to configure the client ID, slots, test mode, and ads.txt record. Your existing AdSense values are kept for when you switch back.</p>}
+                </> : <p className="rounded-lg border border-dashed border-[var(--admin-border)] bg-(--admin-panel-muted) p-4 text-xs leading-5 text-[var(--admin-text-muted)]">Managed ads only. Switch the provider to “Google AdSense” or “Both” to configure the client ID, slots, test mode, and ads.txt record. Your existing AdSense values are kept for when you switch back.</p>}
             </SectionCard>
 
             <SectionCard headingId="placements-heading" title="Resolved placements" description="What visitors see right now. Managed ads win ties, then AdSense, otherwise nothing.">

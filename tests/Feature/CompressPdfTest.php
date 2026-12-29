@@ -27,7 +27,7 @@ function inspectCompressionOperation($test, string $fixture): array
 it('renders the operational compression page with server limits', function () {
     $this->get('/workspace/compress')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/compress')
-        ->where('seo.title', 'Compress PDF Online | Benchly Labs')
+        ->where('seo.title', 'Free Compress PDF Online | Reduce File Size | Benchly Labs')
         ->where('limits.maxPages', 100));
 });
 

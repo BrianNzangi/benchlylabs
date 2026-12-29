@@ -27,7 +27,7 @@ final class ContactController extends Controller
         return Inertia::render('contact', [
             'seo' => (new SeoData(
                 'Contact Benchly Labs | Benchly Labs',
-                'Contact Benchly Labs about privacy, advertising, bugs, feedback, or general questions about our free PDF tools.',
+                'Contact Benchly Labs about privacy, advertising, bugs, feedback, or general questions about our free PDF and document tools.',
                 url('/contact'),
                 image: $this->openGraph->defaultImage(),
             ))->toArray(),

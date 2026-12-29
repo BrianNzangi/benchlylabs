@@ -44,7 +44,7 @@ it('renders the operational PDF to Word page', function () {
         ->where('limits.maxOcrPages', 10)
         ->where('limits.maxFileSizeBytes', 20 * 1024 * 1024)
         ->where('limits.maxOperationSizeBytes', 50 * 1024 * 1024)
-        ->where('seo.title', 'PDF to Word Online | Benchly Labs'));
+        ->where('seo.title', 'Free PDF to Word Converter Online | Benchly Labs'));
 });
 
 it('classifies native scanned and mixed PDFs during inspection', function (string $fixture, string $type, int $pages) {

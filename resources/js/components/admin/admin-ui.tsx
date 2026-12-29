@@ -247,7 +247,7 @@ export function AdminEmptyState({icon: Icon, title, description, action, classNa
     className?: string;
 }) {
     return <div className={cn('grid justify-items-center gap-2 px-4 py-12 text-center', className)}>
-        {Icon && <span className="grid size-10 place-items-center rounded-xl bg-[var(--admin-panel-muted)] text-[var(--admin-text-faint)]"><Icon aria-hidden="true" size={20}/></span>}
+        {Icon && <span className="grid size-10 place-items-center rounded-xl bg-(--admin-panel-muted) text-[var(--admin-text-faint)]"><Icon aria-hidden="true" size={20}/></span>}
         <p className="text-sm font-semibold text-[var(--admin-text)]">{title}</p>
         {description && <p className="max-w-md text-xs leading-5 text-[var(--admin-text-muted)]">{description}</p>}
         {action}

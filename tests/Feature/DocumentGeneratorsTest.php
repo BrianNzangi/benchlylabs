@@ -48,7 +48,7 @@ it('renders each document generator for guests with its templates and limits', f
         'invoice-generator',
         'invoice',
         ['standard', 'minimal', 'modern', 'professional', 'corporate'],
-        'Invoice Generator | Create and Download PDF Invoices | Benchly Labs',
+        'Free Invoice Generator | Create PDF Invoices | Benchly Labs',
     ],
     'receipt' => [
         'receipt-generator',
@@ -56,7 +56,7 @@ it('renders each document generator for guests with its templates and limits', f
         'receipt-generator',
         'receipt',
         ['standard', 'compact', 'modern', 'retail', 'service'],
-        'Receipt Generator | Create and Download PDF Receipts | Benchly Labs',
+        'Free Receipt Generator | Create PDF Receipts | Benchly Labs',
     ],
     'quotation' => [
         'quotation-generator',
@@ -64,7 +64,7 @@ it('renders each document generator for guests with its templates and limits', f
         'quotation-generator',
         'quotation',
         ['standard', 'modern', 'professional', 'corporate', 'simple'],
-        'Quotation Generator | Create and Download PDF Quotations | Benchly Labs',
+        'Free Quotation Generator | Create PDF Quotes | Benchly Labs',
     ],
 ]);
 

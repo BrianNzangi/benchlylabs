@@ -28,7 +28,7 @@ function pageNumbersOperation(): array
 it('renders the Add Page Numbers page with controlled options', function () {
     $this->get('/workspace/page-numbers')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/page-numbers')
-        ->where('seo.title', 'Add Page Numbers to PDF Online | Benchly Labs')
+        ->where('seo.title', 'Free Add Page Numbers to PDF Online | Benchly Labs')
         ->where('limits.fontSizes', [8, 10, 12, 14, 16]));
 });
 

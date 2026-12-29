@@ -72,7 +72,7 @@ it('renders the create PDF editor with configured limits and discovery data', fu
         ->where('tool.id', 'create-pdf')
         ->where('tool.name', 'Create PDF')
         ->where('tool.route', '/workspace/create')
-        ->where('seo.title', 'Create PDF Online | Free PDF Maker | Benchly Labs')
+        ->where('seo.title', 'Free Create PDF Online | PDF Maker & Editor | Benchly Labs')
         ->where('limits.maxPages', 20)
         ->where('limits.maxElementsPerPage', 100)
         ->where('limits.maxImages', 10)

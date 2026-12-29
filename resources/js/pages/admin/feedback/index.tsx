@@ -83,7 +83,7 @@ export default function FeedbackIndex({admin, feedback, tools, filters, summary}
                 </SummaryStrip>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 py-2.5 sm:px-4">
+            <div className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-(--admin-panel-muted) px-3 py-2.5 sm:px-4">
                 <form onSubmit={search} className="flex min-w-0 flex-1 basis-56 items-center gap-2 sm:max-w-sm">
                     <label htmlFor="feedback-search" className="sr-only">Search comments</label>
                     <span className="relative min-w-0 flex-1">

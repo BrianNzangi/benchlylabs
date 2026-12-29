@@ -18,8 +18,8 @@ export default function Home({fileActionManifest, toolGroups, ads, seo}: Props) 
         <SeoHead seo={seo}/>
         <section className="bg-(--background)">
             <SiteContainer className="py-6 text-center sm:py-8">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Free Online PDF Editor & Converter</h1>
-                <p className="mx-auto mt-2 max-w-xl text-base text-slate-600">Convert, edit, compress, merge, split, and sign PDFs in your browser. Every app is free to try, with nothing to install.</p> 
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Free PDF &amp; Document Tools for Everyday Work</h1>
+                <p className="mx-auto mt-2 max-w-2xl text-base text-slate-600">Convert, edit, compress, merge and split PDFs, or create invoices, receipts and quotations in your browser. Every tool is free to try, with nothing to install and no account required.</p>
                 <div className="mt-8 text-left">
                     <AdRailLayout ads={ads}>
                         <div>

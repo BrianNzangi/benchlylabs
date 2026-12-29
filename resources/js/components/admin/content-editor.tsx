@@ -237,7 +237,7 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
                     <div className="grid gap-4">
                         <Field label="SEO title" htmlFor="content-seo-title" error={form.errors.seo_title} hint={`${form.data.seo_title.length}/180 · Falls back to the title.`}><Input id="content-seo-title" value={form.data.seo_title} onChange={event => form.setData('seo_title', event.target.value)} maxLength={180} placeholder="Title shown in search results"/></Field>
                         <Field label="SEO description" htmlFor="content-seo-description" error={form.errors.seo_description} hint={`${form.data.seo_description.length}/320 · Falls back to the excerpt.`}><Textarea id="content-seo-description" value={form.data.seo_description} onChange={event => form.setData('seo_description', event.target.value)} rows={3} maxLength={320} placeholder="Description shown in search results" className="min-h-0 text-[13px]"/></Field>
-                        <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-4">
+                        <div className="rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted) p-4">
                             <p className="text-[11px] font-semibold text-[var(--admin-text-muted)]">Search preview</p>
                             <p className="mt-2.5 truncate text-[11px] text-[var(--admin-chart-success)]">{host}{config.publicPath}/{form.data.slug || 'your-slug'}</p>
                             <p className="mt-1 truncate text-base font-medium text-[var(--admin-accent)]">{form.data.seo_title || form.data.title || 'Title'}</p>
@@ -251,7 +251,7 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
                 <SectionCard headingId="publishing-heading" title="Publishing" actions={<StatusBadge tone={statusTones[form.data.status]} dot>{statusLabel}</StatusBadge>} bodyClassName="p-4">
                     <div className="grid gap-4">
                         <SelectField id="content-status" label="Status" value={form.data.status} onValueChange={value => form.setData('status', value as ContentStatusValue)} options={statuses} error={form.errors.status} triggerClassName="h-10 min-h-0 py-1.5 text-[13px]"/>
-                        {kind === 'article' && <label className="flex items-start gap-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3">
+                        {kind === 'article' && <label className="flex items-start gap-2.5 rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted) p-3">
                             <input type="checkbox" checked={form.data.featured} onChange={event => form.setData('featured', event.target.checked)} className="mt-0.5 size-4 rounded accent-[var(--admin-accent)]"/>
                             <span className="text-xs">
                                 <span className="block font-semibold text-[var(--admin-text)]">Feature on blog</span>
@@ -275,7 +275,7 @@ export function ContentEditor({admin, mode, kind, record, categories = []}: Prop
                         {kind === 'article' && <SelectField id="content-category" label="Category" value={form.data.category_id} onValueChange={value => form.setData('category_id', value)} options={[{value: 'none', label: 'No category'}, ...categories.map(category => ({value: String(category.id), label: category.name}))]} error={form.errors.category_id} triggerClassName="h-10 min-h-0 py-1.5 text-[13px]"/>}
                         {kind === 'article' && <div className="grid gap-2.5 border-t border-[var(--admin-border)] pt-3">
                             <p className="text-[13px] font-semibold text-[var(--admin-text)]">Featured image</p>
-                            {currentImage ? <img src={currentImage} alt="" className="aspect-video w-full rounded-lg border border-[var(--admin-border)] object-cover"/> : <div className="grid aspect-video place-items-center rounded-lg border border-dashed border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 text-center text-[11px] text-[var(--admin-text-muted)]">No image yet</div>}
+                            {currentImage ? <img src={currentImage} alt="" className="aspect-video w-full rounded-lg border border-[var(--admin-border)] object-cover"/> : <div className="grid aspect-video place-items-center rounded-lg border border-dashed border-[var(--admin-border)] bg-(--admin-panel-muted) px-3 text-center text-[11px] text-[var(--admin-text-muted)]">No image yet</div>}
                             <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => updateImage(event.target.files?.[0] ?? null)} className="block w-full text-xs text-[var(--admin-text-muted)] file:mr-2.5 file:rounded-md file:border-0 file:bg-[var(--admin-accent-soft)] file:px-2.5 file:py-1.5 file:text-xs file:font-medium file:text-[var(--admin-accent)]"/>
                             <p className="text-[11px] leading-4 text-[var(--admin-text-muted)]">JPEG, PNG or WebP. Recommended 1200 × 675. Max 4 MB.</p>
                             {form.errors.featured_image && <p role="alert" className="text-xs font-medium text-[var(--admin-tone-text)]" data-tone="red">{form.errors.featured_image}</p>}

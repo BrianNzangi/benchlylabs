@@ -7,8 +7,8 @@ it('renders open graph and twitter metadata for shared links', function () {
 
     $this->get('/')
         ->assertOk()
-        ->assertSee('<title>Free PDF Tools | Benchly Labs</title>', false)
-        ->assertSee('<meta property="og:title" content="Free PDF Tools | Benchly Labs">', false)
+        ->assertSee('<title>Benchly Labs | Free PDF &amp; Document Tools Online</title>', false)
+        ->assertSee('<meta property="og:title" content="Benchly Labs | Free PDF &amp; Document Tools Online">', false)
         ->assertSee('<meta property="og:image" content="'.$image.'">', false)
         ->assertSee('<meta property="og:image:width" content="1200">', false)
         ->assertSee('<meta property="og:image:height" content="630">', false)

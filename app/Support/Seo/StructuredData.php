@@ -17,7 +17,7 @@ final class StructuredData
             'name' => 'Benchly Labs',
             'url' => url('/'),
             'logo' => url('/brand/benchly-labs-logo.png'),
-            'description' => 'Benchly Labs builds free, browser-based PDF tools for everyday document work.',
+            'description' => 'Benchly Labs builds free, browser-based PDF and document tools for everyday work.',
         ];
     }
 

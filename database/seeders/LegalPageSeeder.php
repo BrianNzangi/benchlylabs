@@ -14,9 +14,9 @@ class LegalPageSeeder extends Seeder
             [
                 'title' => 'Terms of use',
                 'slug' => 'terms-of-use',
-                'excerpt' => 'The rules for using Benchly Labs’ free browser-based PDF tools.',
+                'excerpt' => 'The rules for using Benchly Labs’ free browser-based PDF and document tools.',
                 'seo_title' => 'Terms of Use | Benchly Labs',
-                'seo_description' => 'Read the terms that apply when you use Benchly Labs’ browser-based PDF tools.',
+                'seo_description' => 'Read the terms that apply when you use Benchly Labs’ browser-based PDF and document tools.',
                 'body' => <<<'MARKDOWN'
 _Benchly Labs provides free browser-based PDF tools. These terms explain what you can expect from the service and what we expect from you._
 

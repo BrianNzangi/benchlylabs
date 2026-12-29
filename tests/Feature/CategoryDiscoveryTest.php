@@ -5,7 +5,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 it('renders the unified workspace at the workspace url from the shared directory contract', function () {
     $this->get('/workspace')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/workspace/apps')
-        ->where('seo.title', 'All Benchly Labs Apps | Benchly Labs')
+        ->where('seo.title', 'All Free PDF & Document Tools | Benchly Labs')
         ->where('seo.canonical', url('/workspace'))
         ->has('groups', 6)
         ->has('categories', 2)

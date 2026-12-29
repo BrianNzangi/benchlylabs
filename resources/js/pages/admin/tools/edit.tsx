@@ -187,7 +187,7 @@ export default function ToolEdit({admin, tool, assets, openGraph, fallbackOpenGr
 
                             <div>
                                 <p className="text-[11px] font-medium text-[var(--admin-text-muted)]">Preview</p>
-                                <div className="mt-2 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3">
+                                <div className="mt-2 rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted) p-3">
                                     <div className="flex items-end justify-center gap-3">
                                         <ToolIconTile icon={tool.icon} iconUrl={currentIconUrl} background={form.data.icon_background} size={28} className="size-14" />
                                         <ToolIconTile icon={tool.icon} iconUrl={currentIconUrl} background={form.data.icon_background} size={20} className="size-10"/>
@@ -231,8 +231,8 @@ export default function ToolEdit({admin, tool, assets, openGraph, fallbackOpenGr
 
                             <div>
                                 <p className="text-[11px] font-medium text-[var(--admin-text-muted)]">Apps card preview</p>
-                                <div className="mt-2 overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-2">
-                                    <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-[var(--admin-border)]">
+                                <div className="mt-2 overflow-hidden rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted) p-2">
+                                    <div className="relative aspect-4/3 overflow-hidden rounded-lg bg-[var(--admin-border)]">
                                         {currentArtworkUrl
                                             ? <img src={currentArtworkUrl} alt="" className="absolute inset-0 h-full w-full object-cover"/>
                                             : <span className="absolute inset-0 grid place-items-center text-[var(--admin-text-faint)]"><ImageIcon aria-hidden="true" size={26}/></span>}
@@ -311,7 +311,7 @@ export default function ToolEdit({admin, tool, assets, openGraph, fallbackOpenGr
                         </div>
                     </SectionCard>
 
-                    <div className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3.5">
+                    <div className="rounded-lg border border-[var(--admin-border)] bg-(--admin-panel-muted) p-3.5">
                         <p className="flex items-center gap-2 text-[12px] font-semibold text-[var(--admin-text)]"><CheckCircle2 aria-hidden="true" size={15} className="text-[var(--admin-chart-success)]"/> What happens on save</p>
                         <ul className="mt-2 space-y-1.5 text-[11px] leading-4 text-[var(--admin-text-muted)]">
                             <li>New files go to the configured asset disk and get a fresh hashed URL.</li>

@@ -229,7 +229,7 @@ export default function AdvertisementForm({admin, ad, mode, placements, provider
 
             <aside className="grid gap-3 xl:sticky xl:top-[4.25rem] xl:self-start">
                 <SectionCard headingId="preview-heading" title="Preview" description={placement ? `${placement.label} · ${placement.min_height}px reserved` : 'Choose a placement'} bodyClassName="p-4">
-                    <div className="flex min-h-28 flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-3" style={{minHeight: Math.min(placement?.min_height ?? 90, 240)}}>
+                    <div className="flex min-h-28 flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed border-[var(--admin-border)] bg-(--admin-panel-muted) p-3" style={{minHeight: Math.min(placement?.min_height ?? 90, 240)}}>
                         <span className="text-[10px] font-semibold uppercase tracking-[.2em] text-[var(--admin-text-faint)]">Sponsored</span>
                         {form.data.format === 'html' && (creative
                             ? <a href={creative.href} rel="sponsored nofollow noopener" target="_blank" className="inline-block max-w-full"><img src={creative.src} alt={creative.alt} className="mx-auto h-auto max-w-full"/></a>

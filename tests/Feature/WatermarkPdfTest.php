@@ -28,7 +28,7 @@ function watermarkOperation(): array
 it('renders the Watermark PDF page with controlled options', function () {
     $this->get('/workspace/watermark')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('tools/pdf/watermark')
-        ->where('seo.title', 'Watermark PDF Online | Add Text Watermark | Benchly Labs')
+        ->where('seo.title', 'Free Watermark PDF Online | Add Text Watermarks | Benchly Labs')
         ->where('limits.maxTextLength', 100)
         ->where('limits.fontSizes', [24, 36, 48, 60, 72])
         ->where('limits.opacityValues', [0.15, 0.25, 0.4, 0.6, 0.8]));

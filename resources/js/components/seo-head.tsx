@@ -15,7 +15,7 @@ export function SeoHead({seo}: {seo: Seo}) {
             <meta property="og:image" content={seo.image}/>
             <meta property="og:image:width" content="1200"/>
             <meta property="og:image:height" content="630"/>
-            <meta property="og:image:alt" content={seo.openGraph.imageAlt ?? 'Benchly Labs - PDF tools that stay in your browser'}/>
+            <meta property="og:image:alt" content={seo.openGraph.imageAlt ?? 'Benchly Labs - Free PDF and document tools for everyday work'}/>
             <meta name="twitter:image" content={seo.image}/>
         </>}
         {seo.publishedAt && <meta property="article:published_time" content={seo.publishedAt}/>}

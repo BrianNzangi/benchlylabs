@@ -37,7 +37,7 @@ it('renders the operational Word to PDF page', function () {
         ->where('limits.maxFiles', 5)
         ->where('limits.maxFileSizeBytes', 20 * 1024 * 1024)
         ->where('limits.maxOperationSizeBytes', 50 * 1024 * 1024)
-        ->where('seo.title', 'Word to PDF Online | Benchly Labs'));
+        ->where('seo.title', 'Free Word to PDF Converter Online | Benchly Labs'));
 });
 
 it('inspects a real DOCX without inventing a page count', function () {

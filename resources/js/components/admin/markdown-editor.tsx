@@ -180,7 +180,7 @@ export function MarkdownEditor({id, value, onChange, error}: Props) {
 
     return <Field label="Body" htmlFor={id} error={error} hint={`${words} ${words === 1 ? 'word' : 'words'} · Markdown supported, including tables and text alignment; raw HTML is stripped.`}>
         <div className="overflow-hidden rounded-lg border border-[var(--admin-border)] bg-[var(--admin-panel)] shadow-xs focus-within:border-[var(--admin-accent)] focus-within:ring-2 focus-within:ring-[var(--admin-ring)]">
-            <div role="toolbar" aria-label="Markdown formatting" className="flex flex-wrap items-center gap-1 border-b border-[var(--admin-border)] bg-[var(--admin-panel-muted)] p-1.5">
+            <div role="toolbar" aria-label="Markdown formatting" className="flex flex-wrap items-center gap-1 border-b border-[var(--admin-border)] bg-(--admin-panel-muted) p-1.5">
                 {toolGroups.map((group, groupIndex) => <Fragment key={group.label}>
                     {groupIndex > 0 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--admin-border)]"/>}
                     <div role="group" aria-label={group.label} className="flex flex-wrap items-center gap-1">

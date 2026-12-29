@@ -73,7 +73,7 @@ export default function Pages({admin, pages, filters, statuses, summary}: {
                 </SummaryStrip>
             </div>
 
-            <Form action="/admin/content/pages" method="get" className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-[var(--admin-panel-muted)] px-3 py-2.5 sm:px-4">
+            <Form action="/admin/content/pages" method="get" className="flex flex-wrap items-center gap-2 border-y border-[var(--admin-border)] bg-(--admin-panel-muted) px-3 py-2.5 sm:px-4">
                 <div className="relative min-w-0 flex-1 basis-52 sm:max-w-64">
                     <label htmlFor="page-search" className="sr-only">Search pages</label>
                     <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--admin-text-muted)]"/>
