@@ -58,7 +58,7 @@ it('builds the megamenu from shared navigation with accessible triggers', functi
 
     expect($source)
         ->toContain('aria-expanded', 'aria-controls', 'aria-haspopup', 'hidden={!isOpen}', 'createPortal', '{category.name}')
-        ->toContain("NAV_TOOL_IDS = ['create-pdf', 'compress-pdf', 'merge-pdf']")
+        ->toContain("NAV_TOOL_IDS = ['create-pdf']")
         ->toContain('MegaMenuPanel', 'category.groups.length > 1', 'max-w-7xl', 'max-w-2xl')
         ->not->toContain('MegaMenuFeaturedCard', 'FEATURED_TOOL_IDS', 'Other PDF tools', 'All PDF tools')
         ->not->toContain('max-h-[calc(100vh-7rem)]', 'overflow-y-auto', 'AI TOOLS');

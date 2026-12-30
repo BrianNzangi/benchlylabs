@@ -9,7 +9,7 @@ export function MobileNavigation({categories, currentPath, onNavigate}: {categor
     const [expanded, setExpanded] = useState<string | null>(null);
     const primaryCategory = categories[0];
 
-    return <nav id="mobile-navigation" className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t bg-white py-3 lg:hidden" aria-label="Mobile navigation">
+    return <nav id="mobile-navigation" className="max-h-[calc(100vh-3rem)] overflow-y-auto border-t bg-white py-3 lg:hidden" aria-label="Mobile navigation">
         <SiteContainer>
             {primaryCategory && <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 sm:mx-0 sm:flex-wrap sm:px-0">
                 <Link href={primaryCategory.route} onClick={onNavigate} aria-current={currentPath === primaryCategory.route ? 'page' : undefined} className="inline-flex h-9 shrink-0 items-center rounded-full border bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-secondary hover:text-brand-secondary">{primaryCategory.name}</Link>

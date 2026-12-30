@@ -7,7 +7,7 @@ import {type KeyboardEvent, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
 const CLOSE_DELAY_MS = 200;
-const NAV_TOOL_IDS = ['create-pdf', 'compress-pdf', 'merge-pdf'];
+const NAV_TOOL_IDS = ['create-pdf'];
 
 export function MegaMenu({categories, currentPath}: {categories: NavCategory[]; currentPath: string}) {
     const [openId, setOpenId] = useState<string | null>(null);
