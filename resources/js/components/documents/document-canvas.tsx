@@ -138,11 +138,11 @@ export function DocumentCanvas({
         </label>
     );
 
-    return <div className="mx-auto w-full max-w-[980px]">
+    return <div className="mx-auto w-full max-w-245">
         <div
             data-testid="document-canvas"
             aria-label={`${title} canvas`}
-            className="paper-surface mx-auto w-full rounded-sm bg-white p-5 shadow-xl ring-1 ring-slate-200 [&_button]:[font-family:inherit] [&_input]:[font-family:inherit] [&_select]:[font-family:inherit] [&_textarea]:[font-family:inherit] sm:p-8 lg:p-10"
+            className="paper-surface mx-auto w-full rounded-sm bg-white p-5 shadow-xl ring-1 ring-slate-200 [&_button]:font-[inherit] [&_input]:font-[inherit] [&_select]:font-[inherit] [&_textarea]:font-[inherit] sm:p-8 lg:p-10"
             style={bodyStyle}
         >
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
@@ -151,9 +151,9 @@ export function DocumentCanvas({
                         type="button"
                         onClick={onAddLogo}
                         aria-label={logoUrl ? 'Change logo' : 'Add your logo'}
-                        className="flex min-h-[112px] w-full max-w-[220px] items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-2 text-sm font-semibold text-slate-500 transition-colors hover:border-brand-secondary hover:bg-brand-soft/40 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
+                        className="flex min-h-28 w-full max-w-55 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-2 text-sm font-semibold text-slate-500 transition-colors hover:border-brand-secondary hover:bg-brand-soft/40 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary"
                     >
-                        {logoUrl ? <img src={logoUrl} alt="Business logo" className="max-h-[96px] max-w-full object-contain"/> : <span className="inline-flex items-center gap-1.5"><Plus aria-hidden="true" size={17}/>Add Your Logo</span>}
+                        {logoUrl ? <img src={logoUrl} alt="Business logo" className="max-h-24 max-w-full object-contain"/> : <span className="inline-flex items-center gap-1.5"><Plus aria-hidden="true" size={17}/>Add Your Logo</span>}
                     </button>
 
                     <div className="mt-4">
@@ -259,7 +259,7 @@ export function DocumentCanvas({
             </div>
 
             <div className="mt-8 overflow-x-auto">
-                <table className="w-full min-w-[620px] border-collapse text-sm">
+                <table className="w-full min-w-155 border-collapse text-sm">
                     <thead>
                         <tr style={accentStyle} className="text-white">
                             <th className="w-[44%] px-2 py-2.5 text-left text-xs font-semibold">Item</th>
@@ -292,7 +292,7 @@ export function DocumentCanvas({
                                         ariaLabel={`Quantity for item ${index + 1}`}
                                         valueMilli={item.quantityMilli}
                                         onChange={value => onUpdateItem(index, {quantityMilli: value})}
-                                        className={`${CANVAS_INPUT} min-w-[64px] text-right`}
+                                        className={`${CANVAS_INPUT} min-w-16 text-right`}
                                     />
                                 </td>
                                 <td className="px-1 py-1.5">
@@ -303,7 +303,7 @@ export function DocumentCanvas({
                                         maxLength={20}
                                         placeholder="hr"
                                         onChange={event => onUpdateItem(index, {unit: event.target.value === '' ? null : event.target.value})}
-                                        className={`${CANVAS_INPUT} min-w-[58px]`}
+                                        className={`${CANVAS_INPUT} min-w-14.5`}
                                     />
                                 </td>
                                 <td className="px-1 py-1.5">
@@ -313,7 +313,7 @@ export function DocumentCanvas({
                                         valueMinor={item.unitPriceMinor}
                                         currency={document.currency}
                                         onChange={value => onUpdateItem(index, {unitPriceMinor: value})}
-                                        className={`${CANVAS_INPUT} min-w-[90px] text-right`}
+                                        className={`${CANVAS_INPUT} min-w-22.5 text-right`}
                                     />
                                 </td>
                                 <td className="px-2 py-1.5 text-right text-sm font-semibold" style={bodyStyle}>{formatMoney(line?.grossMinor ?? 0, document.currency)}</td>
@@ -572,7 +572,7 @@ function TotalsModeInput({id, label, mode, valueBps, valueMinor, currency, onPer
             onClick={onToggle}
             aria-label={toggleLabel}
             title={toggleLabel}
-            className="grid w-10 shrink-0 place-items-center border-l border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-secondary"
+            className="grid w-10 shrink-0 place-items-center border-l border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-brand-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-secondary"
         >
             <Repeat2 aria-hidden="true" size={16}/>
         </button>

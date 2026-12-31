@@ -209,9 +209,9 @@ export function ToolAppsWorkspace({groups, manifest, ads, currentAppId, query, a
                 <div className="rounded-xl border bg-white p-4 shadow-sm sm:p-6">
                     <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
                         <aside className="rounded-xl bg-(--background) p-4">
-                            <div className="flex min-h-[250px] items-center justify-center rounded-xl border bg-white p-3">
+                            <div className="flex min-h-62.5 items-center justify-center rounded-xl border bg-white p-3">
                                 {sourceFormat === 'jpg' && imagePreview
-                                    ? <img src={imagePreview} alt="" className="max-h-[240px] w-auto rounded-lg object-contain"/>
+                                    ? <img src={imagePreview} alt="" className="max-h-60 w-auto rounded-lg object-contain"/>
                                     : <ToolFilePreview file={selectedFile} format={sourceFormat} className="w-full max-w-45"/>}
                             </div>
                             <p className="mt-4 truncate text-base font-bold text-brand-heading" title={selectedFile.name}>{selectedFile.name}</p>

@@ -29,7 +29,7 @@ export default function AdminLogin() {
                         <Field label="Password" htmlFor="admin-password" error={errors.password}>
                             <div className="relative">
                                 <Input id="admin-password" name="password" type={isPasswordVisible ? 'text' : 'password'} autoComplete="current-password" required className="pr-12" aria-invalid={errors.password ? true : undefined}/>
-                                <button type="button" onClick={() => setIsPasswordVisible(isVisible => !isVisible)} aria-label={isPasswordVisible ? 'Hide password' : 'Show password'} aria-pressed={isPasswordVisible} className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-[var(--admin-text-muted)] transition hover:text-[var(--admin-text)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--admin-focus)]">
+                                <button type="button" onClick={() => setIsPasswordVisible(isVisible => !isVisible)} aria-label={isPasswordVisible ? 'Hide password' : 'Show password'} aria-pressed={isPasswordVisible} className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-[var(--admin-text-muted)] transition hover:text-[var(--admin-text)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--admin-focus)]">
                                     {isPasswordVisible ? <EyeOff aria-hidden="true" size={18}/> : <Eye aria-hidden="true" size={18}/>}
                                 </button>
                             </div>

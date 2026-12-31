@@ -62,14 +62,14 @@ export function UploadedPdfTable({
     return <>
         <section aria-label="Uploaded file" className="overflow-hidden rounded-xl border bg-white shadow-sm">
             <div className="overflow-x-auto">
-                <div className="hidden min-w-[560px] grid-cols-[minmax(0,1fr)_100px_100px_150px_88px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
+                <div className="hidden min-w-140 grid-cols-[minmax(0,1fr)_100px_100px_150px_88px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
                     <span>Name</span>
                     <span>Pages</span>
                     <span>Size</span>
                     <span>Status</span>
                     <span className="sr-only">Actions</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-[560px] sm:grid-cols-[minmax(0,1fr)_100px_100px_150px_88px]">
+                <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-140 sm:grid-cols-[minmax(0,1fr)_100px_100px_150px_88px]">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                         <button type="button" onClick={openPreview} disabled={!isPdf} aria-label={`Preview ${filename}`} title={isPdf ? `Preview ${filename}` : undefined} className="grid h-12 w-9 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors hover:border-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-default disabled:hover:border-slate-200">
                             {file ? <ToolFilePreview file={file} format={format} className="h-12 w-9 rounded-none border-0"/> : <FileText aria-hidden="true" size={18} className="text-brand-secondary"/>}

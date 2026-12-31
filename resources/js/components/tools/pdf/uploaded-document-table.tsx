@@ -75,14 +75,14 @@ export function UploadedDocumentTable({file, format, filename, fileSize, pageCou
             </div>
 
             {view === 'list' ? <div className="overflow-x-auto">
-                <div className="hidden min-w-[560px] grid-cols-[minmax(0,1fr)_90px_90px_80px_44px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
+                <div className="hidden min-w-140 grid-cols-[minmax(0,1fr)_90px_90px_80px_44px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
                     <span>Name</span>
                     <span>Size</span>
                     <span>Type</span>
                     <span>Status</span>
                     <span/>
                 </div>
-                {!visible ? <p className="px-4 py-8 text-center text-sm text-slate-500">No files match your search or file type filter.</p> : <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-[560px] sm:grid-cols-[minmax(0,1fr)_90px_90px_80px_44px]">
+                {!visible ? <p className="px-4 py-8 text-center text-sm text-slate-500">No files match your search or file type filter.</p> : <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-140 sm:grid-cols-[minmax(0,1fr)_90px_90px_80px_44px]">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                         <button type="button" onClick={openPreview} disabled={!isPdf} aria-label={`Preview ${filename}`} title={isPdf ? `Preview ${filename}` : undefined} className="shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary disabled:cursor-default">
                             <ToolFilePreview file={file} format={format} className="size-11 rounded-none border-0"/>

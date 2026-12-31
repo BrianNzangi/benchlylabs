@@ -29,7 +29,7 @@ const typeClasses: Record<PdfToWordFile['documentType'], string> = {
 export function ToWordFileTable({rows, disabled = false, uploading = false, onRemove}: {rows: ToWordFileRow[]; disabled?: boolean; uploading?: boolean; onRemove: (index: number) => void}) {
     return <section aria-label="Uploaded files" className="overflow-hidden rounded-xl border bg-white shadow-sm">
         <div className="overflow-x-auto">
-            <div className="hidden min-w-[560px] grid-cols-[minmax(0,1fr)_100px_100px_120px_44px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
+            <div className="hidden min-w-140 grid-cols-[minmax(0,1fr)_100px_100px_120px_44px] items-center gap-3 border-b px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-400 sm:grid">
                 <span>Name</span>
                 <span>Pages</span>
                 <span>Size</span>
@@ -37,7 +37,7 @@ export function ToWordFileTable({rows, disabled = false, uploading = false, onRe
                 <span/>
             </div>
             <ul className="divide-y">
-                {rows.map((row, index) => <li key={`${row.id}-${index}`} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-[560px] sm:grid-cols-[minmax(0,1fr)_100px_100px_120px_44px]">
+                {rows.map((row, index) => <li key={`${row.id}-${index}`} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:grid sm:min-w-140 sm:grid-cols-[minmax(0,1fr)_100px_100px_120px_44px]">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                         <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
                             {row.file
