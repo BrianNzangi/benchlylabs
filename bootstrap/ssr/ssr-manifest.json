@@ -35,7 +35,7 @@
     "/build/assets/app-layout-CIGtA5UG.js"
   ],
   "resources/js/components/ads/ad-rail-layout.tsx": [
-    "/build/assets/home--81jydPn.js"
+    "/build/assets/home-Do6q7BvW.js"
   ],
   "resources/js/components/ads/ad-slot.tsx": [
     "/build/assets/ad-slot-C3NQlvIx.js"
@@ -65,13 +65,13 @@
     "/build/assets/document-workspace-CumH-A3i.js"
   ],
   "resources/js/components/home/featured-tools.tsx": [
-    "/build/assets/home--81jydPn.js"
+    "/build/assets/home-Do6q7BvW.js"
   ],
   "resources/js/components/home/how-it-works.tsx": [
-    "/build/assets/home--81jydPn.js"
+    "/build/assets/home-Do6q7BvW.js"
   ],
   "resources/js/components/home/site-features.tsx": [
-    "/build/assets/home--81jydPn.js"
+    "/build/assets/home-Do6q7BvW.js"
   ],
   "resources/js/components/icons.tsx": [
     "/build/assets/theme-toggle-CONBr3Zv.js"
@@ -287,10 +287,10 @@
     "/build/assets/tool-workspace-header-BeXjuezr.js"
   ],
   "resources/js/components/tools/tool-workspace.tsx": [
-    "/build/assets/home--81jydPn.js"
+    "/build/assets/home-Do6q7BvW.js"
   ],
   "resources/js/components/tools/universal-file-workspace.tsx": [
-    "/build/assets/home--81jydPn.js"
+    "/build/assets/home-Do6q7BvW.js"
   ],
   "resources/js/components/ui/button.tsx": [
     "/build/assets/button-xpMUXyLG.js"
@@ -497,7 +497,7 @@
     "/build/assets/error-D7ldCY6S.js"
   ],
   "resources/js/pages/home.tsx": [
-    "/build/assets/home--81jydPn.js"
+    "/build/assets/home-Do6q7BvW.js"
   ],
   "resources/js/pages/tools/category.tsx": [
     "/build/assets/category-BpaHhrCV.js"

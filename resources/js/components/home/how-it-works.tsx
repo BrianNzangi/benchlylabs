@@ -2,7 +2,7 @@ import {Download, MousePointerClick, UploadCloud} from '@/components/icons';
 
 const steps = [
     {icon: UploadCloud, title: 'Drop a file', description: 'Add a PDF, JPG, or Word document. Benchly checks it in your browser and shows the actions that fit.'},
-    {icon: MousePointerClick, title: 'Choose an action', description: 'Organize, convert, optimize, edit, secure, or run OCR, then continue to the tool in one click.'},
+    {icon: MousePointerClick, title: 'Choose an action', description: 'Organize, convert, optimize, edit, secure, run OCR, or create business documents, then continue in one click.'},
     {icon: Download, title: 'Download the result', description: 'Server-side tools process in private temporary storage, and results expire automatically.'},
 ] as const;
 
