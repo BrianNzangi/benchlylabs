@@ -41,10 +41,19 @@ it('splits the featured tools around the dedicated homepage advertisement', func
     $source = file_get_contents(resource_path('js/components/home/featured-tools.tsx'));
 
     expect($source)
-        ->toContain('TOOLS_BEFORE_AD = 8', 'MAX_TAB_TOOLS = 8', 'placement="homepage-tools"', 'href="/workspace"')
+        ->toContain('TOOLS_BEFORE_AD = 8', 'MAX_TAB_TOOLS = 8', 'MAX_ALL_TOOLS = 12', 'slice(0, MAX_ALL_TOOLS)', 'placement="homepage-tools"', 'href="/workspace"')
         ->not->toContain('Most Popular', 'Most Used')
         ->and(strpos($source, '{visibleTools.map'))->toBeLessThan(strpos($source, '<AdSlot'))
         ->and(strpos($source, '<AdSlot'))->toBeLessThan(strpos($source, '{remainingTools.map'));
+});
+
+it('renders all featured tools in one grid so rows keep consistent spacing', function () {
+    $source = file_get_contents(resource_path('js/components/home/featured-tools.tsx'));
+
+    expect($source)
+        ->toContain('className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"')
+        ->toContain('className="col-span-full [&>aside]:my-0"')
+        ->not->toContain('{remainingTools.length > 0 && <>');
 });
 
 it('renders the featured tools section after the primary tool workspace', function () {

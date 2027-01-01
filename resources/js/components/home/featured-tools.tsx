@@ -1,6 +1,7 @@
 import {Link} from '@inertiajs/react';
 import {Files, LayoutGrid, Minimize2, Pencil, Repeat2, ScanText, ShieldCheck, type IconComponent} from '@/components/icons';
 import {useMemo, useState} from 'react';
+import {useAdConsent} from '@/components/ads/ad-consent';
 import {AdSlot} from '@/components/ads/ad-slot';
 import {SiteContainer} from '@/components/layout/site-container';
 import {FilterChip} from '@/components/tools/filter-chip';
@@ -10,6 +11,7 @@ import type {AdConfig} from '@/types';
 
 const TOOLS_BEFORE_AD = 8;
 const MAX_TAB_TOOLS = 8;
+const MAX_ALL_TOOLS = 12;
 
 const groupIcons: Record<string, IconComponent> = {
     organize: Files,
@@ -21,10 +23,11 @@ const groupIcons: Record<string, IconComponent> = {
 };
 
 export function FeaturedTools({groups, ads}: {groups: ToolGroup[]; ads: AdConfig}) {
+    const {consent} = useAdConsent();
     const [activeGroup, setActiveGroup] = useState('all');
     const items = useMemo(
         () => activeGroup === 'all'
-            ? groups.flatMap(group => group.tools.map(tool => ({tool, label: group.name})))
+            ? groups.flatMap(group => group.tools.map(tool => ({tool, label: group.name}))).slice(0, MAX_ALL_TOOLS)
             : groups
                 .filter(group => group.id === activeGroup)
                 .flatMap(group => group.tools.map(tool => ({tool, label: group.name})))
@@ -38,6 +41,10 @@ export function FeaturedTools({groups, ads}: {groups: ToolGroup[]; ads: AdConfig
 
     const visibleTools = items.slice(0, TOOLS_BEFORE_AD);
     const remainingTools = items.slice(TOOLS_BEFORE_AD);
+    const showHomepageAd = ads.enabled
+        && Boolean(ads.creatives?.['homepage-tools'])
+        && (!ads.consentRequired || consent === 'granted')
+        && remainingTools.length > 0;
 
     return <section aria-labelledby="featured-tools" className="bg-(--background)">
         <SiteContainer className="py-6 lg:py-8">
@@ -62,14 +69,11 @@ export function FeaturedTools({groups, ads}: {groups: ToolGroup[]; ads: AdConfig
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {visibleTools.map(({tool, label}) => <ToolCard key={tool.id} tool={tool} label={label}/>)}
+                {showHomepageAd && <div className="col-span-full [&>aside]:my-0">
+                    <AdSlot placement="homepage-tools" config={ads}/>
+                </div>}
+                {remainingTools.map(({tool, label}) => <ToolCard key={tool.id} tool={tool} label={label}/>)}
             </div>
-
-            {remainingTools.length > 0 && <>
-                <AdSlot placement="homepage-tools" config={ads}/>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {remainingTools.map(({tool, label}) => <ToolCard key={tool.id} tool={tool} label={label}/>)}
-                </div>
-            </>}
 
             <div className="mt-6 text-center sm:mt-8">
                 <Link href="/workspace" aria-label="Browse all Benchly Labs tools" className="inline-flex items-center justify-center rounded-lg border border-brand-secondary bg-brand-secondary px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-secondary">All tools</Link>
