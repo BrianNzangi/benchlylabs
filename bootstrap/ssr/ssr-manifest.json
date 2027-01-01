@@ -32,79 +32,79 @@
     "/build/assets/status-badge-BUzre9jS.js"
   ],
   "resources/js/components/ads/ad-consent.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/ads/ad-rail-layout.tsx": [
-    "/build/assets/home-Cixd89eD.js"
+    "/build/assets/home-C87nKONR.js"
   ],
   "resources/js/components/ads/ad-slot.tsx": [
-    "/build/assets/ad-slot-C3NQlvIx.js"
+    "/build/assets/ad-slot-d5-bOYNW.js"
   ],
   "resources/js/components/ads/floating-interstitial.tsx": [
-    "/build/assets/floating-interstitial-CfgGOTGg.js"
+    "/build/assets/floating-interstitial-d2dKUoM9.js"
   ],
   "resources/js/components/content/article-card.tsx": [
     "/build/assets/article-card-WFqM53Jc.js"
   ],
   "resources/js/components/documents/document-canvas.tsx": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/components/documents/document-workspace.tsx": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/components/documents/fields.tsx": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/components/documents/number-inputs.tsx": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/components/documents/template-picker.tsx": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/components/documents/totals-summary.tsx": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/components/home/featured-tools.tsx": [
-    "/build/assets/home-Cixd89eD.js"
+    "/build/assets/home-C87nKONR.js"
   ],
   "resources/js/components/home/how-it-works.tsx": [
-    "/build/assets/home-Cixd89eD.js"
+    "/build/assets/home-C87nKONR.js"
   ],
   "resources/js/components/home/site-features.tsx": [
-    "/build/assets/home-Cixd89eD.js"
+    "/build/assets/home-C87nKONR.js"
   ],
   "resources/js/components/icons.tsx": [
     "/build/assets/theme-toggle-CONBr3Zv.js"
   ],
   "resources/js/components/layout/footer.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/layout/header.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/layout/site-container.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/navigation/breadcrumbs.tsx": [
-    "/build/assets/category-BpaHhrCV.js"
+    "/build/assets/category-BA8erbQk.js"
   ],
   "resources/js/components/navigation/mega-menu-panel.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/navigation/mega-menu.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/navigation/mobile-navigation.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/navigation/tool-search-dialog.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/components/seo-head.tsx": [
     "/build/assets/seo-head-C4JNtI5V.js"
   ],
   "resources/js/components/social-icons.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/theme-toggle.tsx": [
     "/build/assets/theme-toggle-CONBr3Zv.js"
@@ -119,133 +119,133 @@
     "/build/assets/filter-chip-BAg873BB.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-canvas.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-element.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-flow-editor.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-header-footer.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-inspector.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-layout-picker.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-page-rail.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-ruler.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-text-formatting.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/create-pdf-toolbar.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/components/tools/pdf/from-word-file-table.tsx": [
-    "/build/assets/from-word-Cvu8EvFu.js"
+    "/build/assets/from-word-B16Bdo4i.js"
   ],
   "resources/js/components/tools/pdf/jpg-image-grid.tsx": [
-    "/build/assets/from-jpg-CCtnOIle.js"
+    "/build/assets/from-jpg-DGdmjIRx.js"
   ],
   "resources/js/components/tools/pdf/merge-file-card.tsx": [
-    "/build/assets/merge-DmLINfCO.js"
+    "/build/assets/merge-B6oeS288.js"
   ],
   "resources/js/components/tools/pdf/merge-file-grid.tsx": [
-    "/build/assets/merge-DmLINfCO.js"
+    "/build/assets/merge-B6oeS288.js"
   ],
   "resources/js/components/tools/pdf/merge-file-preview.tsx": [
-    "/build/assets/merge-DmLINfCO.js"
+    "/build/assets/merge-B6oeS288.js"
   ],
   "resources/js/components/tools/pdf/merge-page-thumbnail.tsx": [
-    "/build/assets/merge-DmLINfCO.js"
+    "/build/assets/merge-B6oeS288.js"
   ],
   "resources/js/components/tools/pdf/merge-pages-view.tsx": [
-    "/build/assets/merge-DmLINfCO.js"
+    "/build/assets/merge-B6oeS288.js"
   ],
   "resources/js/components/tools/pdf/merge-toolbar.tsx": [
-    "/build/assets/merge-DmLINfCO.js"
+    "/build/assets/merge-B6oeS288.js"
   ],
   "resources/js/components/tools/pdf/output-file-name-field.tsx": [
-    "/build/assets/output-file-name-field-Bev9KX8Q.js"
+    "/build/assets/output-file-name-field-BTEPoCda.js"
   ],
   "resources/js/components/tools/pdf/page-numbers-pages-view.tsx": [
-    "/build/assets/page-numbers-CZdwOu1p.js"
+    "/build/assets/page-numbers-Bul6iOjN.js"
   ],
   "resources/js/components/tools/pdf/page-numbers-toolbar.tsx": [
-    "/build/assets/page-numbers-CZdwOu1p.js"
+    "/build/assets/page-numbers-Bul6iOjN.js"
   ],
   "resources/js/components/tools/pdf/pdf-document-preview.tsx": [
-    "/build/assets/pdf-document-preview-ClpIpt3j.js"
+    "/build/assets/pdf-document-preview-DsLq0RTt.js"
   ],
   "resources/js/components/tools/pdf/pdf-preview-provider.tsx": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/components/tools/pdf/rotate-pages-view.tsx": [
-    "/build/assets/rotate-BGupx36d.js"
+    "/build/assets/rotate-DapXrhj7.js"
   ],
   "resources/js/components/tools/pdf/rotate-toolbar.tsx": [
-    "/build/assets/rotate-BGupx36d.js"
+    "/build/assets/rotate-DapXrhj7.js"
   ],
   "resources/js/components/tools/pdf/split-mode-tabs.tsx": [
-    "/build/assets/split-CRrZOWsX.js"
+    "/build/assets/split-BZzpJAhP.js"
   ],
   "resources/js/components/tools/pdf/split-page-card.tsx": [
-    "/build/assets/split-CRrZOWsX.js"
+    "/build/assets/split-BZzpJAhP.js"
   ],
   "resources/js/components/tools/pdf/split-page-editor.tsx": [
-    "/build/assets/split-CRrZOWsX.js"
+    "/build/assets/split-BZzpJAhP.js"
   ],
   "resources/js/components/tools/pdf/split-toolbar.tsx": [
-    "/build/assets/split-CRrZOWsX.js"
+    "/build/assets/split-BZzpJAhP.js"
   ],
   "resources/js/components/tools/pdf/to-word-file-table.tsx": [
-    "/build/assets/to-word-BodCVZRe.js"
+    "/build/assets/to-word-Dcs93LPT.js"
   ],
   "resources/js/components/tools/pdf/uploaded-document-table.tsx": [
-    "/build/assets/compress-BbAdIu26.js"
+    "/build/assets/compress-CWuKkuvw.js"
   ],
   "resources/js/components/tools/pdf/uploaded-pdf-table.tsx": [
-    "/build/assets/uploaded-pdf-table-B3LPj8VE.js"
+    "/build/assets/uploaded-pdf-table-C-cdBC_t.js"
   ],
   "resources/js/components/tools/pdf/watermark-pages-view.tsx": [
-    "/build/assets/watermark-Bqn_abKD.js"
+    "/build/assets/watermark-C-5ditwg.js"
   ],
   "resources/js/components/tools/pdf/watermark-toolbar.tsx": [
-    "/build/assets/watermark-Bqn_abKD.js"
+    "/build/assets/watermark-C-5ditwg.js"
   ],
   "resources/js/components/tools/privacy-notice.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/result-file-actions.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-apps-rail.tsx": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/components/tools/tool-apps-sidebar.tsx": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/components/tools/tool-apps-workspace.tsx": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/components/tools/tool-card.tsx": [
     "/build/assets/tool-card-BvBSOwiD.js"
   ],
   "resources/js/components/tools/tool-catalog.tsx": [
-    "/build/assets/category-BpaHhrCV.js"
+    "/build/assets/category-BA8erbQk.js"
   ],
   "resources/js/components/tools/tool-feedback-widget.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-file-preview.tsx": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/components/tools/tool-grid.tsx": [
     "/build/assets/tool-grid-Btbs22uT.js"
@@ -254,43 +254,43 @@
     "/build/assets/tool-icon-B8Vj1C9O.js"
   ],
   "resources/js/components/tools/tool-progress-panel.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-result-sidebar.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-result-workspace.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-settings.tsx": [
     "/build/assets/tool-settings-DEnhpDVB.js"
   ],
   "resources/js/components/tools/tool-share-widget.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-sidebar.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-single-file-stage.tsx": [
-    "/build/assets/scroll-to-toolbar-D0dda14T.js"
+    "/build/assets/scroll-to-toolbar-COo1Y8v9.js"
   ],
   "resources/js/components/tools/tool-toolbar.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-workbench-context.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-workbench.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-workspace-header.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/tools/tool-workspace.tsx": [
-    "/build/assets/home-Cixd89eD.js"
+    "/build/assets/home-C87nKONR.js"
   ],
   "resources/js/components/tools/universal-file-workspace.tsx": [
-    "/build/assets/home-Cixd89eD.js"
+    "/build/assets/home-C87nKONR.js"
   ],
   "resources/js/components/ui/button.tsx": [
     "/build/assets/button-xpMUXyLG.js"
@@ -311,7 +311,7 @@
     "/build/assets/popover-BPHsD-FU.js"
   ],
   "resources/js/components/ui/progress.tsx": [
-    "/build/assets/tool-workspace-header-BeXjuezr.js"
+    "/build/assets/tool-workspace-header-BgetuXZd.js"
   ],
   "resources/js/components/ui/select-field.tsx": [
     "/build/assets/select-field-B2lfIIcl.js"
@@ -323,46 +323,46 @@
     "/build/assets/textarea-DdfColaU.js"
   ],
   "resources/js/hooks/use-media-query.ts": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/hooks/use-pdf-document-editor.ts": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/hooks/use-pdf-toolbar-preferences.ts": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/hooks/use-tool-apps.ts": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/layouts/admin-layout.tsx": [
     "/build/assets/admin-layout-CC0SJkgz.js"
   ],
   "resources/js/layouts/app-layout.tsx": [
-    "/build/assets/app-layout-CIGtA5UG.js"
+    "/build/assets/app-layout-DFdzDgmY.js"
   ],
   "resources/js/lib/analytics.ts": [
     "/build/assets/analytics-BDHLiBOK.js"
   ],
   "resources/js/lib/documents/calculator.ts": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/lib/documents/currency.ts": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/lib/documents/format.ts": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/lib/documents/input.ts": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/lib/documents/money.ts": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/lib/documents/preview.ts": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/lib/documents/state.ts": [
-    "/build/assets/document-workspace-CumH-A3i.js"
+    "/build/assets/document-workspace-DLxkzP5u.js"
   ],
   "resources/js/lib/file-action-presentation.ts": [
     "/build/assets/format-file-size-DHumxIjB.js"
@@ -383,31 +383,31 @@
     "/build/assets/page-range-C08xfVsi.js"
   ],
   "resources/js/lib/pdf-editor-model.ts": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/lib/pdf-flow.ts": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/lib/pdf-font-metrics.json": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/lib/pdf-header-footer.ts": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/lib/pdf-preview.ts": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/lib/pdf-text-metrics.ts": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/lib/scroll-to-toolbar.ts": [
-    "/build/assets/scroll-to-toolbar-D0dda14T.js"
+    "/build/assets/scroll-to-toolbar-COo1Y8v9.js"
   ],
   "resources/js/lib/slugify.ts": [
     "/build/assets/content-editor-tGpUU4-W.js"
   ],
   "resources/js/lib/tool-apps.ts": [
-    "/build/assets/use-tool-apps-Cff9Z5R0.js"
+    "/build/assets/use-tool-apps-K5p8cpGe.js"
   ],
   "resources/js/lib/tool-persistence.ts": [
     "/build/assets/tool-persistence-CGpeocX5.js"
@@ -479,91 +479,91 @@
     "/build/assets/show-DhszJ6W6.js"
   ],
   "resources/js/pages/contact.tsx": [
-    "/build/assets/contact-BwjD4FiB.js"
+    "/build/assets/contact-B5V-og8D.js"
   ],
   "resources/js/pages/content/article.tsx": [
-    "/build/assets/article-BZ135eoe.js"
+    "/build/assets/article-BUcCuqPA.js"
   ],
   "resources/js/pages/content/blog.tsx": [
-    "/build/assets/blog-CfaFNgu4.js"
+    "/build/assets/blog-Bqo43BXM.js"
   ],
   "resources/js/pages/content/category.tsx": [
-    "/build/assets/category-vweIlQdU.js"
+    "/build/assets/category-C8kfQ0dv.js"
   ],
   "resources/js/pages/content/page.tsx": [
-    "/build/assets/page-BYyQRvFn.js"
+    "/build/assets/page-D70Kb66d.js"
   ],
   "resources/js/pages/error.tsx": [
-    "/build/assets/error-D7ldCY6S.js"
+    "/build/assets/error-DZA_3HBg.js"
   ],
   "resources/js/pages/home.tsx": [
-    "/build/assets/home-Cixd89eD.js"
+    "/build/assets/home-C87nKONR.js"
   ],
   "resources/js/pages/tools/category.tsx": [
-    "/build/assets/category-BpaHhrCV.js"
+    "/build/assets/category-BA8erbQk.js"
   ],
   "resources/js/pages/tools/documents/invoice-generator.tsx": [
-    "/build/assets/invoice-generator-CxxUMbau.js"
+    "/build/assets/invoice-generator-BT2SBBy3.js"
   ],
   "resources/js/pages/tools/documents/quotation-generator.tsx": [
-    "/build/assets/quotation-generator--BLSfn7k.js"
+    "/build/assets/quotation-generator-DLklBMNJ.js"
   ],
   "resources/js/pages/tools/documents/receipt-generator.tsx": [
-    "/build/assets/receipt-generator-FATc1tan.js"
+    "/build/assets/receipt-generator-BnGgkJXH.js"
   ],
   "resources/js/pages/tools/pdf/compress.tsx": [
-    "/build/assets/compress-BbAdIu26.js"
+    "/build/assets/compress-CWuKkuvw.js"
   ],
   "resources/js/pages/tools/pdf/create.tsx": [
-    "/build/assets/create-C5qABMTG.js"
+    "/build/assets/create-CN-G-ioe.js"
   ],
   "resources/js/pages/tools/pdf/delete-pages.tsx": [
-    "/build/assets/delete-pages-BQNGB09S.js"
+    "/build/assets/delete-pages-B4EyH532.js"
   ],
   "resources/js/pages/tools/pdf/extract-pages.tsx": [
-    "/build/assets/extract-pages-CrwVwWgS.js"
+    "/build/assets/extract-pages-BlAl7Ks3.js"
   ],
   "resources/js/pages/tools/pdf/from-jpg.tsx": [
-    "/build/assets/from-jpg-CCtnOIle.js"
+    "/build/assets/from-jpg-DGdmjIRx.js"
   ],
   "resources/js/pages/tools/pdf/from-word.tsx": [
-    "/build/assets/from-word-Cvu8EvFu.js"
+    "/build/assets/from-word-B16Bdo4i.js"
   ],
   "resources/js/pages/tools/pdf/merge.tsx": [
-    "/build/assets/merge-DmLINfCO.js"
+    "/build/assets/merge-B6oeS288.js"
   ],
   "resources/js/pages/tools/pdf/ocr.tsx": [
-    "/build/assets/ocr--BtifTA3.js"
+    "/build/assets/ocr-D1dmU2ql.js"
   ],
   "resources/js/pages/tools/pdf/page-numbers.tsx": [
-    "/build/assets/page-numbers-CZdwOu1p.js"
+    "/build/assets/page-numbers-Bul6iOjN.js"
   ],
   "resources/js/pages/tools/pdf/protect.tsx": [
-    "/build/assets/protect-DR88MfUb.js"
+    "/build/assets/protect-gqTulW_c.js"
   ],
   "resources/js/pages/tools/pdf/rotate.tsx": [
-    "/build/assets/rotate-BGupx36d.js"
+    "/build/assets/rotate-DapXrhj7.js"
   ],
   "resources/js/pages/tools/pdf/split.tsx": [
-    "/build/assets/split-CRrZOWsX.js"
+    "/build/assets/split-BZzpJAhP.js"
   ],
   "resources/js/pages/tools/pdf/to-jpg.tsx": [
-    "/build/assets/to-jpg-CxJb_9J4.js"
+    "/build/assets/to-jpg-C61CFhrJ.js"
   ],
   "resources/js/pages/tools/pdf/to-word.tsx": [
-    "/build/assets/to-word-BodCVZRe.js"
+    "/build/assets/to-word-Dcs93LPT.js"
   ],
   "resources/js/pages/tools/pdf/unlock.tsx": [
-    "/build/assets/unlock-DNYhlXoD.js"
+    "/build/assets/unlock-D1LyK1By.js"
   ],
   "resources/js/pages/tools/pdf/watermark.tsx": [
-    "/build/assets/watermark-Bqn_abKD.js"
+    "/build/assets/watermark-C-5ditwg.js"
   ],
   "resources/js/pages/tools/show.tsx": [
-    "/build/assets/show-Cp8u4WTk.js"
+    "/build/assets/show-BjS2aM01.js"
   ],
   "resources/js/pages/tools/workspace/apps.tsx": [
-    "/build/assets/apps-Cj1611AL.js"
+    "/build/assets/apps-BDoz0qiL.js"
   ],
   "resources/js/ssr.tsx": []
 }

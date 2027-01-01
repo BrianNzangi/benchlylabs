@@ -200,7 +200,7 @@ export function ToolWorkbench({title, description, ads, app, actions, toolbar, s
                 <div className="min-w-0 bg-workspace">
                     <div className={cn('mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:px-8 xl:px-10', appsOpen && showAppsRail && 'hidden')}>
                         {workspaceHeader}
-                        {!hideAd && workspaceHeader && <div className="-mt-4"><AdSlot placement="tool-top" config={ads}/></div>}
+                        {!hideAd && workspaceHeader && <div className="-mt-4 empty:hidden"><AdSlot placement="tool-top" config={ads}/></div>}
                         {children}
                     </div>
                     {appsOpen && showAppsRail && <ToolAppsWorkspace

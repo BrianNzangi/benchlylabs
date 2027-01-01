@@ -40,9 +40,19 @@ it('uses the official logo assets and supports a persisted theme toggle', functi
         ->toContain('/brand/benchly-labs-logo.png', '/brand/benchly-labs-logo-light.png', 'ThemeToggle')
         ->and($footer)->toContain('bg-brand-primary')
         ->and($admin)->toContain('/brand/benchly-labs-logo.png', '/brand/benchly-labs-logo-light.png', 'ThemeToggle')
-        ->and($blade)->toContain('/brand/benchly-labs-favicon.ico', 'benchly-theme', '/brand/benchly-labs-logo-light.png', 'https://twelve.tools', 'https://twelve.tools/badge0-white.svg', 'Featured on Twelve Tools', 'showStaticSiteFooter')
+        ->and($blade)->toContain('/brand/benchly-labs-favicon.ico', 'benchly-theme', '/brand/benchly-labs-logo-light.png', 'https://twelve.tools', 'https://twelve.tools/badge0-white.svg', 'Featured on Twelve Tools', 'showStaticSiteFooter', 'data-static-site-footer')
         ->and(file_get_contents(resource_path('js/components/theme-toggle.tsx')))
         ->toContain('localStorage.setItem(storageKey', 'dataset.theme');
+});
+
+it('hides the static footer when navigating into workspace pages', function () {
+    $layout = file_get_contents(resource_path('js/layouts/app-layout.tsx'));
+
+    expect($layout)
+        ->toContain('tools/pdf/', 'tools/documents/', 'tools/workspace/', 'admin/', "document.querySelector<HTMLElement>('[data-static-site-footer]')", 'footer.hidden = hideStaticFooter');
+
+    $this->get('/workspace')->assertOk()->assertDontSee('data-static-site-footer', false);
+    $this->get('/workspace/merge')->assertOk()->assertDontSee('data-static-site-footer', false);
 });
 
 it('renders the Twelve Tools badge in the initial HTML response', function () {

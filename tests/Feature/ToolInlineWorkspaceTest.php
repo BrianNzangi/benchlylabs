@@ -56,7 +56,7 @@ it('completes the success state with the redesigned result workspace and result 
     $shareWidget = file_get_contents(resource_path('js/components/tools/tool-share-widget.tsx'));
 
     expect($workspace)
-        ->toContain('data-tool-result', 'data-result-primary', 'Select All', 'Keep editing', 'New task', 'Delete my files', 'Search result files', 'List view', 'Grid view', 'relatedTools', 'ResultFileActions', 'data-result-saved', 'ToolShareWidget')
+        ->toContain('data-tool-result', 'data-result-primary', 'Select All', 'Keep editing', 'New task', 'Delete my files', 'Search result files', 'List view', 'Grid view', 'relatedTools', 'ResultFileActions', 'data-result-saved', 'ToolShareWidget', '<div className="-mt-4 empty:hidden"><AdSlot placement="tool-top"')
         ->toContain('savedPercent', 'savedBytes')
         ->toContain('max-w-4xl')
         ->not->toContain('Let friends in on the secret and share your new favorite tool.')

@@ -179,7 +179,7 @@ it('omits related tools and supporting content and places the top ad after the w
 
     expect($workbench)
         ->not->toContain('related?: ReactNode', '{related &&', 'supporting?: ReactNode', '{supporting &&', 'placement="tool-result"', 'sticky bottom-0')
-        ->toContain('{workspaceHeader}', '<AdSlot placement="tool-top" config={ads}/>', 'min-h-[calc(100vh-3rem)]');
+        ->toContain('{workspaceHeader}', '<div className="-mt-4 empty:hidden"><AdSlot placement="tool-top" config={ads}/>', 'min-h-[calc(100vh-3rem)]');
 
     foreach (glob(resource_path('js/pages/tools/pdf/*.tsx')) as $page) {
         expect(file_get_contents($page))

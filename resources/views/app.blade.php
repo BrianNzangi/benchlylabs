@@ -63,7 +63,7 @@
         && ! str_starts_with($pageComponent, 'admin/');
 @endphp
 @if ($showStaticSiteFooter)
-<footer class="bg-brand-primary text-(--footer-muted)">
+<footer data-static-site-footer class="bg-brand-primary text-(--footer-muted)">
     <div class="mx-auto w-full max-w-7xl px-4 pb-12 pt-6 sm:px-6 sm:pb-14 lg:px-8">
         <div class="flex flex-col gap-5 text-sm sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-wrap items-center gap-4">

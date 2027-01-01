@@ -197,7 +197,7 @@ export function ToolResultWorkspace({
             </div>
         </div>
 
-        {workbench?.showTopAd && <div className="-mt-4"><AdSlot placement="tool-top" config={workbench.ads}/></div>}
+        {workbench?.showTopAd && <div className="-mt-4 empty:hidden"><AdSlot placement="tool-top" config={workbench.ads}/></div>}
 
         <div className="mx-auto w-full max-w-4xl space-y-5">
         {!success && !warningDismissed && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
