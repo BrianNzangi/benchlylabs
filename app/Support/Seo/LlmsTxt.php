@@ -34,7 +34,7 @@ final class LlmsTxt
         $sections = collect(ToolCategory::cases())
             ->map(function (ToolCategory $category): string {
                 $tools = $this->tools->byCategory($category)
-                    ->map(fn (Tool $tool): string => "- [{$tool->name}](".url($tool->route())."): {$tool->shortDescription}")
+                    ->map(fn (Tool $tool): string => "- [{$tool->name}](".CanonicalUrl::to($tool->route())."): {$tool->shortDescription}")
                     ->implode("\n");
 
                 return $tools === '' ? '' : '## '.$category->label()."\n\n".$tools;
@@ -50,13 +50,13 @@ final class LlmsTxt
         $articles = Article::public()
             ->latest('published_at')
             ->get()
-            ->map(fn (Article $article): string => '- ['.$article->title.']('.url('/blog/'.$article->slug).'): '.$this->summary($article->excerpt ?: $article->seo_description))
+            ->map(fn (Article $article): string => '- ['.$article->title.']('.CanonicalUrl::to('/blog/'.$article->slug).'): '.$this->summary($article->excerpt ?: $article->seo_description))
             ->implode("\n");
 
         $pages = Page::guides()
             ->orderBy('title')
             ->get()
-            ->map(fn (Page $page): string => '- ['.$page->title.']('.url('/pages/'.$page->slug).'): '.$this->summary($page->seo_description ?: $page->excerpt))
+            ->map(fn (Page $page): string => '- ['.$page->title.']('.CanonicalUrl::to('/pages/'.$page->slug).'): '.$this->summary($page->seo_description ?: $page->excerpt))
             ->implode("\n");
 
         $guides = collect([$articles, $pages])->filter()->implode("\n");
@@ -67,16 +67,16 @@ final class LlmsTxt
     private function companySection(): string
     {
         $links = [
-            '- [Home]('.url('/').'): The full PDF and document toolkit and file router.',
-            '- [All Benchly Labs apps]('.url('/workspace').'): Every PDF and document tool grouped by task.',
-            '- [Blog]('.url('/blog').'): Guides and explanations for common PDF tasks.',
-            '- [Contact]('.url('/contact').'): Ask a question or report a problem.',
+            '- [Home]('.CanonicalUrl::to('/').'): The full PDF and document toolkit and file router.',
+            '- [All Benchly Labs apps]('.CanonicalUrl::to('/workspace').'): Every PDF and document tool grouped by task.',
+            '- [Blog]('.CanonicalUrl::to('/blog').'): Guides and explanations for common PDF tasks.',
+            '- [Contact]('.CanonicalUrl::to('/contact').'): Ask a question or report a problem.',
         ];
 
         $about = Page::public()->where('slug', 'about')->first();
 
         if ($about) {
-            array_splice($links, 3, 0, ['- [About]('.url('/about').'): Who runs Benchly Labs and how the tools are built.']);
+            array_splice($links, 3, 0, ['- [About]('.CanonicalUrl::to('/about').'): Who runs Benchly Labs and how the tools are built.']);
         }
 
         return "## Company\n\n".implode("\n", $links);
@@ -88,7 +88,7 @@ final class LlmsTxt
             ->whereIn('slug', ['terms-of-use', 'privacy-policy'])
             ->orderBy('title')
             ->get()
-            ->map(fn (Page $page): string => '- ['.$page->title.']('.url('/pages/'.$page->slug).'): '.$this->summary($page->seo_description ?: $page->excerpt))
+            ->map(fn (Page $page): string => '- ['.$page->title.']('.CanonicalUrl::to('/pages/'.$page->slug).'): '.$this->summary($page->seo_description ?: $page->excerpt))
             ->implode("\n");
 
         return $pages === '' ? '' : "## Policies\n\n".$pages;
@@ -96,7 +96,7 @@ final class LlmsTxt
 
     private function optionalSection(): string
     {
-        return '## Optional'."\n\n".'- [Sitemap]('.url('/sitemap.xml').'): Every public page, tool and article.';
+        return '## Optional'."\n\n".'- [Sitemap]('.CanonicalUrl::to('/sitemap.xml').'): Every public page, tool and article.';
     }
 
     private function summary(?string $value): string

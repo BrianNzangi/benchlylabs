@@ -7,6 +7,7 @@ use App\Models\ContentCategory;
 use App\Models\Page;
 use App\Services\Content\ContentRenderer;
 use App\Services\Seo\OpenGraphSettings;
+use App\Support\Seo\CanonicalUrl;
 use App\Support\Seo\SeoData;
 use App\Support\Seo\StructuredData;
 use Illuminate\Support\Str;
@@ -23,7 +24,7 @@ final class PublicContentController extends Controller
     public function blog(): Response
     {
         $featured = Article::with('category')->public()->where('featured', true)->latest('published_at')->limit(3)->get();
-        $canonical = url('/blog');
+        $canonical = CanonicalUrl::to('/blog');
         $description = 'Practical guides for PDF and document tasks: merging, splitting, compressing, converting, editing, invoices, receipts and quotations.';
 
         $categories = ContentCategory::query()
@@ -51,8 +52,8 @@ final class PublicContentController extends Controller
                 jsonLd: [
                     StructuredData::collectionPage('PDF & Document Guides', $description, $canonical),
                     StructuredData::breadcrumbs([
-                        ['name' => 'Home', 'url' => url('/')],
-                        ['name' => 'Blog', 'url' => url('/blog')],
+                        ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
+                        ['name' => 'Blog', 'url' => CanonicalUrl::to('/blog')],
                     ]),
                 ],
             ),
@@ -64,7 +65,7 @@ final class PublicContentController extends Controller
         $article = Article::with(['author:id,name', 'category'])->public()->where('slug', $slug)->firstOrFail();
         $article->body_html = $this->renderer->render($article->body);
 
-        $canonical = $article->canonical_url ?: url('/blog/'.$article->slug);
+        $canonical = $article->canonical_url ?: CanonicalUrl::to('/blog/'.$article->slug);
         $image = $article->featured_image_url;
 
         return Inertia::render('content/article', [
@@ -80,8 +81,8 @@ final class PublicContentController extends Controller
                 jsonLd: [
                     StructuredData::article($article, $canonical, $image),
                     StructuredData::breadcrumbs([
-                        ['name' => 'Home', 'url' => url('/')],
-                        ['name' => 'Blog', 'url' => url('/blog')],
+                        ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
+                        ['name' => 'Blog', 'url' => CanonicalUrl::to('/blog')],
                         ['name' => $article->title, 'url' => $canonical],
                     ]),
                 ],
@@ -93,7 +94,7 @@ final class PublicContentController extends Controller
     {
         $category = ContentCategory::where('slug', $slug)->firstOrFail();
         $articles = Article::with(['author', 'category'])->public()->where('category_id', $category->id)->latest('published_at')->paginate(12);
-        $canonical = url('/blog/categories/'.$category->slug);
+        $canonical = CanonicalUrl::to('/blog/categories/'.$category->slug);
         $description = $category->description ?: 'Guides and tutorials about '.$category->name.'.';
 
         return Inertia::render('content/category', [
@@ -106,8 +107,8 @@ final class PublicContentController extends Controller
                 jsonLd: [
                     StructuredData::collectionPage($category->name, $description, $canonical),
                     StructuredData::breadcrumbs([
-                        ['name' => 'Home', 'url' => url('/')],
-                        ['name' => 'Blog', 'url' => url('/blog')],
+                        ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
+                        ['name' => 'Blog', 'url' => CanonicalUrl::to('/blog')],
                         ['name' => $category->name, 'url' => $canonical],
                     ]),
                 ],
@@ -155,7 +156,7 @@ final class PublicContentController extends Controller
     {
         $page->body_html = $this->renderer->render($page->body);
 
-        $canonical = $page->canonical_url ?: url($path);
+        $canonical = $page->canonical_url ?: CanonicalUrl::to($path);
         $schemaType = $path === '/about' ? 'AboutPage' : 'WebPage';
 
         return Inertia::render('content/page', [
@@ -167,7 +168,7 @@ final class PublicContentController extends Controller
                 jsonLd: [
                     StructuredData::webPage($page->title, $this->description($page->seo_description ?: $page->excerpt, $page->title), $canonical, $schemaType),
                     StructuredData::breadcrumbs([
-                        ['name' => 'Home', 'url' => url('/')],
+                        ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
                         ['name' => $page->title, 'url' => $canonical],
                     ]),
                 ],

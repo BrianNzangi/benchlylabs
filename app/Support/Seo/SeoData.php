@@ -24,7 +24,7 @@ final readonly class SeoData
 
     public function toArray(): array
     {
-        $image = $this->image ?? url((string) config('seo.open_graph.fallback_image', '/brand/benchly-labs-og.png'));
+        $image = $this->image ?? CanonicalUrl::to((string) config('seo.open_graph.fallback_image', '/brand/benchly-labs-og.png'));
 
         return [
             'title' => $this->title,

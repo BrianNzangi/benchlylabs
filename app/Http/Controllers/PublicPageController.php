@@ -10,6 +10,7 @@ use App\Services\Seo\OpenGraphSettings;
 use App\Support\Documents\Currency;
 use App\Support\Documents\DocumentTemplateRegistry;
 use App\Support\Documents\DocumentType;
+use App\Support\Seo\CanonicalUrl;
 use App\Support\Seo\SeoData;
 use App\Support\Seo\StructuredData;
 use App\Support\Tools\FileActionResolver;
@@ -39,7 +40,7 @@ final class PublicPageController extends Controller
                 'Benchly Labs | Free PDF & Document Tools Online',
                 'Edit, convert, compress and merge PDFs, or create invoices, receipts and quotations — free browser-based document tools with no signup or install.',
                 '/',
-                jsonLd: [StructuredData::webPage('Free PDF & Document Tools', 'Free browser-based PDF and document tools for everyday work.', url('/'))],
+                jsonLd: [StructuredData::webPage('Free PDF & Document Tools', 'Free browser-based PDF and document tools for everyday work.', CanonicalUrl::to('/'))],
                 openGraphKey: OpenGraphSettings::HOMEPAGE_KEY,
             ),
         ]);
@@ -56,10 +57,10 @@ final class PublicPageController extends Controller
             'fileActionManifest' => $this->fileActions->manifest(),
             'ads' => $this->advertisements->payload(),
             'seo' => $this->seo($title, $description, '/workspace', jsonLd: [
-                StructuredData::collectionPage('All Free PDF & Document Tools', $description, url('/workspace')),
+                StructuredData::collectionPage('All Free PDF & Document Tools', $description, CanonicalUrl::to('/workspace')),
                 StructuredData::breadcrumbs([
-                    ['name' => 'Home', 'url' => url('/')],
-                    ['name' => 'Workspace', 'url' => url('/workspace')],
+                    ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
+                    ['name' => 'Workspace', 'url' => CanonicalUrl::to('/workspace')],
                 ]),
             ]),
         ]);
@@ -87,7 +88,7 @@ final class PublicPageController extends Controller
             default => abort(404),
         };
 
-        $canonical = url($tool->route());
+        $canonical = CanonicalUrl::to($tool->route());
         $templates = new DocumentTemplateRegistry;
 
         $props = [
@@ -103,8 +104,8 @@ final class PublicPageController extends Controller
                 jsonLd: [
                     StructuredData::webApplication($tool, $canonical),
                     StructuredData::breadcrumbs([
-                        ['name' => 'Home', 'url' => url('/')],
-                        ['name' => 'Workspace', 'url' => url('/workspace')],
+                        ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
+                        ['name' => 'Workspace', 'url' => CanonicalUrl::to('/workspace')],
                         ['name' => $tool->name, 'url' => $canonical],
                     ]),
                 ],
@@ -151,7 +152,7 @@ final class PublicPageController extends Controller
         $tool = $this->tools->findPublicBySlug(ToolCategory::Pdf, $slug);
         abort_unless($tool, 404);
 
-        $canonical = url($tool->route());
+        $canonical = CanonicalUrl::to($tool->route());
 
         $props = [
             'tool' => $tool,
@@ -166,8 +167,8 @@ final class PublicPageController extends Controller
                 jsonLd: [
                     StructuredData::webApplication($tool, $canonical),
                     StructuredData::breadcrumbs([
-                        ['name' => 'Home', 'url' => url('/')],
-                        ['name' => 'Workspace', 'url' => url('/workspace')],
+                        ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
+                        ['name' => 'Workspace', 'url' => CanonicalUrl::to('/workspace')],
                         ['name' => $tool->name, 'url' => $canonical],
                     ]),
                 ],
@@ -355,11 +356,11 @@ final class PublicPageController extends Controller
             ->push('/contact');
 
         $urls = $static
-            ->map(fn (string $path): array => ['loc' => url($path), 'lastmod' => null])
-            ->merge($this->tools->enabled()->map(fn (Tool $tool): array => ['loc' => url($tool->route()), 'lastmod' => null]))
-            ->merge(Article::public()->get()->map(fn (Article $article): array => ['loc' => url('/blog/'.$article->slug), 'lastmod' => $article->updated_at?->toAtomString()]))
-            ->merge(Page::public()->where('slug', '!=', 'about')->get()->map(fn (Page $page): array => ['loc' => url('/pages/'.$page->slug), 'lastmod' => $page->updated_at?->toAtomString()]))
-            ->merge(ContentCategory::query()->orderBy('name')->get()->map(fn (ContentCategory $category): array => ['loc' => url('/blog/categories/'.$category->slug), 'lastmod' => $category->updated_at?->toAtomString()]))
+            ->map(fn (string $path): array => ['loc' => CanonicalUrl::to($path), 'lastmod' => null])
+            ->merge($this->tools->enabled()->map(fn (Tool $tool): array => ['loc' => CanonicalUrl::to($tool->route()), 'lastmod' => null]))
+            ->merge(Article::public()->get()->map(fn (Article $article): array => ['loc' => CanonicalUrl::to('/blog/'.$article->slug), 'lastmod' => $article->updated_at?->toAtomString()]))
+            ->merge(Page::public()->where('slug', '!=', 'about')->get()->map(fn (Page $page): array => ['loc' => CanonicalUrl::to('/pages/'.$page->slug), 'lastmod' => $page->updated_at?->toAtomString()]))
+            ->merge(ContentCategory::query()->orderBy('name')->get()->map(fn (ContentCategory $category): array => ['loc' => CanonicalUrl::to('/blog/categories/'.$category->slug), 'lastmod' => $category->updated_at?->toAtomString()]))
             ->values();
 
         return response()->view('sitemap', ['urls' => $urls], 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
@@ -386,7 +387,7 @@ final class PublicPageController extends Controller
             ...$trainingCrawlers,
             config('seo.allow_ai_training') ? 'Allow: /' : 'Disallow: /',
             '',
-            'Sitemap: '.url('/sitemap.xml'),
+            'Sitemap: '.CanonicalUrl::to('/sitemap.xml'),
         ];
 
         return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
@@ -403,7 +404,7 @@ final class PublicPageController extends Controller
         return (new SeoData(
             $title,
             $description,
-            url($path),
+            CanonicalUrl::to($path),
             $robots,
             image: $override['image'] ?? $this->openGraph->defaultImage(),
             imageAlt: $override['imageAlt'] ?? null,
@@ -431,10 +432,10 @@ final class PublicPageController extends Controller
             'groups' => $this->toolGroups($category),
             'ads' => $this->advertisements->payload(),
             'seo' => $this->seo($metadata['seoTitle'], $metadata['seoDescription'], '/'.$category->value, jsonLd: [
-                StructuredData::collectionPage($metadata['name'], $metadata['seoDescription'], url('/'.$category->value)),
+                StructuredData::collectionPage($metadata['name'], $metadata['seoDescription'], CanonicalUrl::to('/'.$category->value)),
                 StructuredData::breadcrumbs([
-                    ['name' => 'Home', 'url' => url('/')],
-                    ['name' => $metadata['name'], 'url' => url('/'.$category->value)],
+                    ['name' => 'Home', 'url' => CanonicalUrl::to('/')],
+                    ['name' => $metadata['name'], 'url' => CanonicalUrl::to('/'.$category->value)],
                 ]),
             ]),
         ]);

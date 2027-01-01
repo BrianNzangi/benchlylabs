@@ -4,6 +4,7 @@ namespace App\Services\Seo;
 
 use App\Models\OpenGraphSetting;
 use App\Models\User;
+use App\Support\Seo\CanonicalUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -52,7 +53,7 @@ final class OpenGraphSettings
 
     public function defaultImage(): string
     {
-        return $this->homepage()['image'] ?? url((string) config('seo.open_graph.fallback_image', '/brand/benchly-labs-og.png'));
+        return $this->homepage()['image'] ?? CanonicalUrl::to((string) config('seo.open_graph.fallback_image', '/brand/benchly-labs-og.png'));
     }
 
     /**

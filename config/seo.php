@@ -4,6 +4,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Canonical Origin
+    |--------------------------------------------------------------------------
+    |
+    | The single public origin used for canonical links, sitemaps, robots.txt,
+    | llms.txt, Open Graph metadata and structured data. Production uses the
+    | apex domain over HTTPS so www and index.php variants never become the
+    | declared canonical URL.
+    |
+    */
+
+    'canonical_url' => env('SEO_CANONICAL_URL', env('APP_URL', 'http://localhost')),
+
+    /*
+    |--------------------------------------------------------------------------
     | AI Crawler Policy
     |--------------------------------------------------------------------------
     |

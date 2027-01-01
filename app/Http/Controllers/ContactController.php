@@ -6,6 +6,7 @@ use App\Http\Requests\StoreContactMessageRequest;
 use App\Mail\ContactMessageReceived;
 use App\Models\ContactMessage;
 use App\Services\Seo\OpenGraphSettings;
+use App\Support\Seo\CanonicalUrl;
 use App\Support\Seo\SeoData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ final class ContactController extends Controller
             'seo' => (new SeoData(
                 'Contact Benchly Labs | Benchly Labs',
                 'Contact Benchly Labs about privacy, advertising, bugs, feedback, or general questions about our free PDF and document tools.',
-                url('/contact'),
+                CanonicalUrl::to('/contact'),
                 image: $this->openGraph->defaultImage(),
             ))->toArray(),
             'subjects' => array_values((array) config('contact.subjects')),

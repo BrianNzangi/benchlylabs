@@ -25,7 +25,7 @@ class AuditAiReadability extends Command
 
     public function handle(): int
     {
-        $base = rtrim((string) ($this->option('url') ?: config('app.url')), '/');
+        $base = rtrim((string) ($this->option('url') ?: config('seo.canonical_url') ?: config('app.url')), '/');
         $failures = 0;
         $rows = [];
 

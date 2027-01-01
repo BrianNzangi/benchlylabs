@@ -15,7 +15,7 @@
         $seoTitle = $seo['title'] ?? config('app.name');
         $seoDescription = $seo['description'] ?? 'Free PDF and document tools for everyday work. Edit, convert, compress and merge PDFs, or create invoices, receipts and quotations online.';
         $seoUrl = $openGraph['url'] ?? url()->current();
-        $seoImage = $openGraph['image'] ?? url('/brand/benchly-labs-og.png');
+        $seoImage = $openGraph['image'] ?? \App\Support\Seo\CanonicalUrl::to('/brand/benchly-labs-og.png');
         $seoImageAlt = $openGraph['imageAlt'] ?? 'Benchly Labs - Free PDF and document tools for everyday work';
     @endphp
     <title>{{ $seoTitle }}</title>

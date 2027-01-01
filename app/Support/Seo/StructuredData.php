@@ -13,10 +13,10 @@ final class StructuredData
         return [
             '@context' => 'https://schema.org',
             '@type' => 'Organization',
-            '@id' => url('/').'#organization',
+            '@id' => CanonicalUrl::to('/').'#organization',
             'name' => 'Benchly Labs',
-            'url' => url('/'),
-            'logo' => url('/brand/benchly-labs-logo.png'),
+            'url' => CanonicalUrl::to('/'),
+            'logo' => CanonicalUrl::to('/brand/benchly-labs-logo.png'),
             'description' => 'Benchly Labs builds free, browser-based PDF and document tools for everyday work.',
         ];
     }
@@ -26,11 +26,11 @@ final class StructuredData
         return [
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
-            '@id' => url('/').'#website',
+            '@id' => CanonicalUrl::to('/').'#website',
             'name' => 'Benchly Labs',
-            'url' => url('/'),
+            'url' => CanonicalUrl::to('/'),
             'inLanguage' => 'en',
-            'publisher' => ['@id' => url('/').'#organization'],
+            'publisher' => ['@id' => CanonicalUrl::to('/').'#organization'],
         ];
     }
 
@@ -42,8 +42,8 @@ final class StructuredData
             'name' => $name,
             'description' => $description,
             'url' => $url,
-            'isPartOf' => ['@id' => url('/').'#website'],
-            'about' => ['@id' => url('/').'#organization'],
+            'isPartOf' => ['@id' => CanonicalUrl::to('/').'#website'],
+            'about' => ['@id' => CanonicalUrl::to('/').'#organization'],
         ];
     }
 
@@ -68,7 +68,7 @@ final class StructuredData
                 'price' => '0',
                 'priceCurrency' => 'USD',
             ],
-            'publisher' => ['@id' => url('/').'#organization'],
+            'publisher' => ['@id' => CanonicalUrl::to('/').'#organization'],
         ];
     }
 

@@ -90,7 +90,7 @@ it('saves and removes tool overrides through the tools registry', function () {
     expect(OpenGraphSetting::query()->where('key', 'tool:merge-pdf')->exists())->toBeFalse();
 
     $this->get('/workspace/merge')->assertInertia(fn (Assert $page) => $page
-        ->where('seo.openGraph.title', 'Merge PDF Online | Benchly Labs')
+        ->where('seo.openGraph.title', 'Free Merge PDF Online | Combine PDFs | Benchly Labs')
         ->where('seo.openGraph.image', url('/brand/benchly-labs-og.png')));
 });
 
